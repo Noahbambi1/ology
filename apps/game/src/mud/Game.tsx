@@ -8,8 +8,11 @@ import GuardsScene from './GuardsScene.js';
 import GuardsSandbox from './GuardsSandbox.js';
 import RiverScene from './RiverScene.js';
 import JugsScene from './JugsScene.js';
+import HanoiScene from './HanoiScene.js';
+import CoinsScene from './CoinsScene.js';
+import TorchScene from './TorchScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
-import { Dragon, GateKid, Goat, Jug, WobbleDefs } from './art.js';
+import { Dragon, GateKid, Goat, Jug, Snail, WobbleDefs } from './art.js';
 import { ISLE, MUD, type SceneSkin } from './skins.js';
 import { isMuted, setMuted, sfx, unlock } from './sound.js';
 import './mud.css';
@@ -166,12 +169,84 @@ const JUGS: World<null> = {
   ],
 };
 
+const TEMPLE: World<null> = {
+  id: 'temple',
+  name: 'the tower',
+  stage: 1,
+  need: 1,
+  Face: () => (
+    <span className="fit tower" aria-hidden="true"><i style={{ width: 22, background: '#ffd23f' }} /><i style={{ width: 40, background: '#ff9f43' }} /><i style={{ width: 58, background: '#ff5d73' }} /></span>
+  ),
+  deal: () => null,
+  title: () => 'the tower',
+  pose: () => [
+    'In a temple stand three pegs. On the first is a tower of four discs, the biggest at the bottom.',
+    'Move the whole tower to the last peg.',
+    'One disc at a time. A bigger disc may never sit on a smaller one.',
+    'You have until sunset: 20 moves.',
+  ],
+  Play: HanoiScene,
+  why: [
+    'To move the biggest disc, everything above it has to be parked on the spare peg first. That is the same puzzle, one disc smaller.',
+    'So: move the top three to the middle, move the big one across, move the three on top of it. Each of those threes is solved the same way with twos.',
+    'It doubles each time: 1, 3, 7, 15 moves. The smallest disc moves every other turn.',
+  ],
+};
+
+const VAULT: World<null> = {
+  id: 'vault',
+  name: 'the nine coins',
+  stage: 1,
+  need: 1,
+  Face: () => <span className="fit"><span className="coin big">?</span></span>,
+  deal: () => null,
+  title: () => 'nine coins',
+  pose: () => [
+    'Nine gold coins. They look the same, but one is a fake, and the fake is a little lighter.',
+    'You have a balance with two pans. It shows which side is lighter, or that they are level. Nothing else.',
+    'You may weigh twice.',
+    'Then name the fake.',
+  ],
+  Play: CoinsScene,
+  why: [
+    'A weighing has three answers, not two: left rises, right rises, or level. Level tells you about the coins you left off.',
+    'So split nine into three threes and weigh two of them. Whatever happens, the fake is in one known three.',
+    'Do it again with that three: one against one, one left off.',
+    'Luck never helped. The scale always fell the way that kept the most coins under suspicion.',
+  ],
+};
+
+const BRIDGE: World<null> = {
+  id: 'bridge',
+  name: 'the night bridge',
+  stage: 2,
+  need: 1,
+  Face: Snail,
+  deal: () => null,
+  title: () => 'the night bridge',
+  pose: () => [
+    'Four animals must cross a rope bridge at night. They have one lamp, and it will burn for 17 minutes.',
+    'The bridge holds two at a time, and nobody crosses without the lamp, so someone has to carry it back.',
+    'The hare crosses in 1 minute, the fox in 2, the tortoise in 5, the snail in 10. Two together go at the pace of the slower one.',
+    'Get all four across before the lamp goes out.',
+  ],
+  Play: TorchScene,
+  why: [
+    'The obvious plan uses the hare as a ferry: it walks each of the others over and runs back. That takes 19.',
+    'The waste is that the tortoise and the snail each cost a slow trip. Send them together and you pay for the snail only once.',
+    'Hare and fox cross, hare returns. Tortoise and snail cross, fox returns. Hare and fox cross. 2 + 1 + 10 + 2 + 2 = 17.',
+  ],
+};
+
 // A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
   JUGS,
+  TEMPLE,
+  VAULT,
   CAVE,
   CASTLE,
+  BRIDGE,
   inductionWorld(MUD, { stage: 2, sandbox: true }),
   inductionWorld(ISLE, { stage: 3, sandbox: false }),
 ];

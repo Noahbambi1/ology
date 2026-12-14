@@ -12,7 +12,7 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): six worlds so far, grouped by stage.
+apps/game         React client. The doodle game (src/mud): nine worlds so far, grouped by stage.
                   The earlier plain client (all four cores) lives on at `#workshop`.
 prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
 docs/             design doc + ADRs
@@ -22,7 +22,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 52 property tests over the puzzle generators and the dealer
+npm test            # 60 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -86,6 +86,10 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   Exhaustively tested for every line-up of up to seven.
 - `packages/core/src/puzzles/river.ts`, `jugs.ts` — fixed puzzles (wolf/goat/cabbage; a 3
   and a 5 make 4 within 8 moves). Solved once to crack. `RiverScene.tsx`, `JugsScene.tsx`.
+- `hanoi.ts` (four discs, 20 moves), `torch.ts` (1, 2, 5, 10 in 17) — fixed, solved once.
+  `coins.ts` — nine coins, two weighings; like the guards, the fake is never fixed: each
+  weighing falls the way that keeps the most suspects, so one win is a proof.
+  Scenes: `HanoiScene.tsx`, `CoinsScene.tsx`, `TorchScene.tsx`.
 - `packages/core/src/puzzles/guards.ts` — the two guards. Nothing is dealt: the world is
   only narrowed by what the player's one question pins down, and if a losing world is
   still possible when they pick a door, that is the world (`chooseDoor`). So luck never
@@ -98,7 +102,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
-    well, cave. Stage 2: castle, mud. Stage 3: island. A new player lands on the river.
+    well, tower, nine coins, cave. Stage 2: castle, night bridge, mud. Stage 3: island. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, build one question
     from two tappable halves, hear yes or no, walk through a door. The sandbox is the
     cave with the lights on: swap liar and gold, ask anything.

@@ -21,8 +21,8 @@ about people. All are posed cold (ADR-0007).
 | Wolf, goat and cabbage | the river | **built** |
 | The water jugs (3 and 5 make 4) | the well | **built** |
 | The two guards (one lies, one cannot) | the cave: two dragons | **built** |
-| The tower of Hanoi | | planned |
-| The nine coins (one light, two weighings) | | planned |
+| The tower of Hanoi (four discs, 20 moves) | the tower: a temple at sunset | **built** |
+| The nine coins (one light, two weighings) | the nine coins: a balance | **built** |
 | The bridges of Königsberg | | planned |
 | Fox, geese and corn (the crossing with a different trap) | | planned |
 
@@ -32,7 +32,7 @@ about people. All are posed cold (ADR-0007).
 |---|---|---|
 | Knights and knaves (three at the gate) | the castle | **built** |
 | The muddy children (three) | mud | **built** |
-| The bridge and the torch | | planned |
+| The bridge and the torch (1, 2, 5, 10 in 17) | the night bridge: four animals | **built** |
 | The three doors (Monty Hall) | | planned |
 | Three hats in a row | | planned |
 | The two hourglasses (4 and 7 make 9) | | planned |

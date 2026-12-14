@@ -48,9 +48,9 @@ The game is a doodle world. Each puzzle is posed once in plain words, the way it
 be told to a person, and then played cold: no hints, a fresh line-up every attempt, and
 three right in a row to crack it
 ([ADR-0007](docs/decisions/0007-posed-cold.md)). Puzzles are grouped into six stages by difficulty alone, easiest first
-([the catalogue](docs/PUZZLES.md)). Six are built: the river crossing, the water jugs and
-the two guards in stage 1; knights and knaves and the muddy children in stage 2; the
-blue-eyed islanders in stage 3. The other cores are correct but still plain,
+([the catalogue](docs/PUZZLES.md)). Nine are built: the river crossing, the water jugs, the tower of Hanoi, the nine coins
+and the two guards in stage 1; knights and knaves, the bridge and the torch and the muddy
+children in stage 2; the blue-eyed islanders in stage 3. The other cores are correct but still plain,
 and live at `/#workshop` until each is rebuilt the same way.
 
 Four logic cores, each with multiple skins, across four stages of ten levels.

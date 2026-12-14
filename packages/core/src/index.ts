@@ -10,6 +10,9 @@ export * from './puzzles/knavesPlay.js';
 export * from './puzzles/guards.js';
 export * from './puzzles/river.js';
 export * from './puzzles/jugs.js';
+export * from './puzzles/hanoi.js';
+export * from './puzzles/coins.js';
+export * from './puzzles/torch.js';
 export * from './puzzles/parity.js';
 
 import { knaves } from './puzzles/knaves.js';

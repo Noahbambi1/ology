@@ -34,6 +34,9 @@ Ordered roughly by what unblocks what. Nothing here has a date.
   at 80% of the one before. Full catalogue in `PUZZLES.md`. Two more stage 1 puzzles
   built: the river (wolf, goat, cabbage) and the well (water jugs).
 
+- **Three more:** the tower of Hanoi and the nine coins (stage 1), the bridge and the
+  torch (stage 2). Nine of the catalogue's 39 are built.
+
 ## Next — make it feel like a game
 
 Each remaining core gets the same treatment, one at a time (ADR-0007): a posing, a dealer

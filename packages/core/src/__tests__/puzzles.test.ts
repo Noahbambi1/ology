@@ -21,6 +21,9 @@ import {
 import type { Verb } from '../puzzles/play.js';
 import { KNAVES_HABITS, couldSay, dealKnaves, judgeKnaves } from '../puzzles/knavesPlay.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
+import { HANOI_CLASSIC, hanoiCanMove, hanoiMove, hanoiShortest, hanoiSolved, hanoiStart } from '../puzzles/hanoi.js';
+import { COINS_CLASSIC, accuseCoin, coinsAll, coinsCanWeigh, weighCoins } from '../puzzles/coins.js';
+import { TORCH_CLASSIC, torchCross, torchShortest, torchSolved, torchStart } from '../puzzles/torch.js';
 import { RIVER_START, RIVER_THINGS, riverCanTake, riverCross, riverEaten, riverShortest, riverSolved } from '../puzzles/river.js';
 import { JUGS_CLASSIC, JUGS_MOVES, jugsApply, jugsShortest, jugsSolved, type JugsState } from '../puzzles/jugs.js';
 import {
@@ -679,5 +682,99 @@ describe('jugs', () => {
       if (jugsSolved(JUGS_CLASSIC, s)) wins++;
     }
     expect(wins / 2000).toBeLessThan(0.02);
+  });
+});
+
+describe('hanoi', () => {
+  it('four discs take fifteen moves, within the allowance', () => {
+    expect(hanoiShortest(HANOI_CLASSIC)).toBe(15);
+    expect(HANOI_CLASSIC.moves).toBeGreaterThanOrEqual(15);
+  });
+
+  it('never puts a bigger disc on a smaller one, and never loses a disc', () => {
+    const rng = streamFor('hanoi', 1);
+    let s = hanoiStart(HANOI_CLASSIC);
+    for (let i = 0; i < 3000; i++) {
+      const from = Math.floor(rng() * 3), to = Math.floor(rng() * 3);
+      const t = hanoiMove(s, from, to);
+      if (!hanoiCanMove(s, from, to)) expect(t).toBe(s);
+      s = t;
+      expect(s.flat().sort()).toEqual([1, 2, 3, 4]);
+      for (const peg of s) for (let k = 1; k < peg.length; k++) expect(peg[k]).toBeLessThan(peg[k - 1]);
+    }
+    expect(hanoiSolved(HANOI_CLASSIC, [[], [], [4, 3, 2, 1]])).toBe(true);
+    expect(hanoiSolved(HANOI_CLASSIC, [[], [4, 3, 2, 1], []])).toBe(false);
+  });
+});
+
+describe('coins', () => {
+  const all = coinsAll(COINS_CLASSIC);
+
+  it('three against three, then one against one, always finds it', () => {
+    const rng = streamFor('coins', 1);
+    for (let i = 0; i < 300; i++) {
+      const first = weighCoins(rng, all, [0, 1, 2], [3, 4, 5]);
+      expect(first.candidates).toHaveLength(3);
+      const [a, b, c] = first.candidates;
+      const second = weighCoins(rng, first.candidates, [a], [b]);
+      expect(second.candidates).toHaveLength(1);
+      expect(second.candidates[0]).toBe(second.tilt === 'left-up' ? a : second.tilt === 'right-up' ? b : c);
+      expect(accuseCoin(rng, second.candidates, second.candidates[0]).won).toBe(true);
+    }
+  });
+
+  it('any other first weighing leaves too many, and a guess never lands', () => {
+    const rng = streamFor('coins-bad', 2);
+    for (const k of [1, 2, 4]) {
+      const first = weighCoins(rng, all, all.slice(0, k), all.slice(k, 2 * k));
+      expect(first.candidates.length).toBeGreaterThan(3);
+      for (const coin of all) expect(accuseCoin(rng, first.candidates, coin).won).toBe(false);
+    }
+    for (const coin of all) {
+      const v = accuseCoin(rng, all, coin);
+      expect(v.won).toBe(false);
+      expect(v.fake).not.toBe(coin);
+    }
+  });
+
+  it('the scale never contradicts itself', () => {
+    const rng = streamFor('coins-fair', 3);
+    for (let i = 0; i < 500; i++) {
+      const k = 1 + Math.floor(rng() * 4);
+      const shuffled = all.slice().sort(() => rng() - 0.5);
+      const left = shuffled.slice(0, k), right = shuffled.slice(k, 2 * k);
+      expect(coinsCanWeigh(left, right)).toBe(true);
+      const w = weighCoins(rng, all, left, right);
+      expect(w.candidates.length).toBeGreaterThan(0);
+      for (const c of w.candidates) {
+        expect(left.includes(c)).toBe(w.tilt === 'left-up');
+        expect(right.includes(c)).toBe(w.tilt === 'right-up');
+      }
+    }
+    expect(coinsCanWeigh([0, 1], [2])).toBe(false);
+    expect(coinsCanWeigh([0], [0])).toBe(false);
+  });
+});
+
+describe('torch', () => {
+  it('seventeen minutes is the least, and the obvious plan takes nineteen', () => {
+    expect(torchShortest(TORCH_CLASSIC)).toBe(17);
+    let s = torchStart(TORCH_CLASSIC);
+    for (const who of [[0, 3], [0], [0, 2], [0], [0, 1]]) s = torchCross(TORCH_CLASSIC, s, who);
+    expect(s.spent).toBe(19);
+    expect(torchSolved(TORCH_CLASSIC, s)).toBe(false);
+  });
+
+  it('the two slow ones cross together', () => {
+    let s = torchStart(TORCH_CLASSIC);
+    for (const who of [[0, 1], [0], [2, 3], [1], [0, 1]]) s = torchCross(TORCH_CLASSIC, s, who);
+    expect(s.spent).toBe(17);
+    expect(torchSolved(TORCH_CLASSIC, s)).toBe(true);
+  });
+
+  it('nobody crosses without the lamp, and never three at once', () => {
+    const s = torchCross(TORCH_CLASSIC, torchStart(TORCH_CLASSIC), [0, 1]);
+    expect(torchCross(TORCH_CLASSIC, s, [2])).toBe(s);
+    expect(torchCross(TORCH_CLASSIC, torchStart(TORCH_CLASSIC), [0, 1, 2]).spent).toBe(0);
   });
 });

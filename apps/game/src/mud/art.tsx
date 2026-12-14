@@ -605,3 +605,73 @@ export function Well() {
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ the night bridge */
+
+export function Snail() {
+  return (
+    <svg viewBox="0 0 80 70" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M6 62 Q4 50 16 50 H60 Q66 34 62 26 Q72 30 70 50 Q72 62 62 62 Z" fill="#f6c27a" strokeWidth="3.2" />
+        <circle cx="34" cy="36" r="20" fill="#e8544a" strokeWidth="3.2" />
+        <path d="M34 36 Q40 30 44 36 Q46 46 34 48 Q22 46 24 34 Q28 22 40 24" fill="none" strokeWidth="2.6" />
+        <path d="M62 28 L58 12 M68 30 L72 14" strokeWidth="2.8" />
+        <circle cx="58" cy="11" r="3" fill={INK} stroke="none" /><circle cx="72" cy="13" r="3" fill={INK} stroke="none" />
+      </g>
+    </svg>
+  );
+}
+
+export function Tortoise() {
+  return (
+    <svg viewBox="0 0 80 70" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M16 56 V66 H26 V56 M48 56 V66 H58 V56" fill="#8fce6a" strokeWidth="3" />
+        <path d="M56 44 Q74 40 74 30 Q72 22 62 26 Q56 30 56 44 Z" fill="#8fce6a" strokeWidth="3.2" />
+        <path d="M6 56 Q8 22 34 22 Q60 22 62 56 Z" fill="#3fa35a" strokeWidth="3.2" />
+        <path d="M34 22 V56 M18 34 L50 34 M12 46 H58" strokeWidth="2.4" fill="none" />
+        <circle cx="67" cy="31" r="2.4" fill={INK} stroke="none" />
+      </g>
+    </svg>
+  );
+}
+
+export function Fox() {
+  return (
+    <svg viewBox="0 0 80 70" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M14 30 L10 6 L30 18 Q40 14 50 18 L70 6 L66 30 Q70 50 40 66 Q10 50 14 30 Z" fill="#f08a3c" strokeWidth="3.2" />
+        <path d="M22 44 Q40 34 58 44 Q52 58 40 66 Q28 58 22 44 Z" fill="#fff" strokeWidth="2.6" />
+        <circle cx="30" cy="34" r="2.8" fill={INK} stroke="none" /><circle cx="50" cy="34" r="2.8" fill={INK} stroke="none" />
+        <circle cx="40" cy="52" r="3.6" fill={INK} stroke="none" />
+      </g>
+    </svg>
+  );
+}
+
+export function Hare() {
+  return (
+    <svg viewBox="0 0 80 70" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M28 30 Q20 2 30 2 Q38 4 36 28 M44 28 Q44 2 52 2 Q62 4 52 30" fill="#e9e2d8" strokeWidth="3.2" />
+        <path d="M18 46 Q18 26 40 26 Q62 26 62 46 Q62 66 40 66 Q18 66 18 46 Z" fill="#e9e2d8" strokeWidth="3.2" />
+        <circle cx="31" cy="42" r="2.8" fill={INK} stroke="none" /><circle cx="49" cy="42" r="2.8" fill={INK} stroke="none" />
+        <path d="M37 50 H43 L40 54 Z" fill="#ff8fa0" strokeWidth="2" />
+        <path d="M40 54 V60 M36 58 Q40 62 44 58" fill="none" strokeWidth="2.2" />
+      </g>
+    </svg>
+  );
+}
+
+export function Lamp() {
+  return (
+    <svg viewBox="0 0 40 56" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M12 12 Q20 -2 28 12" fill="none" strokeWidth="3" />
+        <path d="M8 14 H32 L30 46 H10 Z" fill="#fff3a8" strokeWidth="3" />
+        <path d="M6 12 H34 M8 48 H32" strokeWidth="4" />
+        <path d="M20 22 Q26 32 20 40 Q14 32 20 22 Z" fill="#ffb02e" strokeWidth="2.2" />
+      </g>
+    </svg>
+  );
+}
