@@ -52,6 +52,8 @@
 }
 
 
+/* a puzzle with a sandbox has three buttons on the right: on a phone its title takes two short lines */
+@media (max-width: 460px) { .mud .hud.crowded .chip { max-width: calc(100% - 286px); padding: 3px 6px 4px; font-size: 11.5px; line-height: 1.05; text-align: center; text-wrap: balance; } }
 .mud .hud .left, .mud .hud .right { position: absolute; top: -2px; display: flex; gap: 7px; pointer-events: auto; }
 .mud .hud .left { left: 10px; } .mud .hud .right { right: 10px; }
 .mud .hud > .snd { position: absolute; top: -2px; right: 10px; pointer-events: auto; }

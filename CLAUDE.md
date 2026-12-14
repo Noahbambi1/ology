@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 142 property tests over the puzzle generators and the dealer
+npm test            # 143 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -199,6 +199,10 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   whose plate shows the typed number, a table in a dark room with tumblers and a bell).
   `BatchB.tsx` is gone and every card face is drawn (the zebra card too: `ZebraHead` in `art.tsx`). Short class names such as `.sun`
   and `.open` are already taken globally: prefix a new scene's classes.
+- **Start again is in the top bar of every puzzle** (Noah, 14 Dec 2026): the round arrow
+  beside the sound button calls the shell's `again` (a fresh deal, the scene remounted). A
+  new scene gets it for free. Opponents (crow, fox, owl, mouse) take a winning move when
+  one exists and otherwise vary their move at random, so no fixed script beats them.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage
   must not shut a tester out.

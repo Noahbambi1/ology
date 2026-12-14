@@ -1150,7 +1150,7 @@ export default function Game() {
   return (
     <div className={`mud${fx?.kind === 'lose' ? ' lost' : ''}`}>
       <WobbleDefs />
-      <header className="hud">
+      <header className={`hud${world.Sandbox ? ' crowded' : ''}`}>
         <div className="left">
           <button className="hbtn" onClick={() => { sfx.tap(); setScreen({ at: 'stage', n: world.stage }); }} aria-label="Back to the stage">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -1166,6 +1166,14 @@ export default function Game() {
           </div>
         )}
         <div className="right">
+          {!screen.sandbox && (
+            <button className="hbtn" onClick={() => { sfx.tap(); again(); }} aria-label="Start again">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M19 12 A7 7 0 1 1 16.5 6.6" fill="none" stroke="#2f2a24" strokeWidth="3.2" strokeLinecap="round" />
+                <path d="M13 3.6 L17.6 6.6 L14.4 11" fill="none" stroke="#2f2a24" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
           {world.Sandbox && (
             <button
               className={`hbtn${screen.sandbox ? ' on' : ''}`}
