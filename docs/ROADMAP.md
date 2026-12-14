@@ -21,6 +21,10 @@ Ordered roughly by what unblocks what. Nothing here has a date.
   Each puzzle is stated in words once, then played on fresh deals with consequences only;
   three in a row cracks it. Mud is three kids with a sandbox; the island deals four to six.
 
+- **Knights and knaves rebuilt (ADR-0007).** "The castle": three at the gate, one statement
+  each, label all three, lock it in. A dealer no surface habit beats (`knavesPlay.ts`), a
+  two-person sandbox, its own Codex entry. The shell now takes any world.
+
 ## Next — make it feel like a game
 
 Each remaining core gets the same treatment, one at a time (ADR-0007): a posing, a dealer

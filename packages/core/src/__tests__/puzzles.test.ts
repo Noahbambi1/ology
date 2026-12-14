@@ -19,6 +19,8 @@ import {
   authoredInduction, dealForStreak, playRound, sandboxRound, unstatedRule,
 } from '../puzzles/play.js';
 import type { Verb } from '../puzzles/play.js';
+import { KNAVES_HABITS, couldSay, dealKnaves, judgeKnaves } from '../puzzles/knavesPlay.js';
+import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import {
   STAGES, LEVELS_PER_STAGE, LEVELS_TO_UNLOCK,
   isStageUnlocked, levelKey, planFor, solvedInStage,
@@ -495,5 +497,66 @@ describe('play', () => {
       }
     }
     expect(sandboxRound([false, false], 1)).toHaveLength(0);
+  });
+});
+
+describe('knaves play', () => {
+  const NEED = 3;
+
+  it('always deals a puzzle with exactly one answer, never all one kind', () => {
+    for (const n of [3, 4] as const) {
+      const rng = streamFor(`kdeal-${n}`, 1);
+      let streak: KnavesPuzzle[] = [];
+      for (let i = 0; i < 600; i++) {
+        const p = dealKnaves(rng, n, streak);
+        expect(p.n).toBe(n);
+        expect(allSolutions(p)).toHaveLength(1);
+        expect(new Set(p.types).size).toBe(2);
+        for (const claim of p.claims) expect(couldSay(claim, p.types)).toBe(true);
+        if (streak.length) expect(p.types).not.toEqual(streak[streak.length - 1].types);
+        streak = streak.length === NEED - 1 ? [] : [...streak, p];
+      }
+    }
+  });
+
+  it('no surface habit is ever right, and no fixed answer completes a run', () => {
+    const rng = streamFor('khabit', 7);
+    const fixed: boolean[][] = [];
+    for (let mask = 0; mask < 8; mask++) fixed.push([0, 1, 2].map((i) => !!((mask >> i) & 1)));
+    const runs = fixed.map(() => 0);
+    let streak: KnavesPuzzle[] = [];
+    for (let i = 0; i < 1500; i++) {
+      const p = dealKnaves(rng, 3, streak);
+      for (const [name, habit] of Object.entries(KNAVES_HABITS)) {
+        expect(judgeKnaves(p, habit(p)).won, name).toBe(false);
+      }
+      fixed.forEach((answer, k) => {
+        runs[k] = judgeKnaves(p, answer).won ? runs[k] + 1 : 0;
+        expect(runs[k]).toBeLessThan(2);
+      });
+      streak = [...streak.slice(-1), p];
+    }
+  });
+
+  it('judges each label separately and wins only on all of them', () => {
+    const p = dealKnaves(streamFor('kjudge', 3), 3, []);
+    expect(judgeKnaves(p, p.types)).toEqual({ right: [true, true, true], won: true });
+    for (let flip = 0; flip < 3; flip++) {
+      const wrong = p.types.map((t, i) => (i === flip ? !t : t));
+      const v = judgeKnaves(p, wrong);
+      expect(v.won).toBe(false);
+      expect(v.right.filter(Boolean)).toHaveLength(2);
+      expect(v.right[flip]).toBe(false);
+    }
+    expect(judgeKnaves(p, []).won).toBe(false);
+  });
+
+  it('nobody can ever say they are a knave', () => {
+    // "X and I are different" with X a knight is the classic "I am a knave": unsayable.
+    for (const speakerIsKnight of [true, false]) {
+      const types = [speakerIsKnight, true];
+      // A knight saying "we differ" about a knight lies; a knave saying it tells the truth.
+      expect(couldSay({ speaker: 0, kind: 'different', target: 1, other: null }, types)).toBe(false);
+    }
   });
 });

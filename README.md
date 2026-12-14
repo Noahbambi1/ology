@@ -47,9 +47,9 @@ Node 22 or newer.
 The game is a doodle world. Each puzzle is posed once in plain words, the way it would
 be told to a person, and then played cold: no hints, a fresh line-up every attempt, and
 three right in a row to crack it
-([ADR-0007](docs/decisions/0007-posed-cold.md)). Two worlds exist over one core: the
-**muddy children** (three kids, with a sandbox to think in) and, once that is cracked,
-the **blue-eyed islanders** (four to six). The other cores are correct but still plain,
+([ADR-0007](docs/decisions/0007-posed-cold.md)). Three worlds exist: **the castle** (knights and knaves, three at the gate), the
+**muddy children** (three kids) and, once that is cracked, the **blue-eyed islanders**
+(four to six). The first two have a sandbox to think in. The other cores are correct but still plain,
 and live at `/#workshop` until each is rebuilt the same way.
 
 Four logic cores, each with multiple skins, across four stages of ten levels.

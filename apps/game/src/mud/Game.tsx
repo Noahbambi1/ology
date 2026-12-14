@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { dealForStreak, induction, type InductionPuzzle } from '@ology/core';
+import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { dealForStreak, dealKnaves, induction, type InductionPuzzle, type KnavesPuzzle } from '@ology/core';
 import Scene from './Scene.js';
 import Sandbox from './Sandbox.js';
-import { WobbleDefs } from './art.js';
+import KnavesScene from './KnavesScene.js';
+import KnavesSandbox from './KnavesSandbox.js';
+import { GateKid, WobbleDefs } from './art.js';
 import { ISLE, MUD, type SceneSkin } from './skins.js';
 import { isMuted, setMuted, sfx, unlock } from './sound.js';
 import './mud.css';
@@ -18,14 +20,80 @@ import './mud.css';
 
 const NEED = 3;
 
-interface World {
-  readonly skin: SceneSkin;
-  /** The sandbox is a thinking tool for the first meeting with a core, not the rematch. */
-  readonly sandbox: boolean;
+interface PlayProps<P> {
+  puzzle: P;
+  /** True when winning this deal completes the run. */
+  cracks: boolean;
+  onResult(won: boolean): void;
+  onAgain(): void;
+  onDone(): void;
 }
-const WORLDS: readonly World[] = [
-  { skin: MUD, sandbox: true },
-  { skin: ISLE, sandbox: false },
+
+/** Everything the shell needs to know about a world. It knows nothing about its puzzle. */
+interface World<P = unknown> {
+  readonly id: string;
+  readonly name: string;
+  /** The picture on its home card. */
+  readonly Face: ComponentType;
+  /** The world that must be cracked before this one opens. */
+  readonly after?: string;
+  deal(streak: readonly P[]): P;
+  title(puzzle: P): string;
+  /** The puzzle, as it is told. */
+  pose(puzzle: P): readonly string[];
+  readonly Play: ComponentType<PlayProps<P>>;
+  /** A thinking tool for the first meeting with a core, not for a rematch. */
+  readonly Sandbox?: ComponentType;
+  /** Why it works. The Codex shows it only once the world is cracked. */
+  readonly why: readonly string[];
+}
+
+function inductionWorld(skin: SceneSkin, opts: { sandbox: boolean; after?: string }): World<InductionPuzzle> {
+  return {
+    id: skin.id,
+    name: skin.name,
+    Face: () => <skin.Front who={1} marked />,
+    after: opts.after,
+    deal(streak) {
+      const [lo, hi] = skin.crowd;
+      const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+      return dealForStreak(Math.random, n, streak, NEED);
+    },
+    title: (p) => skin.crowdName(p.n),
+    pose: (p) => skin.pose(p.n),
+    Play: (props) => <Scene skin={skin} {...props} />,
+    Sandbox: opts.sandbox ? () => <Sandbox skin={skin} /> : undefined,
+    why: skin.why,
+  };
+}
+
+const CASTLE: World<KnavesPuzzle> = {
+  id: 'castle',
+  name: 'the castle',
+  Face: () => <GateKid who={0} nature="knight" />,
+  deal: (streak) => dealKnaves(Math.random, 3, streak),
+  title: () => 'three at the gate',
+  pose: () => [
+    'Three people stand at the castle gate. Each one is either a knight or a knave.',
+    'Knights always tell the truth. Knaves always lie.',
+    'They all know what each other is. You do not, and you cannot tell by looking.',
+    'Each of them says one thing.',
+    'Work out who is a knight and who is a knave.',
+  ],
+  Play: KnavesScene,
+  Sandbox: KnavesSandbox,
+  why: [
+    'Nobody can say “I am a knave”: a knight would be lying and a knave would be telling the truth. So when a statement amounts to that, something else in it has to give.',
+    'Pick one person and suppose they are a knight. Then what they said is true — follow what that forces about the others, and what those others said in turn.',
+    'If you end up needing someone to be both, the supposition was wrong and your person is a knave. Only one arrangement ever survives.',
+  ],
+};
+
+// Order is the order of the arc: deduction first, then common knowledge and its rematch.
+const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
+  CASTLE,
+  inductionWorld(MUD, { sandbox: true }),
+  inductionWorld(ISLE, { sandbox: false, after: 'mud' }),
 ];
 
 /* ---------------------------------------------------------------- progress */
@@ -42,7 +110,7 @@ function loadProgress(): Progress {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Progress> | null;
     const ids = (v: unknown) =>
-      Array.isArray(v) ? v.filter((x): x is string => WORLDS.some((w) => w.skin.id === x)) : [];
+      Array.isArray(v) ? v.filter((x): x is string => WORLDS.some((w) => w.id === x)) : [];
     return raw ? { cracked: ids(raw.cracked), posed: ids(raw.posed) } : EMPTY;
   } catch {
     return EMPTY;
@@ -52,33 +120,24 @@ function saveProgress(p: Progress) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage is optional */ }
 }
 
-const cracked = (p: Progress, w: World) => p.cracked.includes(w.skin.id);
-/** A world opens when the one before it is cracked. */
-const open = (p: Progress, i: number) => i === 0 || cracked(p, WORLDS[i - 1]);
-
-const deal = (skin: SceneSkin, streak: readonly InductionPuzzle[]) => {
-  const [lo, hi] = skin.crowd;
-  const n = lo + Math.floor(Math.random() * (hi - lo + 1));
-  // A different crowd size is already a different deal, so the no-repeat rule only
-  // needs the streak when the size matches; the run rules always need it.
-  return dealForStreak(Math.random, n, streak, NEED);
-};
+const cracked = (p: Progress, id: string) => p.cracked.includes(id);
+const open = (p: Progress, w: World) => !w.after || cracked(p, w.after);
 
 type Screen =
   | { at: 'home' }
   | {
       at: 'play';
       world: number;
-      puzzle: InductionPuzzle;
+      puzzle: unknown;
       /** The deals won so far in this run. */
-      streak: readonly InductionPuzzle[];
+      streak: readonly unknown[];
       attempt: number;
       sandbox: boolean;
       posing: boolean;
     };
 
 const enter = (world: number, posing: boolean): Screen => ({
-  at: 'play', world, puzzle: deal(WORLDS[world].skin, []), streak: [], attempt: 0, sandbox: false, posing,
+  at: 'play', world, puzzle: WORLDS[world].deal([]), streak: [], attempt: 0, sandbox: false, posing,
 });
 
 export default function Game() {
@@ -138,20 +197,20 @@ export default function Game() {
           <h1 className="logo">Ology</h1>
           <div className="cards">
             {WORLDS.map((w, i) => {
-              const isOpen = open(progress, i);
-              const isCracked = cracked(progress, w);
+              const isOpen = open(progress, w);
+              const isCracked = cracked(progress, w.id);
               return (
                 <button
-                  key={w.skin.id}
+                  key={w.id}
                   className={`card${isOpen ? '' : ' locked'}${isCracked ? ' done' : ''}`}
                   disabled={!isOpen}
-                  onClick={() => { sfx.tap(); setScreen(enter(i, !progress.posed.includes(w.skin.id))); }}
-                  aria-label={isOpen ? `${w.skin.name}${isCracked ? ', cracked' : ''}` : 'Locked'}
+                  onClick={() => { sfx.tap(); setScreen(enter(i, !progress.posed.includes(w.id))); }}
+                  aria-label={isOpen ? `${w.name}${isCracked ? ', cracked' : ''}` : 'Locked'}
                 >
                   <span className="pic">
-                    {isOpen ? <w.skin.Front who={i + 1} marked /> : <span className="q">?</span>}
+                    {isOpen ? <w.Face /> : <span className="q">?</span>}
                   </span>
-                  <span className="name">{isOpen ? w.skin.name : '? ? ?'}</span>
+                  <span className="name">{isOpen ? w.name : '? ? ?'}</span>
                   <span className={`medal${isCracked ? ' on' : ''}`} aria-hidden="true">{isCracked ? '★ cracked' : isOpen ? 'unsolved' : 'locked'}</span>
                 </button>
               );
@@ -165,7 +224,6 @@ export default function Game() {
 
   /* ------------------------------------------------------------------ play */
   const world = WORLDS[screen.world];
-  const { skin } = world;
   const { puzzle, streak } = screen;
   const patch = (p: Partial<Extract<Screen, { at: 'play' }>>) =>
     setScreen((prev) => (prev.at === 'play' ? { ...prev, ...p } : prev));
@@ -174,14 +232,14 @@ export default function Game() {
     const next = won ? [...streak, puzzle] : [];
     patch({ streak: next });
     if (next.length >= NEED) {
-      update((p) => (p.cracked.includes(skin.id) ? p : { ...p, cracked: [...p.cracked, skin.id] }));
+      update((p) => (p.cracked.includes(world.id) ? p : { ...p, cracked: [...p.cracked, world.id] }));
     }
   };
-  const again = () => patch({ puzzle: deal(skin, streak), attempt: screen.attempt + 1 });
+  const again = () => patch({ puzzle: world.deal(streak), attempt: screen.attempt + 1 });
   const closePose = () => {
     sfx.tap();
     patch({ posing: false });
-    update((p) => (p.posed.includes(skin.id) ? p : { ...p, posed: [...p.posed, skin.id] }));
+    update((p) => (p.posed.includes(world.id) ? p : { ...p, posed: [...p.posed, world.id] }));
   };
 
   return (
@@ -196,14 +254,14 @@ export default function Game() {
           </button>
           <button className="hbtn" onClick={() => { sfx.tap(); patch({ posing: true }); }} aria-label="Read the puzzle again">?</button>
         </div>
-        <h1 className="chip">{screen.sandbox ? 'sandbox' : skin.crowdName(puzzle.n)}</h1>
+        <h1 className="chip">{screen.sandbox ? 'sandbox' : world.title(puzzle)}</h1>
         {!screen.sandbox && (
           <div className="run" role="img" aria-label={`${streak.length} of ${NEED} in a row`}>
             {Array.from({ length: NEED }, (_, i) => <i key={i} className={i < streak.length ? 'on' : ''} />)}
           </div>
         )}
         <div className="right">
-          {world.sandbox && (
+          {world.Sandbox && (
             <button
               className={`hbtn${screen.sandbox ? ' on' : ''}`}
               onClick={() => { sfx.tap(); patch({ sandbox: !screen.sandbox, attempt: screen.attempt + 1 }); }}
@@ -220,12 +278,11 @@ export default function Game() {
         </div>
       </header>
 
-      {screen.sandbox ? (
-        <Sandbox skin={skin} />
+      {screen.sandbox && world.Sandbox ? (
+        <world.Sandbox />
       ) : (
-        <Scene
-          key={`${skin.id}:${screen.attempt}`}
-          skin={skin}
+        <world.Play
+          key={`${world.id}:${screen.attempt}`}
           puzzle={puzzle}
           cracks={streak.length === NEED - 1}
           onResult={result}
@@ -237,7 +294,7 @@ export default function Game() {
       {screen.posing && (
         <div className="pose" role="dialog" aria-modal="true" aria-label="The puzzle">
           <div className="sheet">
-            {skin.pose(puzzle.n).map((line, i) => <p key={i}>{line}</p>)}
+            {world.pose(puzzle).map((line, i) => <p key={i}>{line}</p>)}
             <p className="rule">Get it right {NEED} times in a row.</p>
             <button className="act big" onClick={closePose} autoFocus>ok</button>
           </div>
@@ -252,14 +309,20 @@ export default function Game() {
  * line that two worlds are one puzzle appears only when both are.
  */
 function Codex({ progress }: { progress: Progress }) {
-  const done = WORLDS.filter((w) => cracked(progress, w));
+  const done = WORLDS.filter((w) => cracked(progress, w.id));
   if (done.length === 0) return null;
-  const merged = done.length === WORLDS.length;
+  const merged = cracked(progress, 'mud') && cracked(progress, 'isle');
   const title = (id: string) => induction.skins.find((s) => s.id === id)?.title ?? id;
   return (
-    <section className="codex" aria-label="Codex">
+    <>
+      {done.filter((w) => w.why.length > 0).map((w) => (
+        <section key={w.id} className="codex" aria-label={`Codex: ${w.name}`}>
+          <h2>{w.name} · why it works</h2>
+          {w.why.map((line, i) => <p key={i} className="why">{line}</p>)}
+        </section>
+      ))}
       {merged && (
-        <>
+        <section className="codex" aria-label="Codex: the same puzzle">
           <div className="pair" aria-hidden="true">
             <span className="pic"><MUD.Front who={1} marked /></span>
             <b>=</b>
@@ -270,10 +333,8 @@ function Codex({ progress }: { progress: Progress }) {
             {title('mud')} and {title('isle').replace(/^The/, 'the')} are the same puzzle. You
             cracked it twice without being told.
           </p>
-        </>
+        </section>
       )}
-      {!merged && <h2>why it works</h2>}
-      {MUD.why.map((line, i) => <p key={i} className="why">{line}</p>)}
-    </section>
+    </>
   );
 }

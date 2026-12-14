@@ -309,3 +309,97 @@ export function Boat({ style }: { style?: React.CSSProperties }) {
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ the castle */
+
+export type Nature = 'knight' | 'knave';
+export const CASTLE_NAMES = ['Red', 'Blue', 'Green', 'Yellow'];
+/** Darker than the shirts, so a name is readable as text on white. */
+export const CASTLE_INKS = ['#d43d33', '#2a78bd', '#3c9434', '#b98300'];
+
+function Helmet({ plume }: { plume: string }) {
+  return (
+    <>
+      <path d="M35 7 Q27 -9 45 -7 Q39 -3 42 6 Z" fill={plume} stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M12.5 31 Q12 6 35 6 Q58 6 57.5 31 L57.5 35 L12.5 35 Z" fill="#cfd8e0" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M13 28 L57 28" stroke={INK} strokeWidth="2.4" />
+      <path d="M35 6 L35 28" stroke={INK} strokeWidth="2.2" />
+      <path d="M20 14 Q24 10 29 10" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
+function JesterHat() {
+  return (
+    <>
+      <path d="M12.5 33 Q9 14 1 6 Q20 6 30 16 L35 9 L40 16 Q50 6 69 6 Q61 14 57.5 33 Z" fill="#9b6bd0" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M35 9 L35 30" stroke={INK} strokeWidth="2.2" />
+      <path d="M12.5 28 L57.5 28 L57.5 35 L12.5 35 Z" fill="#ffd23f" stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
+      <circle cx="1.5" cy="6" r="4" fill="#ffd23f" stroke={INK} strokeWidth="2.2" />
+      <circle cx="68.5" cy="6" r="4" fill="#ffd23f" stroke={INK} strokeWidth="2.2" />
+    </>
+  );
+}
+
+/**
+ * Someone at the castle gate. Until the reveal they all look alike in kind: nothing
+ * about a face tells a knight from a knave. That is the puzzle.
+ */
+export function GateKid({ who, nature }: { who: number; nature: Nature | null }) {
+  return (
+    <svg viewBox="-4 -12 78 116" aria-hidden="true">
+      <g filter="url(#wob)">
+        <Body shirt={shirtOf(who)} />
+        <circle cx="35" cy="33" r="21" fill={SKIN} stroke={INK} strokeWidth="3.4" />
+        {nature === null && <HairFront style={who + 1} col={hairOf(who + 1)} />}
+        {nature === 'knight' && <Helmet plume={shirtOf(who)} />}
+        {nature === 'knave' && <JesterHat />}
+        <circle cx="28" cy="42" r="2.6" fill={INK} />
+        <circle cx="42" cy="42" r="2.6" fill={INK} />
+        {nature === 'knave' ? (
+          <>
+            <path d="M23 37.5 L31 39.5 M47 37.5 L39 39.5" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M29 48 Q37 53 43 46" fill="none" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
+          </>
+        ) : (
+          <path d="M29 48 Q35 53 41 48" fill="none" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
+        )}
+      </g>
+    </svg>
+  );
+}
+
+/** Small marks for the labels the player hangs on people. */
+export function NatureIcon({ nature }: { nature: Nature }) {
+  return nature === 'knight' ? (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M12 2.5 L20.5 5.5 V12 Q20.5 18.5 12 22 Q3.5 18.5 3.5 12 V5.5 Z" fill="#cfd8e0" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M12 6.5 V18 M7.5 11 H16.5" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M4 20 Q3 10 1.5 5.5 Q8 6 10.5 10 L12 6 L13.5 10 Q16 6 22.5 5.5 Q21 10 20 20 Z" fill="#9b6bd0" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M4 16.5 H20" stroke={INK} strokeWidth="2.2" />
+    </svg>
+  );
+}
+
+export function Castle({ style }: { style: React.CSSProperties }) {
+  return (
+    <svg className="castle" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax meet" style={style} aria-hidden="true">
+      <g filter="url(#wob)" stroke={INK} strokeLinejoin="round" strokeLinecap="round">
+        <path d="M70 220 V96 H86 V84 H102 V96 H118 V84 H134 V96 H150 V84 H166 V96 H182 V84 H198 V96 H214 V84 H230 V96 H246 V84 H262 V96 H278 V84 H294 V96 H310 V84 H330 V220 Z" fill="#e4dfd6" strokeWidth="3.4" />
+        <path d="M30 220 V52 H44 V40 H58 V52 H72 V40 H86 V52 H100 V220 Z" fill="#efeae1" strokeWidth="3.4" />
+        <path d="M300 220 V52 H314 V40 H328 V52 H342 V40 H356 V52 H370 V220 Z" fill="#efeae1" strokeWidth="3.4" />
+        <path d="M172 220 V160 Q172 128 200 128 Q228 128 228 160 V220 Z" fill="#b9814a" strokeWidth="3.4" />
+        <path d="M200 130 V220 M176 170 H224 M176 196 H224" strokeWidth="2.4" fill="none" />
+        <path d="M58 100 Q58 88 65 88 Q72 88 72 100 V118 H58 Z M328 100 Q328 88 335 88 Q342 88 342 100 V118 H328 Z" fill="#6f665b" strokeWidth="2.8" />
+        <path d="M65 40 V8" strokeWidth="3" />
+        <path d="M65 9 L92 16 L65 24 Z" fill="#e8544a" strokeWidth="2.8" />
+        <path d="M335 40 V8" strokeWidth="3" />
+        <path d="M335 9 L362 16 L335 24 Z" fill="#3d8fd4" strokeWidth="2.8" />
+        <path d="M120 130 H144 M132 150 H156 M252 126 H276 M244 150 H268 M122 180 H146 M260 184 H284" strokeWidth="2.2" fill="none" opacity=".45" />
+      </g>
+    </svg>
+  );
+}

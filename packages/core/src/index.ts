@@ -6,6 +6,7 @@ export * from './puzzles/knaves.js';
 export * from './puzzles/grid.js';
 export * from './puzzles/induction.js';
 export * from './puzzles/play.js';
+export * from './puzzles/knavesPlay.js';
 export * from './puzzles/parity.js';
 
 import { knaves } from './puzzles/knaves.js';

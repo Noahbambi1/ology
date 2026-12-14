@@ -23,7 +23,7 @@
 
 /* ---------- the page ---------- */
 .mud .scene {
-  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  position: relative; flex: 1; min-height: 0; overflow: hidden; overflow: clip;
   background-image:
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
@@ -230,6 +230,61 @@
   transform: translate(-160px, 30px); transition: transform .76s ease-in-out;
 }
 .mud .night.on .moon { transform: translate(100px, 0); }
+
+/* ---------- the castle ---------- */
+.mud .skin-castle { --rim: #bfe08a; }
+.mud .skin-castle .ground { border-top: 3px solid var(--ink); }
+.mud .castle { position: absolute; left: 50%; width: min(120%, 760px); height: 52%; transform: translateX(-50%); opacity: .8; }
+.mud .gate {
+  position: absolute; left: 0; right: 0; top: 74px; bottom: calc(19% - 6px); z-index: 3;
+  display: grid; grid-template-columns: repeat(var(--n), minmax(0, 190px)); justify-content: center;
+  gap: 0 6px; padding: 0 6px;
+}
+.mud .col {
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0;
+  opacity: 0; transform: translateY(24px) scale(.85);
+  transition: opacity .35s, transform .5s cubic-bezier(.2, 1.5, .4, 1);
+}
+.mud .col.in { opacity: 1; transform: none; }
+.mud .say {
+  position: relative; width: 100%; margin-bottom: 16px; padding: 9px 10px 10px; background: #fff;
+  border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 #2f2a2433;
+  font: 400 clamp(15px, 4.1vw, 19px)/1.22 var(--hand); text-align: center; text-wrap: balance;
+}
+.mud .say::after {
+  content: ""; position: absolute; left: 50%; bottom: -11px; width: 16px; height: 16px; margin-left: -8px;
+  background: #fff; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.mud .say.never { background: #ffc9bf; }
+.mud .say.never::after { background: #ffc9bf; }
+.mud .say.ghost { visibility: hidden; }
+.mud .nm { font-family: var(--chunk); font-weight: 600; }
+.mud .who {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; padding: 0;
+  transition: transform .12s;
+}
+.mud .who:not(:disabled):active { transform: scale(.96); }
+.mud .who:disabled { cursor: default; }
+.mud .who > svg { display: block; width: auto; height: min(30vh, 46vw, 210px); max-width: 100%; overflow: visible; }
+.mud .who > .nm { font-size: 15px; line-height: 1; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px 2px; background: #fffdf6; border-radius: 8px; }
+.mud .who.out > svg { animation: mud-unmask .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes mud-unmask { 0% { transform: scale(.82) rotate(-5deg); } 100% { transform: none; } }
+.mud .plac {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; min-width: 76px; height: 34px;
+  justify-content: center; padding: 0 10px; background: #fff; border: 3px solid var(--ink);
+  border-radius: 11px; box-shadow: 0 3px 0 var(--ink); font: 600 14px/1 var(--chunk);
+}
+.mud .plac.blank { border-style: dashed; box-shadow: none; color: #a89f8a; font-size: 18px; }
+.mud .plac.knight { background: var(--sky); }
+.mud .plac.knave { background: #e6d6f7; }
+.mud .plac.wrong { background: #ffc9bf; }
+.mud .plac.right { background: var(--sun); }
+.mud .stamp {
+  position: absolute; right: -11px; top: -12px; width: 26px; height: 26px; display: grid; place-items: center;
+  border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); font: 700 15px/1 var(--chunk);
+  font-style: normal; animation: mud-unmask .35s cubic-bezier(.2, 1.6, .4, 1);
+}
+@media (max-width: 420px) { .mud .plac { min-width: 0; padding: 0 7px; font-size: 13px; gap: 3px; } .mud .plac svg { width: 17px; height: 17px; } }
 
 /* ---------- caption ---------- */
 .mud .cap {

@@ -12,7 +12,7 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): muddy children + islanders.
+apps/game         React client. The doodle game (src/mud): castle, muddy children, islanders.
                   The earlier plain client (all four cores) lives on at `#workshop`.
 prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
 docs/             design doc + ADRs
@@ -22,7 +22,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 38 property tests over the puzzle generators and the dealer
+npm test            # 42 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -76,10 +76,17 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   `dealForStreak` (fresh deals; a completed run of three always holds two earned steps of
   different lengths, which is tested to defeat every fixed habit), `sandboxRound`.
   Exhaustively tested for every line-up of up to seven.
+- `packages/core/src/puzzles/knavesPlay.ts` — `dealKnaves` (one answer only, never all
+  one kind, never the previous answer, and never an answer any listed surface habit in
+  `KNAVES_HABITS` would give), `judgeKnaves`, `couldSay` (the sandbox).
 - `apps/game/src/mud/` (folder name is historical; it holds the whole doodle game):
   - `Game.tsx` — shell: home cards, the posing sheet, the run of three, cracking,
-    unlocking, the Codex, saved progress (`ology/v2/progress`). A new player skips the
-    menu and lands on the posing of the first puzzle.
+    unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
+    object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
+    Order: castle, mud, island. A new player lands on the posing of the first one.
+  - `KnavesScene.tsx` / `KnavesSandbox.tsx` — the castle: three people say one thing
+    each, the player labels all three and locks it in; they are unmasked. The sandbox
+    is two people in the open and a statement: could Red say it, yes or no.
   - `Scene.tsx` — stages one deal in a given skin: asks the question, shows who moves,
     turns the player round at the end. Timing and staging only; the core decides.
   - `Sandbox.tsx` — set up a line-up, watch from outside, ask as often as you like.
@@ -93,9 +100,10 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
 - **Layout rule:** `place()` stacks the scene up from the ground. Nothing floats.
 - **Sound:** synthesised in code. A stay must never be confusable by ear with a step.
 
-**Next:** Noah to play it and judge whether it now makes you think. Then rebuild `knaves`
-the same way: a posing, an unbeatable dealer verified in the core first, consequences
-only, a sandbox. See `docs/ROADMAP.md`.
+**Next:** Noah to play the castle and judge it. Then `seating` or `crossing`, the same
+way: a posing, an unbeatable dealer verified in the core first, consequences only, a
+sandbox. A second skin of `knaves` (four people) is the castle's harder rematch. See
+`docs/ROADMAP.md`.
 
 The previous moody version is in git history if a comparison is ever useful.
 
