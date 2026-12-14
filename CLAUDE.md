@@ -65,8 +65,9 @@ Node 22+. Workspaces, so run from the repo root.
   are dragons in a cave). Still chunky, bright and hand-drawn throughout.
 - **Guest first** (ADR-0009). A player exists from first launch with no sign-in; the
   profile, stats and achievements live on the device (`player.ts`, `Profile.tsx`).
-  Never show a sign-in button that does nothing. Accounts (Firebase with Apple and Google
-  sign-in, then Game Center / Play Games) wait on Noah creating the accounts.
+  Never show a sign-in button that does nothing. Accounts are Cloudflare only (one Worker + one D1 database, Apple and
+  Google sign-in verified in the Worker; no Firebase, no auth service) and wait on Noah
+  creating the accounts. Keep the stack simple.
 - **Sizes**: the muddy children is three kids. Bigger line-ups belong to later, harder
   stages, normally in a different skin (the island deals four to six).
 
@@ -99,7 +100,9 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
 - `hanoi.ts` (four discs, 20 moves), `torch.ts` (1, 2, 5, 10 in 17) — fixed, solved once.
   `coins.ts` — nine coins, two weighings; like the guards, the fake is never fixed: each
   weighing falls the way that keeps the most suspects, so one win is a proof.
-  Scenes: `HanoiScene.tsx`, `CoinsScene.tsx`, `TorchScene.tsx`.
+  Scenes: `HanoiScene.tsx`, `CoinsScene.tsx`, `TorchScene.tsx`. In the coins scene the
+  coins physically move (tap a pan to aim, tap or drag coins) and the pencil lets the
+  player mark suspects and ruled-out coins; the game itself never marks anything.
 - `flock.ts` (three sheep, three wolves, a raft for two), `queens.ts` (eight queens, 92
   answers, any one cracks it), `ropes.ts` (two uneven one-hour ropes, mark 45 minutes;
   the player can only light ends and wait, and no clock or burn progress is ever shown).
@@ -120,7 +123,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
-    well, tower, nine coins, cave. Stage 2: castle, night bridge, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens. A new player lands on the river.
+    well, tower, cave. Stage 2: castle, nine coins, night bridge, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, build one question
     from two tappable halves, hear yes or no, walk through a door. The sandbox is the
     cave with the lights on: swap liar and gold, ask anything.

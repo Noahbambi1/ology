@@ -18,17 +18,27 @@ This is how mobile games work now, and both stores require it in effect: Apple r
 apps that force an account for features that do not need one. Signing in is never a gate;
 it is an offer to keep your progress safe.
 
-**One backend, three sign-in buttons.** When accounts are added:
+**Cloudflare for everything, and as little of it as possible.** Noah ruled out Firebase
+on 14 Dec 2026: one provider, simple stack. When accounts are added:
 
-- Firebase Authentication with *Sign in with Apple* and *Sign in with Google*. It is the
-  one mainstream option that is free at this scale and has first-class web, iOS and
-  Android support, including anonymous accounts that upgrade in place: the guest id
-  becomes the account, so nothing is lost on sign-in.
-- Apple requires Sign in with Apple wherever another third-party sign-in is offered on
-  iOS, so both are needed from day one.
-- Cloud save is one small document per player in Firestore (the `Save` plus the cracked
-  list). Merge rule on conflict: union of cracked puzzles, larger counters. Progress is
-  monotonic, so merging can never lose anything.
+- **One Worker** serves the built web app as static assets and answers a small JSON API
+  under `/api`. One deploy, one domain, no CORS. It replaces GitHub Pages as the host.
+- **One D1 database** (SQLite). Two tables: `players` (id, name, avatar, apple_sub,
+  google_sub, created) and `saves` (player_id, json, updated).
+- **Guests are accounts from the start.** The device's random guest id and a secret it
+  generates are registered with the Worker on first sync, so cloud save works before
+  anyone signs in.
+- **Sign in with Apple and Sign in with Google**, with no auth service in between: the
+  app gets an identity token from the provider, the Worker checks its signature against
+  the provider's public keys and attaches that identity to the player row. Signing in on
+  a second device finds the same row. Apple requires its button wherever Google's is
+  offered on iOS, so both ship together.
+- **Sessions** are a signed token from the Worker, kept in Capacitor Preferences on the
+  phone and localStorage on the web.
+- Merge rule on conflict: union of cracked puzzles, larger counters. Progress only ever
+  grows, so merging cannot lose anything.
+- Not used: Durable Objects, KV, R2, queues, or any third-party auth library. Add one
+  only when a feature cannot be built without it.
 - `CloudSave` in `player.ts` is the seam. Nothing implements it yet, and nothing leaves
   the device.
 
@@ -56,7 +66,7 @@ similar) are possible later, since the apps are a Capacitor shell around the web
 | Haptics | built (native in the apps, vibration motor on Android web) |
 | App icon, splash, portrait lock, offline play | built |
 | Auto-update | built for web/PWA; stores handle the apps |
-| Sign in with Apple / Google, cloud save | proposed here, needs a Firebase project |
+| Sign in with Apple / Google, cloud save | designed here, needs a Cloudflare account |
 | Game Center / Play Games achievements, leaderboards | after store accounts exist |
 | Daily puzzle + reminder notification | not started |
 | Rate-the-app prompt, share a result | not started |
@@ -66,13 +76,14 @@ similar) are possible later, since the apps are a Capacitor shell around the web
 
 These create accounts or publish something, so they are his to do or approve:
 
-1. **A place to host the web build**, so a phone can install it. `deploy.yml` publishes to
-   GitHub Pages but only runs when the repo variable `DEPLOY_PAGES` is `true`. Pages on a
-   private repo needs a paid GitHub plan, and the site itself is public either way.
+1. ~~A place to host the web build.~~ Done: the repo is public and `deploy.yml` publishes
+   to GitHub Pages on every push to `main`. This moves to the Worker when it exists.
 2. **Apple Developer Program** (99 USD a year): needed for TestFlight and for a real
    iPhone build that lasts more than seven days.
 3. **Google Play Console** (25 USD once). New personal accounts must run a closed test
    with twelve testers for fourteen days before going public.
-4. **A Firebase project** for sign-in and cloud save.
+4. **A Cloudflare account** (the free plan covers this), then `wrangler login` on this
+   Mac. Sign in with Apple also needs the Apple Developer account from step 2, and Sign
+   in with Google a free Google Cloud OAuth client.
 5. **The bundle id**, `games.ology.app`. It cannot change after the first store upload,
    and "Ology" is still a working title.

@@ -1,5 +1,5 @@
 /**
- * The counterfeit coin. Nine coins, one lighter, two weighings on a balance. Stage 1.
+ * The counterfeit coin. Nine coins, one lighter, two weighings on a balance. Stage 2.
  *
  * Like the two guards, nothing is fixed in advance. The fake is only ever narrowed to
  * the coins it could still be, and each weighing comes out whichever way leaves the most
