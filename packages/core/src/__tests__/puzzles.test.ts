@@ -22,6 +22,10 @@ import type { Verb } from '../puzzles/play.js';
 import { KNAVES_HABITS, couldSay, dealKnaves, judgeKnaves } from '../puzzles/knavesPlay.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import {
+  GUARDS_FACTS, GUARDS_FRAMES, GUARDS_WORLDS, chooseDoor, guardAnswer, hearAnswer, settlesDoor,
+  worldsAfter, type GuardsQuestion, type Side,
+} from '../puzzles/guards.js';
+import {
   STAGES, LEVELS_PER_STAGE, LEVELS_TO_UNLOCK,
   isStageUnlocked, levelKey, planFor, solvedInStage,
 } from '../progression.js';
@@ -557,6 +561,61 @@ describe('knaves play', () => {
       const types = [speakerIsKnight, true];
       // A knight saying "we differ" about a knight lies; a knave saying it tells the truth.
       expect(couldSay({ speaker: 0, kind: 'different', target: 1, other: null }, types)).toBe(false);
+    }
+  });
+});
+
+describe('guards', () => {
+  const questions: GuardsQuestion[] = [];
+  for (const to of [0, 1] as Side[])
+    for (const frame of GUARDS_FRAMES)
+      for (const fact of GUARDS_FACTS) questions.push({ to, frame, fact });
+  const key = (q: GuardsQuestion) => `${q.frame}/${q.fact}`;
+
+  it('the classic question works, and the direct ones do not', () => {
+    const solving = new Set(questions.filter(settlesDoor).map(key));
+    expect([...solving].sort()).toEqual([
+      'other-say/left-safe', 'other-say/right-safe', 'you-say/left-safe', 'you-say/right-safe',
+    ]);
+    // It works whichever guard is asked.
+    expect(questions.filter(settlesDoor)).toHaveLength(8);
+  });
+
+  it('asking what the other would say always gets the wrong door; asking yourself, the right one', () => {
+    for (const w of GUARDS_WORLDS) {
+      for (const to of [0, 1] as Side[]) {
+        expect(guardAnswer(w, { to, frame: 'other-say', fact: 'left-safe' })).toBe(w.safe !== 0);
+        expect(guardAnswer(w, { to, frame: 'you-say', fact: 'left-safe' })).toBe(w.safe === 0);
+        // Nobody admits to lying, and a direct question about a door tells you nothing alone.
+        expect(guardAnswer(w, { to, frame: 'is', fact: 'you-lie' })).toBe(false);
+      }
+    }
+  });
+
+  it('never gives an answer no world supports, and the verdict fits what was heard', () => {
+    const rng = streamFor('guards', 1);
+    for (let i = 0; i < 400; i++) {
+      for (const q of questions) {
+        const a = hearAnswer(rng, q);
+        expect(worldsAfter(q, a).length).toBeGreaterThan(0);
+        for (const door of [0, 1] as Side[]) {
+          const v = chooseDoor(rng, q, a, door);
+          expect(guardAnswer(v.world, q)).toBe(a);
+          expect(v.won).toBe(v.world.safe === door);
+        }
+      }
+    }
+  });
+
+  it('luck never helps: a win needs a settling question read the right way', () => {
+    const rng = streamFor('guards-luck', 2);
+    for (const door of [0, 1] as Side[]) expect(chooseDoor(rng, null, null, door).won).toBe(false);
+    for (let i = 0; i < 200; i++) {
+      for (const q of questions) {
+        const a = hearAnswer(rng, q);
+        const wins = ([0, 1] as Side[]).filter((d) => chooseDoor(rng, q, a, d).won);
+        expect(wins).toHaveLength(settlesDoor(q) ? 1 : 0);
+      }
     }
   });
 });

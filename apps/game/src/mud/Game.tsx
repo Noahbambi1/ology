@@ -4,7 +4,9 @@ import Scene from './Scene.js';
 import Sandbox from './Sandbox.js';
 import KnavesScene from './KnavesScene.js';
 import KnavesSandbox from './KnavesSandbox.js';
-import { GateKid, WobbleDefs } from './art.js';
+import GuardsScene from './GuardsScene.js';
+import GuardsSandbox from './GuardsSandbox.js';
+import { Dragon, GateKid, WobbleDefs } from './art.js';
 import { ISLE, MUD, type SceneSkin } from './skins.js';
 import { isMuted, setMuted, sfx, unlock } from './sound.js';
 import './mud.css';
@@ -33,6 +35,8 @@ interface PlayProps<P> {
 interface World<P = unknown> {
   readonly id: string;
   readonly name: string;
+  /** Where it sits in the arc, e.g. "1 · 2" for stage 1, level 2 (docs/GAME-DESIGN.md). */
+  readonly level: string;
   /** The picture on its home card. */
   readonly Face: ComponentType;
   /** The world that must be cracked before this one opens. */
@@ -48,9 +52,10 @@ interface World<P = unknown> {
   readonly why: readonly string[];
 }
 
-function inductionWorld(skin: SceneSkin, opts: { sandbox: boolean; after?: string }): World<InductionPuzzle> {
+function inductionWorld(skin: SceneSkin, opts: { level: string; sandbox: boolean; after?: string }): World<InductionPuzzle> {
   return {
     id: skin.id,
+    level: opts.level,
     name: skin.name,
     Face: () => <skin.Front who={1} marked />,
     after: opts.after,
@@ -67,9 +72,36 @@ function inductionWorld(skin: SceneSkin, opts: { sandbox: boolean; after?: strin
   };
 }
 
+/** The two guards. Nothing is dealt: the core only ever narrows the world (see guards.ts). */
+const CAVE: World<null> = {
+  id: 'cave',
+  name: 'the cave',
+  level: '1 · 1',
+  Face: () => <Dragon side={0} told={null} />,
+  deal: () => null,
+  title: () => 'two dragons',
+  pose: () => [
+    'Two doors. Behind one is the dragons’ gold. Behind the other is a very long drop.',
+    'Two dragons guard them. One always tells the truth. The other always lies.',
+    'They know which of them is which. You do not, and you cannot tell by looking.',
+    'You may ask one dragon one question. It will answer yes or no.',
+    'Then walk through a door.',
+  ],
+  Play: GuardsScene,
+  Sandbox: GuardsSandbox,
+  why: [
+    'Asking a dragon about a door is useless: you cannot tell a true “yes” from a lying one.',
+    'So ask one dragon what the other would say. Whichever you ask, the answer has passed through exactly one liar, so it is always wrong. Take the other door.',
+    'Asking a dragon what it would say itself works too: the liar lies about its own lie, and the two cancel.',
+    'Luck never helped. If your question left two possibilities open, the cave was always the one you did not want.',
+  ],
+};
+
 const CASTLE: World<KnavesPuzzle> = {
   id: 'castle',
   name: 'the castle',
+  level: '1 · 2',
+  after: 'cave',
   Face: () => <GateKid who={0} nature="knight" />,
   deal: (streak) => dealKnaves(Math.random, 3, streak),
   title: () => 'three at the gate',
@@ -89,11 +121,13 @@ const CASTLE: World<KnavesPuzzle> = {
   ],
 };
 
-// Order is the order of the arc: deduction first, then common knowledge and its rematch.
+// Order is the order of the arc. Stage 1 is deduction: the two guards, then knights and
+// knaves. Stage 3 is common knowledge and its rematch.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
+  CAVE,
   CASTLE,
-  inductionWorld(MUD, { sandbox: true }),
-  inductionWorld(ISLE, { sandbox: false, after: 'mud' }),
+  inductionWorld(MUD, { level: '3 · 1', sandbox: true }),
+  inductionWorld(ISLE, { level: '3 · 2', sandbox: false, after: 'mud' }),
 ];
 
 /* ---------------------------------------------------------------- progress */
@@ -210,6 +244,7 @@ export default function Game() {
                   <span className="pic">
                     {isOpen ? <w.Face /> : <span className="q">?</span>}
                   </span>
+                  <span className="lvl">level {w.level}</span>
                   <span className="name">{isOpen ? w.name : '? ? ?'}</span>
                   <span className={`medal${isCracked ? ' on' : ''}`} aria-hidden="true">{isCracked ? '★ cracked' : isOpen ? 'unsolved' : 'locked'}</span>
                 </button>

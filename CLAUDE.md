@@ -12,7 +12,7 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): castle, muddy children, islanders.
+apps/game         React client. The doodle game (src/mud): cave, castle, muddy children, islanders.
                   The earlier plain client (all four cores) lives on at `#workshop`.
 prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
 docs/             design doc + ADRs
@@ -22,7 +22,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 42 property tests over the puzzle generators and the dealer
+npm test            # 46 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -49,6 +49,12 @@ Node 22+. Workspaces, so run from the repo root.
   hints, no bubbles, no explaining captions, no n=1 on-ramp. Consequences, never reasons.
   Fresh deal every attempt; three in a row cracks it. A sandbox for thinking on the first
   meeting with a core. The explanation comes last, in the Codex. (ADR-0007)
+- **The arc is the six stages** in `docs/GAME-DESIGN.md`. Each world carries a level,
+  "stage · level". Stage 1 (deduction): level 1 the two guards, level 2 knights and
+  knaves. Stage 3 (common knowledge): muddy children, then the islanders.
+- **Each puzzle gets its own look, in the mythology it is famous for**, and the style
+  should evolve from puzzle to puzzle. Not every puzzle is about people (the two guards
+  are dragons in a cave). Still chunky, bright and hand-drawn throughout.
 - **Sizes**: the muddy children is three kids. Bigger line-ups belong to later, harder
   stages, normally in a different skin (the island deals four to six).
 
@@ -76,6 +82,10 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   `dealForStreak` (fresh deals; a completed run of three always holds two earned steps of
   different lengths, which is tested to defeat every fixed habit), `sandboxRound`.
   Exhaustively tested for every line-up of up to seven.
+- `packages/core/src/puzzles/guards.ts` — the two guards. Nothing is dealt: the world is
+  only narrowed by what the player's one question pins down, and if a losing world is
+  still possible when they pick a door, that is the world (`chooseDoor`). So luck never
+  helps. `settlesDoor` says which of the 24 questions work (8 do).
 - `packages/core/src/puzzles/knavesPlay.ts` — `dealKnaves` (one answer only, never all
   one kind, never the previous answer, and never an answer any listed surface habit in
   `KNAVES_HABITS` would give), `judgeKnaves`, `couldSay` (the sandbox).
@@ -83,7 +93,11 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   - `Game.tsx` — shell: home cards, the posing sheet, the run of three, cracking,
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
-    Order: castle, mud, island. A new player lands on the posing of the first one.
+    Order: cave, castle (opens after the cave), mud, island (opens after mud). A new
+    player lands on the posing of the first one.
+  - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, build one question
+    from two tappable halves, hear yes or no, walk through a door. The sandbox is the
+    cave with the lights on: swap liar and gold, ask anything.
   - `KnavesScene.tsx` / `KnavesSandbox.tsx` — the castle: three people say one thing
     each, the player labels all three and locks it in; they are unmasked. The sandbox
     is two people in the open and a statement: could Red say it, yes or no.
@@ -100,7 +114,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
 - **Layout rule:** `place()` stacks the scene up from the ground. Nothing floats.
 - **Sound:** synthesised in code. A stay must never be confusable by ear with a step.
 
-**Next:** Noah to play the castle and judge it. Then `seating` or `crossing`, the same
+**Next:** Noah to play the cave and the castle and judge them. Then `seating` or `crossing`, the same
 way: a posing, an unbeatable dealer verified in the core first, consequences only, a
 sandbox. A second skin of `knaves` (four people) is the castle's harder rematch. See
 `docs/ROADMAP.md`.

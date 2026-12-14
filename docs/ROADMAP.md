@@ -25,6 +25,11 @@ Ordered roughly by what unblocks what. Nothing here has a date.
   each, label all three, lock it in. A dealer no surface habit beats (`knavesPlay.ts`), a
   two-person sandbox, its own Codex entry. The shell now takes any world.
 
+- **The two guards (stage 1, level 1).** "The cave": two dragons, two doors, one question.
+  The core never fixes the world in advance, so only a question that settles the door
+  wins (`guards.ts`). Knights and knaves is now level 2 and opens after it. Home cards
+  show stage and level.
+
 ## Next — make it feel like a game
 
 Each remaining core gets the same treatment, one at a time (ADR-0007): a posing, a dealer

@@ -403,3 +403,92 @@ export function Castle({ style }: { style: React.CSSProperties }) {
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ the cave */
+
+export const DRAGON_HUES = ['#39c08a', '#f08a3c'];
+export const DRAGON_INKS = ['#7ff0c0', '#ffc089'];
+
+/**
+ * A door dragon. The two differ in colour only so you can tell them apart; nothing about
+ * either says which one lies, until `told` gives it away at the end.
+ */
+export function Dragon({ side, told, flip }: { side: number; told: 'liar' | 'true' | null; flip?: boolean }) {
+  const c = DRAGON_HUES[side];
+  return (
+    <svg viewBox="0 0 120 130" aria-hidden="true">
+      <g filter="url(#wob)" stroke={INK} strokeLinejoin="round" strokeLinecap="round" transform={flip ? 'translate(120 0) scale(-1 1)' : undefined}>
+        <path d="M30 112 Q4 118 6 96 Q8 86 18 90 Q14 100 28 100" fill={c} strokeWidth="3.4" />
+        <path d="M40 62 Q14 40 22 22 Q30 40 44 40 Q40 28 50 22 Q52 40 60 48 Z" fill="#fff3c4" strokeWidth="3" />
+        <path d="M30 118 Q22 70 52 60 Q84 54 90 88 Q94 110 86 118 Z" fill={c} strokeWidth="3.4" />
+        <path d="M48 116 Q44 86 60 78 Q76 84 74 116 Z" fill="#fff3c4" strokeWidth="2.8" />
+        <path d="M50 92 H72 M49 103 H74" strokeWidth="2.2" fill="none" />
+        <path d="M34 118 Q30 124 38 124 H50 Q52 118 46 118 Z M70 118 Q66 124 74 124 H88 Q90 118 84 118 Z" fill={c} strokeWidth="3" />
+        <path d="M58 64 Q50 30 76 22 Q106 16 112 38 Q116 52 100 56 Q88 60 84 70 Z" fill={c} strokeWidth="3.4" />
+        <path d="M70 24 L64 8 L78 20 Z M88 20 L90 4 L98 20 Z" fill="#fff3c4" strokeWidth="2.8" />
+        <circle cx="84" cy="34" r="7.5" fill="#fff" strokeWidth="2.6" />
+        <circle cx="86" cy="35" r="3" fill={INK} stroke="none" />
+        <circle cx="106" cy="38" r="1.8" fill={INK} stroke="none" />
+        {told === 'liar' ? (
+          <>
+            <path d="M92 50 Q102 54 110 48" fill="none" strokeWidth="2.8" />
+            <path d="M102 52 Q106 66 100 70 L104 62 L108 70 Q110 60 106 52" fill="#ff5d73" strokeWidth="2.4" />
+            <path d="M76 24 L92 29" strokeWidth="2.8" />
+          </>
+        ) : (
+          <path d="M92 48 Q102 54 110 46" fill="none" strokeWidth="2.8" />
+        )}
+        {told === 'true' && <ellipse cx="84" cy="2" rx="16" ry="4.5" fill="none" stroke="#ffd23f" strokeWidth="4" />}
+      </g>
+    </svg>
+  );
+}
+
+/** A cave door. Shut until walked through; then it shows what was behind it. */
+export function CaveDoor({ open }: { open: 'gold' | 'drop' | null }) {
+  return (
+    <svg viewBox="0 0 90 130" aria-hidden="true">
+      <g filter="url(#wob)" stroke={INK} strokeLinejoin="round" strokeLinecap="round">
+        <path d="M4 128 V52 Q4 4 45 4 Q86 4 86 52 V128 Z" fill="#8d86a8" strokeWidth="3.4" />
+        {open === null && (
+          <>
+            <path d="M14 128 V54 Q14 16 45 16 Q76 16 76 54 V128 Z" fill="#b9814a" strokeWidth="3.2" />
+            <path d="M45 16 V128 M14 62 H76 M14 96 H76" strokeWidth="2.4" fill="none" />
+            <circle cx="37" cy="80" r="3.4" fill="#ffd23f" strokeWidth="2.2" />
+            <circle cx="53" cy="80" r="3.4" fill="#ffd23f" strokeWidth="2.2" />
+          </>
+        )}
+        {open === 'gold' && (
+          <>
+            <path d="M14 128 V54 Q14 16 45 16 Q76 16 76 54 V128 Z" fill="#fff3c4" strokeWidth="3.2" />
+            <path d="M18 128 Q22 96 45 92 Q68 96 72 128 Z" fill="#ffd23f" strokeWidth="3" />
+            <circle cx="36" cy="108" r="6" fill="#ffe680" strokeWidth="2.4" />
+            <circle cx="54" cy="114" r="6" fill="#ffe680" strokeWidth="2.4" />
+            <circle cx="46" cy="98" r="6" fill="#ffe680" strokeWidth="2.4" />
+            <path d="M30 60 L33 68 L41 70 L33 72 L30 80 L27 72 L19 70 L27 68 Z M60 40 L62 46 L68 48 L62 50 L60 56 L58 50 L52 48 L58 46 Z" fill="#fff" strokeWidth="2" />
+          </>
+        )}
+        {open === 'drop' && (
+          <>
+            <path d="M14 128 V54 Q14 16 45 16 Q76 16 76 54 V128 Z" fill="#1d1830" strokeWidth="3.2" />
+            <path d="M14 128 L34 104 H56 L76 128 Z" fill="#0c0a16" strokeWidth="2.6" />
+            <path d="M40 44 V70 M50 50 V82 M33 62 V84 M57 38 V60" stroke="#6f66a0" strokeWidth="2.6" fill="none" />
+            <path d="M36 90 l4 6 l4 -6 M48 94 l4 6 l4 -6" stroke="#6f66a0" strokeWidth="2.4" fill="none" />
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
+
+export function Torch({ style }: { style: React.CSSProperties }) {
+  return (
+    <svg className="torch" viewBox="0 0 30 60" style={style} aria-hidden="true">
+      <g filter="url(#wob)" stroke={INK} strokeLinejoin="round">
+        <path d="M11 30 H19 L17 58 H13 Z" fill="#b9814a" strokeWidth="2.6" />
+        <path className="flame" d="M15 2 Q26 16 21 26 Q18 32 15 32 Q12 32 9 26 Q4 16 15 2 Z" fill="#ffb02e" strokeWidth="2.6" />
+        <path d="M15 14 Q20 22 17 27 Q15 30 13 27 Q10 22 15 14 Z" fill="#fff3c4" stroke="none" />
+      </g>
+    </svg>
+  );
+}
