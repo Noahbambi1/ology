@@ -1,4 +1,4 @@
-import { COINS_NINE, COINS_TWELVE, HAT_LINE, HAT_RUN, hatDeal, type HatDeal, type OddPuzzle } from '@ology/core';
+import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, HAT_LINE, HAT_RUN, WIZARDS, WIZARD_RUN, birthdayDeal, hatDeal, wizardDeal, type BirthdayDeal, type HatDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { dealForStreak, dealKnaves, induction, type InductionPuzzle, type KnavesPuzzle } from '@ology/core';
 import Scene from './Scene.js';
@@ -26,6 +26,8 @@ import EggsScene from './EggsScene.js';
 import WineScene from './WineScene.js';
 import KnightScene, { KnightPiece } from './KnightScene.js';
 import PiratesScene from './PiratesScene.js';
+import BirthdayScene from './BirthdayScene.js';
+import WizardsScene, { Wizard, WizardsSandbox } from './WizardsScene.js';
 import HatsScene, { HatsSandbox, Hatter } from './HatsScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
@@ -604,6 +606,67 @@ const TOUR: World<null> = {
   ],
 };
 
+const PARTY: World<BirthdayDeal> = {
+  id: 'party',
+  name: 'Cheryl’s birthday',
+  stage: 3,
+  need: BIRTHDAY_RUN,
+  Face: () => (
+    <span className="fit">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <g stroke="#2f2a24" strokeWidth="3.4" strokeLinejoin="round" strokeLinecap="round">
+          <path d="M12 44 H68 V70 Q68 74 64 74 H16 Q12 74 12 70 Z" fill="#ff8fa0" />
+          <path d="M12 54 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0" fill="none" stroke="#fff7e6" strokeWidth="5" />
+          <path d="M28 44 V30 M40 44 V26 M52 44 V30" strokeWidth="5" stroke="#4db5f0" />
+          <path d="M28 24 q-4 -6 0 -10 q4 4 0 10 M40 20 q-4 -6 0 -10 q4 4 0 10 M52 24 q-4 -6 0 -10 q4 4 0 10" fill="#ffd23f" strokeWidth="2.4" />
+        </g>
+      </svg>
+    </span>
+  ),
+  deal: (streak) => birthdayDeal(Math.random, streak),
+  title: () => 'Cheryl’s birthday',
+  pose: () => [
+    'Cheryl shows Albert and Bernard ten dates. One of them is her birthday.',
+    'She whispers only the month to Albert, and only the day to Bernard.',
+    'Albert: “I don’t know when it is. But I know Bernard doesn’t know either.”',
+    'Bernard: “I didn’t know at first. Now I do.”',
+    'Albert: “Then so do I.”',
+    'When is Cheryl’s birthday?',
+  ],
+  Play: BirthdayScene,
+  why: [
+    'Albert has only the month, so of course he doesn’t know. The news is that he is sure Bernard doesn’t either.',
+    'Bernard would know at once if his day appeared only once among the ten. For Albert to be sure that is not so, his month must contain no such lonely day. Strike out every month that does: the whole month goes.',
+    'Bernard heard that and now knows. So among the dates left, his day appears exactly once. Strike out every day that still appears twice.',
+    'Albert heard that and knows too. So among what is left, his month appears exactly once. One date remains.',
+    'Nobody said a date. Each sentence only said what someone could or could not work out, and that was enough.',
+  ],
+};
+
+const SPIRE: World<WizardDeal> = {
+  id: 'spire',
+  name: 'three hats in a row',
+  stage: 2,
+  need: WIZARD_RUN,
+  Face: () => <span className="fit hatface"><Wizard who={0} hat={null} /></span>,
+  deal: (streak) => wizardDeal(Math.random, streak),
+  title: () => 'three wizards',
+  pose: (d) => [
+    'Five hats: three red, two blue. Three wizards each wear one, and the other two are locked away.',
+    'The wizards stand in a line, facing the same way. Each sees only the hats in front.',
+    'From the back, each is asked the colour of their own hat. They answer truthfully: the colour if they can be sure of it, and “I can’t know” if they cannot. Each hears the answers before theirs, and each reasons perfectly.',
+    d.me === WIZARDS - 1 ? 'You are the wizard at the back. Give the answer a perfect wizard gives.' : d.me === 0 ? 'You are the wizard at the front. Give the answer a perfect wizard gives.' : 'You are the wizard in the middle. Give the answer a perfect wizard gives.',
+  ],
+  Play: WizardsScene,
+  Sandbox: WizardsSandbox,
+  why: [
+    'The back wizard sees two hats. Only two blue ones exist, so two blue in front means red on top. Anything else, and the back cannot know.',
+    'So “I can’t know” from the back is news: the two in front are not both blue. If the middle wizard then sees blue ahead, their own must be red.',
+    'And if the middle also cannot know, the front hat is not blue either, or the middle would have had it. The front wizard, who sees nothing at all, is red.',
+    'It runs the other way too. When someone behind you is sure, ask what they must have seen to be sure. A sure wizard at the back saw two blue hats, and one of them is yours.',
+  ],
+};
+
 // A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
@@ -616,6 +679,7 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   BRIDGE,
   KITCHEN,
   FLOCK,
+  SPIRE,
   inductionWorld(MUD, { stage: 2, sandbox: true }),
   inductionWorld(ISLE, { stage: 3, sandbox: false }),
   CELLAR,
@@ -623,6 +687,7 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   HALL,
   DERBY,
   MINT,
+  PARTY,
   FEAST,
   NEST,
   YARD,

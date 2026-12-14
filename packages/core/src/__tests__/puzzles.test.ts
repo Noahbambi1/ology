@@ -37,6 +37,8 @@ import { WINE_BOTTLES, WINE_MICE, wineJudge, wineMorning, wineNoSips, wineSign }
 import { HAT_HABITS, HAT_LINE, HAT_RUN, hatAnswer, hatBackWord, hatDeal, hatJudge, hatView, type HatDeal } from '../puzzles/hatLine.js';
 import { PIRATES, PIRATE_GOLD, piratesBest, piratesFate, piratesJudge, piratesValid } from '../puzzles/pirates.js';
 import { KNIGHT_SIDE, knightGo, knightJumps, knightMoves, knightSolved, knightStuck, knightTour } from '../puzzles/knight.js';
+import { BIRTHDAY_DATES, BIRTHDAY_RUN, birthdayDeal, birthdayJudge, birthdaySolve, birthdaySteps, type BirthdayDeal } from '../puzzles/birthday.js';
+import { WIZARD_HABITS, WIZARD_RUN, wizardDeal, wizardJudge, wizardSays, wizardView, wizardsSay, type WizardDeal } from '../puzzles/wizards.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -1363,5 +1365,87 @@ describe("knight's tour", () => {
     while (knightMoves(path).length > 0) path = knightGo(path, knightMoves(path)[0]);
     expect(knightSolved(path)).toBe(false);
     expect(knightStuck(path)).toBe(true);
+  });
+});
+
+describe("Cheryl's birthday", () => {
+  const rngOf = (seed: number) => { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+  const d = (m: number, day: number) => ({ m, d: day });
+  const FAMOUS = [d(4, 15), d(4, 16), d(4, 19), d(5, 17), d(5, 18), d(6, 14), d(6, 16), d(7, 14), d(7, 15), d(7, 17)];
+
+  it('the famous ten dates give July 16', () => {
+    expect(birthdaySolve(FAMOUS)).toEqual(d(6, 16));
+    const s = birthdaySteps(FAMOUS);
+    expect(s.afterAlbert).toEqual([d(6, 14), d(6, 16), d(7, 14), d(7, 15), d(7, 17)]);
+    expect(s.afterBernard).toEqual([d(6, 16), d(7, 15), d(7, 17)]);
+  });
+
+  it('every deal has ten different dates, one answer, and every statement does work', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const deal = birthdayDeal(rngOf(seed));
+      expect(deal.dates).toHaveLength(BIRTHDAY_DATES);
+      expect(new Set(deal.dates.map((x) => `${x.m}-${x.d}`)).size).toBe(BIRTHDAY_DATES);
+      expect(birthdaySolve(deal.dates)).toEqual(deal.dates[deal.answer]);
+      const s = birthdaySteps(deal.dates);
+      expect(s.afterAlbert.length).toBeLessThan(BIRTHDAY_DATES);
+      expect(s.afterBernard.length).toBeLessThan(s.afterAlbert.length);
+      expect(s.afterBernard.length).toBeGreaterThan(1);
+      // Bernard really did not know at first: the answer's day is not unique among the ten.
+      expect(deal.dates.filter((x) => x.d === deal.dates[deal.answer].d).length).toBeGreaterThan(1);
+      expect(birthdayJudge(deal, deal.answer).won).toBe(true);
+      expect(birthdayJudge(deal, (deal.answer + 1) % BIRTHDAY_DATES).won).toBe(false);
+    }
+  });
+
+  it('in a run of three the answer is never in the same place twice', () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const rng = rngOf(seed); const run: BirthdayDeal[] = [];
+      while (run.length < BIRTHDAY_RUN) run.push(birthdayDeal(rng, run));
+      expect(new Set(run.map((x) => x.answer)).size).toBe(BIRTHDAY_RUN);
+    }
+  });
+});
+
+describe('three wizards', () => {
+  const rngOf = (seed: number) => { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+  const R = true, B = false;
+
+  it('says what the classic says, world by world', () => {
+    // The back sees two blue, so is red; hearing that, the other two know they are the blue ones.
+    expect(wizardsSay([B, B, R])).toEqual(['blue', 'blue', 'red']);
+    expect(wizardsSay([B, R, R])).toEqual(['blue', 'red', 'unsure']);     // middle: front is blue, back was unsure; front: the middle was sure
+    expect(wizardsSay([B, R, B])).toEqual(['blue', 'red', 'unsure']);
+    expect(wizardsSay([R, R, R])).toEqual(['red', 'unsure', 'unsure']);   // front: two before were unsure
+    expect(wizardsSay([R, B, R])).toEqual(['red', 'unsure', 'unsure']);
+    expect(wizardsSay([R, R, B])).toEqual(['red', 'unsure', 'unsure']);
+    expect(wizardsSay([R, B, B])).toEqual(['red', 'unsure', 'unsure']);
+  });
+
+  it('nobody is ever sure and wrong', () => {
+    for (let b = 0; b < 8; b++) {
+      const hats = [0, 1, 2].map((i) => Boolean(b & (1 << i)));
+      if (hats.filter((h) => !h).length > 2) continue;
+      wizardsSay(hats).forEach((s, i) => { if (s !== 'unsure') expect(s === 'red').toBe(hats[i]); expect(wizardSays(hats, i)).toBe(s); });
+      for (let me = 0; me < 3; me++) {
+        const right = wizardsSay(hats)[me];
+        expect(wizardJudge({ hats, me }, right).won).toBe(true);
+        expect(wizardJudge({ hats, me }, right === 'red' ? 'unsure' : 'red').won).toBe(false);
+      }
+    }
+    expect(wizardView({ hats: [B, R, R], me: 0 })).toEqual({ seen: [], heard: ['unsure', 'red'] });
+  });
+
+  it('a run of three: three different places, and every habit fails somewhere', () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      const rng = rngOf(seed); const run: WizardDeal[] = [];
+      while (run.length < WIZARD_RUN) run.push(wizardDeal(rng, run));
+      expect(new Set(run.map((x) => x.me)).size).toBe(3);
+      for (const [name, habit] of Object.entries(WIZARD_HABITS)) {
+        for (const fallback of ['red', 'blue', 'unsure'] as const) {
+          const right = run.every((x) => (habit(wizardView(x)) ?? fallback) === wizardsSay(x.hats)[x.me]);
+          expect(right, `${name}/${fallback} (seed ${seed})`).toBe(false);
+        }
+      }
+    }
   });
 });
