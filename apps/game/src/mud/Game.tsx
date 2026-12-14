@@ -781,7 +781,7 @@ const GAOL: World<BoxesDeal> = {
 };
 
 // A stage is a difficulty tier. Within a stage the order is easiest first.
-const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
+export const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
   JUGS,
   TEMPLE,

@@ -8,12 +8,14 @@
     "deploy": "wrangler deploy --profile personal",
     "types": "wrangler types",
     "migrate": "wrangler d1 migrations apply ology --remote --profile personal",
-    "stats": "node stats.mjs"
+    "stats": "node stats.mjs",
+    "catalog": "node catalog.mjs --remote"
   },
   "dependencies": {
     "@ology/core": "*"
   },
   "devDependencies": {
-    "wrangler": "^4.172.1"
+    "wrangler": "^4.172.1",
+    "esbuild": "^0.21.5"
   }
 }

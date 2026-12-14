@@ -167,8 +167,9 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   works (no loop longer than five); each box shows whatever hides their number longest,
   so only following the loop from their own lid wins.
 - **Fifty-two, then polish (Noah, 14 Dec 2026):** the target was 100 puzzles, then cut
-  to 52 the same day, with something in every hard stage. That is reached: do not add
-  puzzles unless asked. Next is the refinement pass, making each UI smooth. The last
+  to 52 the same day, with something in every hard stage. That is reached. It is a pause,
+  not a cap ("the list can grow until the world runs out of logic puzzles"): harden and
+  perfect these 52 first, and add more only when Noah says. Next is the refinement pass, making each UI smooth. The last
   twenty-four were built lean, in two batches (`batchB.ts`, `BatchB.tsx`, `worldsB.tsx`
   follow the same pattern as A; in B the code and the spinning table have no fixed answer:
   each reply is the worst one still consistent): `packages/core/src/puzzles/batchA.ts` (twelve small cores),
@@ -188,8 +189,11 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   test-build note. Local development reports as host `dev`, which the stats leave out.
   No sign-in, greeting page or tutorial: Noah's first test is the game as it is.
   The Liveform Studios HQ (`~/Development/studios`, hq.liveformstudios.com, behind Access)
-  reads this database live for its "Ology testers" panel (`/api/stats/ology`). When a puzzle is added, add its
-  id and name to `OLOGY_PUZZLES` in `studios/src/worker.js`, or the HQ shows the bare id.
+  reads this database live (SELECT only). It takes puzzle names and stages from `hq_catalog`
+  and daily numbers from the view `hq_daily` (migration `0002_hq_feed.sql`; contract in
+  `studios/docs/hq-feed.md`). `apps/api/catalog.mjs` fills `hq_catalog` from `WORLDS` in
+  `Game.tsx` itself and runs at the end of `npm run deploy`, so a new puzzle reaches the HQ
+  with no hand-off. Do not change the `events` or `feedback` tables: the HQ reads them too.
 - **CSS names are global** (one `mud.css`): scope a new scene's classes under its
   `.skin-…`, and give keyframes a new name. An unscoped `.board` once broke the mud sign,
   and reused keyframe names (`mud-hop`, `mud-turn`, `mud-bob`) silently replaced others.
