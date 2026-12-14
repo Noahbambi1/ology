@@ -197,7 +197,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   the bus and the spinning table moved into `Summit.tsx` (cheeses on dairy stools, a
   padlocked door with gems, the owl's framed board with a queen that slides, a drawn bus
   whose plate shows the typed number, a table in a dark room with tumblers and a bell).
-  `BatchB.tsx` is gone and no world uses a `Glyph` face except sum and product. Short class names such as `.sun`
+  `BatchB.tsx` is gone and every card face is drawn (the zebra is still an emoji). Short class names such as `.sun`
   and `.open` are already taken globally: prefix a new scene's classes.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage

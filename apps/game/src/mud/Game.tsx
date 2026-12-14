@@ -724,7 +724,17 @@ const CHALK: World<null> = {
   name: 'sum and product',
   stage: 4,
   need: 1,
-  Face: () => <span className="fit glyph" aria-hidden="true">+×</span>,
+  Face: () => (
+    <span className="fit" aria-hidden="true">
+      <svg viewBox="0 0 80 64">
+        <g stroke="#2f2a24" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+          <rect x="4" y="4" width="72" height="50" rx="6" fill="#b9814a" /><rect x="10" y="10" width="60" height="38" rx="3" fill="#2f5d50" />
+          <rect x="46" y="52" width="16" height="6" rx="2" fill="#fffdf4" />
+        </g>
+        <g stroke="#fffdf4" strokeWidth="4.5" strokeLinecap="round"><path d="M18 29 H34 M26 21 V37" /><path d="M47 22 L61 36 M61 22 L47 36" stroke="#ffd23f" /></g>
+      </svg>
+    </span>
+  ),
   deal: () => null,
   title: () => 'sum and product',
   pose: () => [
