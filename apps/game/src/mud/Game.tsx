@@ -1,66 +1,91 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ISLE_LADDER, MUD_LADDER, induction, type LadderLevel } from '@ology/core';
-import MudScene from './MudScene.js';
+import { dealForStreak, induction, type InductionPuzzle } from '@ology/core';
+import Scene from './Scene.js';
+import Sandbox from './Sandbox.js';
 import { WobbleDefs } from './art.js';
 import { ISLE, MUD, type SceneSkin } from './skins.js';
 import { isMuted, setMuted, sfx, unlock } from './sound.js';
 import './mud.css';
 
 /**
- * The game shell: the worlds, which of them are open, and the Codex.
+ * The game shell. See ADR-0007.
  *
- * Each world is one skin of a core with its own authored ladder; a level unlocks the
- * next because it is the proof the next one needs. The second skin is never announced
- * as the same puzzle. The Codex says so only after the player has finished both
- * (ADR-0005). Progress lives on the device.
+ * A world is one skin of a core. Its puzzle is posed once, in words, and then played
+ * cold: every attempt is a fresh deal, and the world is cracked by winning `NEED` deals
+ * in a row. A second skin is never announced as the same puzzle; the Codex says so only
+ * after the player has cracked both (ADR-0005). Progress lives on the device.
  */
+
+const NEED = 3;
 
 interface World {
   readonly skin: SceneSkin;
-  readonly ladder: readonly LadderLevel[];
+  /** The sandbox is a thinking tool for the first meeting with a core, not the rematch. */
+  readonly sandbox: boolean;
 }
 const WORLDS: readonly World[] = [
-  { skin: MUD, ladder: MUD_LADDER },
-  { skin: ISLE, ladder: ISLE_LADDER },
+  { skin: MUD, sandbox: true },
+  { skin: ISLE, sandbox: false },
 ];
 
 /* ---------------------------------------------------------------- progress */
 
-const KEY = 'ology/v1/worlds';
-const OLD_MUD_KEY = 'ology/v1/mud';
-type Progress = Readonly<Record<string, number>>;
+const KEY = 'ology/v2/progress';
+interface Progress {
+  readonly cracked: readonly string[];
+  /** Worlds whose posing has been read at least once. */
+  readonly posed: readonly string[];
+}
+const EMPTY: Progress = { cracked: [], posed: [] };
 
 function loadProgress(): Progress {
-  const out: Record<string, number> = {};
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;
-    const oldMud = Number(JSON.parse(localStorage.getItem(OLD_MUD_KEY) ?? '0'));
-    for (const w of WORLDS) {
-      const n = Math.max(Number(raw?.[w.skin.id]) || 0, w.skin.id === 'mud' ? oldMud || 0 : 0);
-      out[w.skin.id] = Math.max(0, Math.min(w.ladder.length, Math.floor(n)));
-    }
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Progress> | null;
+    const ids = (v: unknown) =>
+      Array.isArray(v) ? v.filter((x): x is string => WORLDS.some((w) => w.skin.id === x)) : [];
+    return raw ? { cracked: ids(raw.cracked), posed: ids(raw.posed) } : EMPTY;
   } catch {
-    for (const w of WORLDS) out[w.skin.id] = 0;
+    return EMPTY;
   }
-  return out;
 }
 function saveProgress(p: Progress) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage is optional */ }
 }
 
-const done = (p: Progress, w: World) => (p[w.skin.id] ?? 0) >= w.ladder.length;
-/** A world opens when the one before it is finished. */
-const open = (p: Progress, i: number) => i === 0 || done(p, WORLDS[i - 1]);
+const cracked = (p: Progress, w: World) => p.cracked.includes(w.skin.id);
+/** A world opens when the one before it is cracked. */
+const open = (p: Progress, i: number) => i === 0 || cracked(p, WORLDS[i - 1]);
 
-type Screen = { at: 'home' } | { at: 'play'; world: number; index: number; attempt: number };
+const deal = (skin: SceneSkin, streak: readonly InductionPuzzle[]) => {
+  const [lo, hi] = skin.crowd;
+  const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+  // A different crowd size is already a different deal, so the no-repeat rule only
+  // needs the streak when the size matches; the run rules always need it.
+  return dealForStreak(Math.random, n, streak, NEED);
+};
+
+type Screen =
+  | { at: 'home' }
+  | {
+      at: 'play';
+      world: number;
+      puzzle: InductionPuzzle;
+      /** The deals won so far in this run. */
+      streak: readonly InductionPuzzle[];
+      attempt: number;
+      sandbox: boolean;
+      posing: boolean;
+    };
+
+const enter = (world: number, posing: boolean): Screen => ({
+  at: 'play', world, puzzle: deal(WORLDS[world].skin, []), streak: [], attempt: 0, sandbox: false, posing,
+});
 
 export default function Game() {
   const [progress, setProgress] = useState(loadProgress);
-  // A brand-new player gets no menu at all: straight onto the paper.
+  // A brand-new player gets no menu at all: straight to the puzzle.
   const [screen, setScreen] = useState<Screen>(() =>
-    Object.values(loadProgress()).every((n) => n === 0)
-      ? { at: 'play', world: 0, index: 0, attempt: 0 }
-      : { at: 'home' });
+    loadProgress().posed.length === 0 ? enter(0, true) : { at: 'home' });
   const [muted, setMutedState] = useState(isMuted);
 
   // Browsers keep audio locked until the first touch; any touch will do.
@@ -73,23 +98,19 @@ export default function Game() {
     };
   }, []);
 
+  const update = useCallback((fn: (p: Progress) => Progress) => {
+    setProgress((prev) => {
+      const next = fn(prev);
+      saveProgress(next);
+      return next;
+    });
+  }, []);
   const toggleSound = () => {
     const next = !muted;
     setMuted(next);
     setMutedState(next);
     if (!next) sfx.tap();
   };
-  const play = useCallback((world: number, index: number) => {
-    setScreen((prev) => ({ at: 'play', world, index, attempt: prev.at === 'play' ? prev.attempt + 1 : 0 }));
-  }, []);
-  const win = useCallback((world: number, index: number) => {
-    setProgress((prev) => {
-      const id = WORLDS[world].skin.id;
-      const next = { ...prev, [id]: Math.max(prev[id] ?? 0, index + 1) };
-      saveProgress(next);
-      return next;
-    });
-  }, []);
 
   const sound = (
     <button
@@ -109,7 +130,6 @@ export default function Game() {
 
   /* ------------------------------------------------------------------ home */
   if (screen.at === 'home') {
-    const merged = WORLDS.every((w) => done(progress, w));
     return (
       <div className="mud">
         <WobbleDefs />
@@ -119,27 +139,25 @@ export default function Game() {
           <div className="cards">
             {WORLDS.map((w, i) => {
               const isOpen = open(progress, i);
-              const solved = progress[w.skin.id] ?? 0;
+              const isCracked = cracked(progress, w);
               return (
                 <button
                   key={w.skin.id}
-                  className={`card${isOpen ? '' : ' locked'}${done(progress, w) ? ' done' : ''}`}
+                  className={`card${isOpen ? '' : ' locked'}${isCracked ? ' done' : ''}`}
                   disabled={!isOpen}
-                  onClick={() => { sfx.tap(); play(i, Math.min(solved, w.ladder.length - 1)); }}
-                  aria-label={isOpen ? `${w.skin.name}, ${solved} of ${w.ladder.length} solved` : 'Locked'}
+                  onClick={() => { sfx.tap(); setScreen(enter(i, !progress.posed.includes(w.skin.id))); }}
+                  aria-label={isOpen ? `${w.skin.name}${isCracked ? ', cracked' : ''}` : 'Locked'}
                 >
                   <span className="pic">
                     {isOpen ? <w.skin.Front who={i + 1} marked /> : <span className="q">?</span>}
                   </span>
                   <span className="name">{isOpen ? w.skin.name : '? ? ?'}</span>
-                  <span className="pips" aria-hidden="true">
-                    {w.ladder.map((_, k) => <i key={k} className={k < solved ? 'on' : ''} />)}
-                  </span>
+                  <span className={`medal${isCracked ? ' on' : ''}`} aria-hidden="true">{isCracked ? '★ cracked' : isOpen ? 'unsolved' : 'locked'}</span>
                 </button>
               );
             })}
           </div>
-          {merged && <Codex />}
+          <Codex progress={progress} />
         </main>
       </div>
     );
@@ -147,68 +165,115 @@ export default function Game() {
 
   /* ------------------------------------------------------------------ play */
   const world = WORLDS[screen.world];
-  const { index } = screen;
-  const solved = progress[world.skin.id] ?? 0;
-  const level = world.ladder[index];
-  const last = index === world.ladder.length - 1;
-  const home = () => { sfx.tap(); setScreen({ at: 'home' }); };
+  const { skin } = world;
+  const { puzzle, streak } = screen;
+  const patch = (p: Partial<Extract<Screen, { at: 'play' }>>) =>
+    setScreen((prev) => (prev.at === 'play' ? { ...prev, ...p } : prev));
+
+  const result = (won: boolean) => {
+    const next = won ? [...streak, puzzle] : [];
+    patch({ streak: next });
+    if (next.length >= NEED) {
+      update((p) => (p.cracked.includes(skin.id) ? p : { ...p, cracked: [...p.cracked, skin.id] }));
+    }
+  };
+  const again = () => patch({ puzzle: deal(skin, streak), attempt: screen.attempt + 1 });
+  const closePose = () => {
+    sfx.tap();
+    patch({ posing: false });
+    update((p) => (p.posed.includes(skin.id) ? p : { ...p, posed: [...p.posed, skin.id] }));
+  };
 
   return (
     <div className="mud">
       <WobbleDefs />
       <header className="hud">
-        <button className="back" onClick={home} aria-label="Back to the worlds">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path d="M14 5 L7 12 L14 19" fill="none" stroke="#2f2a24" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <h1 className="chip">{world.skin.crowd(level.puzzle.n)}</h1>
-        <nav className="dots" aria-label="Levels">
-          {world.ladder.map((_, i) => (
+        <div className="left">
+          <button className="hbtn" onClick={() => { sfx.tap(); setScreen({ at: 'home' }); }} aria-label="Back to the worlds">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M14 5 L7 12 L14 19" fill="none" stroke="#2f2a24" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <button className="hbtn" onClick={() => { sfx.tap(); patch({ posing: true }); }} aria-label="Read the puzzle again">?</button>
+        </div>
+        <h1 className="chip">{screen.sandbox ? 'sandbox' : skin.crowdName(puzzle.n)}</h1>
+        {!screen.sandbox && (
+          <div className="run" role="img" aria-label={`${streak.length} of ${NEED} in a row`}>
+            {Array.from({ length: NEED }, (_, i) => <i key={i} className={i < streak.length ? 'on' : ''} />)}
+          </div>
+        )}
+        <div className="right">
+          {world.sandbox && (
             <button
-              key={i}
-              className={`dot${i < solved ? ' solved' : ''}${i === index ? ' here' : ''}`}
-              disabled={i > solved}
-              onClick={() => { sfx.tap(); play(screen.world, i); }}
-              aria-label={`Level ${i + 1}${i < solved ? ', solved' : i > solved ? ', locked' : ''}`}
-              aria-current={i === index ? 'step' : undefined}
-            />
-          ))}
-        </nav>
-        {sound}
+              className={`hbtn${screen.sandbox ? ' on' : ''}`}
+              onClick={() => { sfx.tap(); patch({ sandbox: !screen.sandbox, attempt: screen.attempt + 1 }); }}
+              aria-label={screen.sandbox ? 'Back to the puzzle' : 'Open the sandbox'}
+              aria-pressed={screen.sandbox}
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M4 20 L5 15 L16 4 L20 8 L9 19 Z" fill="#ffd23f" stroke="#2f2a24" strokeWidth="2.2" strokeLinejoin="round" />
+                <path d="M14 6 L18 10" stroke="#2f2a24" strokeWidth="2.2" />
+              </svg>
+            </button>
+          )}
+          {sound}
+        </div>
       </header>
-      <MudScene
-        key={`${world.skin.id}:${index}:${screen.attempt}`}
-        skin={world.skin}
-        puzzle={level.puzzle}
-        isLast={last}
-        onWin={() => win(screen.world, index)}
-        onNext={() => (last ? setScreen({ at: 'home' }) : play(screen.world, index + 1))}
-        onRetry={() => play(screen.world, index)}
-      />
+
+      {screen.sandbox ? (
+        <Sandbox skin={skin} />
+      ) : (
+        <Scene
+          key={`${skin.id}:${screen.attempt}`}
+          skin={skin}
+          puzzle={puzzle}
+          cracks={streak.length === NEED - 1}
+          onResult={result}
+          onAgain={again}
+          onDone={() => setScreen({ at: 'home' })}
+        />
+      )}
+
+      {screen.posing && (
+        <div className="pose" role="dialog" aria-modal="true" aria-label="The puzzle">
+          <div className="sheet">
+            {skin.pose(puzzle.n).map((line, i) => <p key={i}>{line}</p>)}
+            <p className="rule">Get it right {NEED} times in a row.</p>
+            <button className="act big" onClick={closePose} autoFocus>ok</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 /**
- * The reveal. It is allowed to use words, because by now the player has done the work
- * twice without being told the two were related.
+ * The explanation comes last. A world's own reasoning appears once it is cracked; the
+ * line that two worlds are one puzzle appears only when both are.
  */
-function Codex() {
+function Codex({ progress }: { progress: Progress }) {
+  const done = WORLDS.filter((w) => cracked(progress, w));
+  if (done.length === 0) return null;
+  const merged = done.length === WORLDS.length;
   const title = (id: string) => induction.skins.find((s) => s.id === id)?.title ?? id;
   return (
     <section className="codex" aria-label="Codex">
-      <div className="pair" aria-hidden="true">
-        <span className="pic"><MUD.Front who={1} marked /></span>
-        <b>=</b>
-        <span className="pic"><ISLE.Front who={2} marked /></span>
-      </div>
-      <h2>{induction.label}</h2>
-      <p>
-        {title('mud')} and {title('isle').replace(/^The/, 'the')} are the same puzzle. Nobody
-        moved, and that told you something: each quiet round ruled out one more possibility,
-        until only one was left.
-      </p>
+      {merged && (
+        <>
+          <div className="pair" aria-hidden="true">
+            <span className="pic"><MUD.Front who={1} marked /></span>
+            <b>=</b>
+            <span className="pic"><ISLE.Front who={2} marked /></span>
+          </div>
+          <h2>{induction.label}</h2>
+          <p>
+            {title('mud')} and {title('isle').replace(/^The/, 'the')} are the same puzzle. You
+            cracked it twice without being told.
+          </p>
+        </>
+      )}
+      {!merged && <h2>why it works</h2>}
+      {MUD.why.map((line, i) => <p key={i} className="why">{line}</p>)}
     </section>
   );
 }

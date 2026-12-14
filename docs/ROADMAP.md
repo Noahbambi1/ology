@@ -10,18 +10,21 @@ Ordered roughly by what unblocks what. Nothing here has a date.
 - Codex merge reveal when a second skin of a core is solved.
 - Pictographic claim grammar for `knaves`.
 - Game design document and five architecture decision records.
-- The muddy children rebuilt to the ADR-0006 standard inside the app: a twelve-level
-  authored ladder in the core (`ladder.ts`, exhaustively tested) and a doodle scene in
-  `apps/game/src/mud`. The app boots into it; the plain client moved to `#workshop`.
+- The muddy children rebuilt as a doodle scene in `apps/game/src/mud`, judged by the core
+  (`play.ts`, exhaustively tested). The app boots into it; the plain client moved to
+  `#workshop`. (First built as a twelve-level ladder; replaced by ADR-0007.)
 
-- A second skin of the common-knowledge core, the blue-eyed islanders: its own eight-level
-  ladder with the round-number hints removed, a home screen with one card per world, and
-  the Codex reveal once both ladders are finished.
+- A second skin of the common-knowledge core, the blue-eyed islanders, a home screen with
+  one card per world, and the Codex reveal once both are cracked.
+
+- **Posed cold (ADR-0007).** The ladders, hint bubbles and explaining captions are gone.
+  Each puzzle is stated in words once, then played on fresh deals with consequences only;
+  three in a row cracks it. Mud is three kids with a sandbox; the island deals four to six.
 
 ## Next — make it feel like a game
 
-Each remaining core gets the Mud treatment, one at a time (ADR-0006): its own n=1 ladder
-verified in the core first, then a scene. Order: `knaves`, `grid`, `parity`.
+Each remaining core gets the same treatment, one at a time (ADR-0007): a posing, a dealer
+no habit can beat (proved in the core first), consequences only, a sandbox. Order: `knaves`, `grid`, `parity`.
 
 The current client is correct and plain. It is not yet the thing described in the design
 document, and the gap is mostly motion and presentation rather than logic.
@@ -36,7 +39,7 @@ document, and the gap is mostly motion and presentation rather than logic.
 - [ ] **Demonstration cycle instead of instructions.** Each core introduces itself by
       playing one round of itself, not by explaining.
 - [ ] **A real Codex screen.** (A first Codex card now appears on the home screen after
-      both common-knowledge ladders; it is not yet a screen of its own.) Entries, merge state, and the structures named. Currently
+      both common-knowledge worlds are cracked; it is not yet a screen of its own.) Entries, merge state, and the structures named. Currently
       the merge is a one-off card on the result screen and is not revisitable.
 - [x] **Sound.** Sparse and diegetic, synthesised in code. Done for the muddy children;
       each rebuilt core adds its own to the same module.

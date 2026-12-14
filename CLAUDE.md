@@ -4,8 +4,9 @@ A puzzle game that teaches patterns of logical reasoning by making the player us
 never by explaining them. Every puzzle is a real named problem from logic, maths or CS.
 
 Read `docs/GAME-DESIGN.md` for the full design and `docs/decisions/` for why things are
-the way they are. **ADR-0006 is the most important one** — it sets the bar for
-presentation and teaching, and it was earned the hard way.
+the way they are. **ADR-0007 is the most important one**: the puzzle is posed cold and
+the player does the thinking. It replaced the walkthrough ladder of ADR-0006 after that
+was built, played and rejected by Noah as "solving the game for the player".
 
 ## Layout
 
@@ -21,7 +22,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 38 property tests over the puzzle generators and the two ladders
+npm test            # 38 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -39,10 +40,17 @@ Node 22+. Workspaces, so run from the repo root.
 - **Metagame v1 is deliberately plain**: stages of 10 levels, 8 of 10 unlocks the next,
   any order within a stage. Levels are deterministic from `(stage, index)` seeds.
   (ADR-0003)
-- **Show, don't write**: premises are communicated visually. (ADR-0004)
+- **Show, don't write**: premises are communicated visually. (ADR-0004) Words are allowed
+  in three places only: the posing, the one-line result, the Codex. (ADR-0007)
 - **Cores vs skins**: a core owns logic, a skin owns nouns and art. The Codex names the
   shared structure only after the player has solved two skins of it. (ADR-0005)
-- **The Mud prototype sets the bar.** No new core until the first one clears it. (ADR-0006)
+- **Two verbs, timing is the answer, you are drawn from behind.** (ADR-0006, what survives)
+- **Posed cold.** State the real puzzle in plain words at a real size, then go quiet. No
+  hints, no bubbles, no explaining captions, no n=1 on-ramp. Consequences, never reasons.
+  Fresh deal every attempt; three in a row cracks it. A sandbox for thinking on the first
+  meeting with a core. The explanation comes last, in the Codex. (ADR-0007)
+- **Sizes**: the muddy children is three kids. Bigger line-ups belong to later, harder
+  stages, normally in a different skin (the island deals four to six).
 
 ## Art direction
 
@@ -54,54 +62,40 @@ It explicitly does **not** mean the moody, muted, thin-serif night scene that th
 version of the prototype used. That was tried and rejected. If a change starts drifting
 elegant and restrained, it is going the wrong way.
 
-## The muddy children core — what is known
+## The common-knowledge core — what is known
 
-Player is index 0. `k` muddy total, `m` = muddy faces the player can see.
+Player is index 0. `k` marked in total, `seen` = marked faces the player can see.
 
-**The rule the game never states:** *stay put once for every muddy face you can see,
-then step out.* Verified across all twelve authored levels. The crowd size is
-irrelevant — only `m` matters. The two thought bubbles exist to make that discoverable
-rather than readable.
-
-- If the player is muddy: `k = m+1`, they step out on round `m+1`.
-- If the player is clean: `k = m`, the muddy ones go on round `m`, and the level
-  resolves around the player without them ever declaring anything.
-- Two actions only: stay put, step out. Timing *is* the answer.
-
-Levels start at n=1 and add exactly one idea each. Level 1 teaches what the announcement
-does; level 2 teaches that an immediate move means that mover saw nobody; level 3 is the
-first time silence itself is the information. Every later level is those three ideas with
-more kids.
+**The rule the game never states:** *stay put once for every marked face you can see,
+then step out.* If the player is marked they step on round `seen + 1`. If not, the marked
+ones go on round `seen` and the deal resolves around the player. Two verbs only.
 
 ## Current state and the immediate next task
 
-The common-knowledge core is in the real app in **two skins**, to the ADR-0006 standard:
-
-- `packages/core/src/puzzles/ladder.ts` — `MUD_LADDER` (12 levels) and `ISLE_LADDER`
-  (8 levels), plus `playLadderRound`, the two-verb round judge. Tested exhaustively for
-  every line-up of up to seven: the unstated rule always wins, every deviation loses.
-- `apps/game/src/mud/` (the folder name is historical; it holds the whole doodle game):
-  - `Game.tsx` — the shell: home screen with one card per world, unlocking, saved
-    progress, and the Codex card. A brand-new player skips the menu and lands in level 1.
-  - `MudScene.tsx` — stages one level in whichever skin it is given. Timing and staging
-    only; it asks the core who moves and whether the player was right.
-  - `skins.tsx` — `MUD` and `ISLE`: nouns, captions, art components, scenery. No logic.
+- `packages/core/src/puzzles/play.ts` — `playRound` (the two-verb judge),
+  `dealForStreak` (fresh deals; a completed run of three always holds two earned steps of
+  different lengths, which is tested to defeat every fixed habit), `sandboxRound`.
+  Exhaustively tested for every line-up of up to seven.
+- `apps/game/src/mud/` (folder name is historical; it holds the whole doodle game):
+  - `Game.tsx` — shell: home cards, the posing sheet, the run of three, cracking,
+    unlocking, the Codex, saved progress (`ology/v2/progress`). A new player skips the
+    menu and lands on the posing of the first puzzle.
+  - `Scene.tsx` — stages one deal in a given skin: asks the question, shows who moves,
+    turns the player round at the end. Timing and staging only; the core decides.
+  - `Sandbox.tsx` — set up a line-up, watch from outside, ask as often as you like.
+  - `skins.tsx` — `MUD` and `ISLE`: nouns, the posing text, result lines, art, scenery.
   - `art.tsx` doodles, `sound.ts` synthesised sound, `mud.css` the world.
-- **The island is deliberately harder to read off:** no round-number hints in the
-  thought bubbles (`scaffold: false`), and rounds are nights (the sky darkens) instead
-  of hops. It opens only when the Mud ladder is finished and is never announced as the
-  same puzzle. The Codex card appears on the home screen once both ladders are done.
-- **Mud art rule:** hair is never brown and stays on top of the head. Mud is the only
-  brown in that scene. On the island the mark is eye colour: big blue vs brown irises.
-- **Layout rule:** `place()` stacks the scene up from the ground — kids, thought bubbles
-  on the player's head, the `≥1` sign on a planted post. Nothing floats.
-- **Sound:** all synthesised in code. A stay (thump, or two soft falling notes at night)
-  must never be confusable by ear with a step (bright rising slide). Audio stays locked
-  until the first touch. Mute button top-right, remembered on the device.
+- The island opens when Mud is cracked, is never announced as the same puzzle, has no
+  sandbox, and its rounds are nights. The Codex shows Mud's reasoning once Mud is
+  cracked, and the "same puzzle" line once both are.
+- **Mud art rule:** hair is never brown and stays on top of the head; mud is the only
+  brown in that scene. On the island the mark is eye colour.
+- **Layout rule:** `place()` stacks the scene up from the ground. Nothing floats.
+- **Sound:** synthesised in code. A stay must never be confusable by ear with a step.
 
-**Next, in order:** rebuild `knaves` to the same standard, starting from its own n=1
-ladder verified in the core first; then `grid`, then `parity`. The home screen is plain
-cards for now; flowing navigation is still open. See `docs/ROADMAP.md`.
+**Next:** Noah to play it and judge whether it now makes you think. Then rebuild `knaves`
+the same way: a posing, an unbeatable dealer verified in the core first, consequences
+only, a sandbox. See `docs/ROADMAP.md`.
 
 The previous moody version is in git history if a comparison is ever useful.
 
@@ -109,11 +103,9 @@ The previous moody version is in git history if a comparison is ever useful.
 
 - Prefer editing in place over regenerating files.
 - Property-test every new generator; assert uniqueness where it applies.
-- Every core needs an authored teaching ladder, not just a difficulty parameter. Verify
-  the ladder's underlying rule holds across every level *before* building presentation.
+- Every core needs a dealer that no fixed habit can beat. Prove that in the core's tests
+  *before* building presentation.
 - Honour `prefers-reduced-motion`; every animation needs a static resting state.
-- Levels at the bottom of a ladder may contain no real decision. That is correct — they
-  are the proof the player needs for the level above.
 
 ## Open
 

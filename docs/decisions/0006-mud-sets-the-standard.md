@@ -1,7 +1,8 @@
 # ADR-0006 — The Mud prototype sets the bar for presentation and teaching
 
 Date: 2026-12-14
-Status: accepted
+Status: accepted; rule 1 ("start at n = 1") and the ghost-world bubbles are superseded by
+[ADR-0007](0007-posed-cold.md)
 
 ## Context
 

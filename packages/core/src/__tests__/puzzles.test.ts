@@ -16,9 +16,9 @@ import { induction, correctAction } from '../puzzles/induction.js';
 import type { InductionAction } from '../puzzles/induction.js';
 import { parityLine } from '../puzzles/parity.js';
 import {
-  MUD_LADDER, ISLE_LADDER, authoredInduction, ladderRule, playLadderRound,
-} from '../puzzles/ladder.js';
-import type { LadderVerb } from '../puzzles/ladder.js';
+  authoredInduction, dealForStreak, playRound, sandboxRound, unstatedRule,
+} from '../puzzles/play.js';
+import type { Verb } from '../puzzles/play.js';
 import {
   STAGES, LEVELS_PER_STAGE, LEVELS_TO_UNLOCK,
   isStageUnlocked, levelKey, planFor, solvedInStage,
@@ -367,19 +367,21 @@ describe('buildLevel', () => {
   });
 });
 
-describe('ladder', () => {
+describe('play', () => {
+  type P = ReturnType<typeof authoredInduction>;
+
   /** Play a fixed script of verbs; returns the final outcome and how many rounds ran. */
-  const play = (p: ReturnType<typeof authoredInduction>, verbAt: (round: number) => LadderVerb) => {
+  const play = (p: P, verbAt: (round: number, p: P) => Verb) => {
     for (let r = 1; r <= p.roundLimit + 2; r++) {
-      const { outcome } = playLadderRound(p, r, verbAt(r));
+      const { outcome } = playRound(p, r, verbAt(r, p));
       if (outcome.kind !== 'continue') return { outcome, rounds: r };
     }
-    throw new Error('level never ended');
+    throw new Error('round never ended');
   };
 
   /** Every configuration up to seven participants: the rule must hold for all of them. */
   const everyPuzzle = () => {
-    const out: ReturnType<typeof authoredInduction>[] = [];
+    const out: P[] = [];
     for (let n = 1; n <= 7; n++) {
       for (let mask = 1; mask < 1 << n; mask++) {
         out.push(authoredInduction(n, Array.from({ length: n }, (_, i) => i).filter((i) => mask & (1 << i))));
@@ -388,36 +390,18 @@ describe('ladder', () => {
     return out;
   };
 
-  it('has twelve levels that start alone and never shrink', () => {
-    expect(MUD_LADDER).toHaveLength(12);
-    expect(MUD_LADDER[0].puzzle.n).toBe(1);
-    for (let i = 1; i < MUD_LADDER.length; i++) {
-      expect(MUD_LADDER[i].puzzle.n).toBeGreaterThanOrEqual(MUD_LADDER[i - 1].puzzle.n);
-    }
-  });
-
-  it('the second skin starts past the trivial case and uses both outcomes', () => {
-    expect(ISLE_LADDER).toHaveLength(8);
-    expect(ISLE_LADDER[0].puzzle.n).toBeGreaterThan(1);
-    for (let i = 1; i < ISLE_LADDER.length; i++) {
-      expect(ISLE_LADDER[i].puzzle.n).toBeGreaterThanOrEqual(ISLE_LADDER[i - 1].puzzle.n);
-    }
-    expect(ISLE_LADDER.some((l) => l.puzzle.states[0])).toBe(true);
-    expect(ISLE_LADDER.some((l) => !l.puzzle.states[0])).toBe(true);
-  });
-
-  it('agrees with the induction core on every authored level', () => {
-    for (const { puzzle: p } of [...MUD_LADDER, ...ISLE_LADDER]) {
+  it('agrees with the induction core', () => {
+    for (const p of everyPuzzle()) {
       const canon = induction.solve(p);
       expect(induction.verify(p, canon)).toBe(true);
-      // The core passes actRound - 1 times; the ladder stays put once per face seen.
+      // The core passes actRound - 1 times; play stays put once per face seen.
       expect(canon.actions.filter((a) => a === 'pass')).toHaveLength(p.seen);
     }
   });
 
   it('the unstated rule wins every configuration, in exactly the predicted round', () => {
     for (const p of everyPuzzle()) {
-      const { outcome, rounds } = play(p, (r) => ladderRule(p, r));
+      const { outcome, rounds } = play(p, (r) => unstatedRule(p, r));
       expect(outcome.kind).toBe('won');
       if (outcome.kind !== 'won') continue;
       expect(outcome.how).toBe(p.states[0] ? 'stepped' : 'resolved');
@@ -429,34 +413,17 @@ describe('ladder', () => {
     for (const p of everyPuzzle()) {
       const winRounds = p.states[0] ? p.seen + 1 : p.seen;
       for (let dev = 1; dev <= winRounds; dev++) {
-        const flip = (v: LadderVerb): LadderVerb => (v === 'stay' ? 'step' : 'stay');
-        const { outcome } = play(p, (r) => (r === dev ? flip(ladderRule(p, r)) : ladderRule(p, r)));
+        const flip = (v: Verb): Verb => (v === 'stay' ? 'step' : 'stay');
+        const { outcome } = play(p, (r) => (r === dev ? flip(unstatedRule(p, r)) : unstatedRule(p, r)));
         expect(outcome.kind).toBe('lost');
       }
-    }
-  });
-
-  it('silence rules out the clean world exactly once, on the round the faces would have gone', () => {
-    for (const p of everyPuzzle()) {
-      if (!p.states[0]) continue;
-      let ruled = 0;
-      for (let r = 1; r <= p.seen; r++) {
-        const { outcome, movers } = playLadderRound(p, r, 'stay');
-        expect(movers).toHaveLength(0);
-        expect(outcome.kind).toBe('continue');
-        if (outcome.kind === 'continue' && outcome.ruledOut) {
-          ruled++;
-          expect(r).toBe(p.seen);
-        }
-      }
-      expect(ruled).toBe(p.seen > 0 ? 1 : 0);
     }
   });
 
   it('only marked participants ever move, and all of them together', () => {
     for (const p of everyPuzzle()) {
       for (let r = 1; r <= p.k; r++) {
-        const { movers } = playLadderRound(p, r, ladderRule(p, r));
+        const { movers } = playRound(p, r, unstatedRule(p, r));
         for (const m of movers) expect(p.states[m]).toBe(true);
         if (movers.length) expect(movers).toHaveLength(p.k - (p.states[0] ? 1 : 0));
       }
@@ -467,5 +434,66 @@ describe('ladder', () => {
     expect(() => authoredInduction(3, [])).toThrow();
     expect(() => authoredInduction(3, [3])).toThrow();
     expect(() => authoredInduction(3, [1, 1])).toThrow();
+  });
+
+  const NEED = 3;
+  /** Deal and play runs with a strategy until a run completes or `budget` deals pass. */
+  const chase = (tag: string, i: number, n: number, strategy: (round: number, p: P) => Verb, budget: number) => {
+    const rng = streamFor(tag, i);
+    let streak: P[] = [];
+    let prev: P | undefined;
+    for (let d = 0; d < budget; d++) {
+      const p = dealForStreak(rng, n, streak, NEED);
+      expect(p.n).toBe(n);
+      expect(p.k).toBeGreaterThanOrEqual(1);
+      if (prev && streak.length > 0) expect(p.states).not.toEqual(prev.states);
+      prev = p;
+      const won = play(p, strategy).outcome.kind === 'won';
+      streak = won ? [...streak, p] : [];
+      if (streak.length === NEED) return streak;
+    }
+    return null;
+  };
+
+  it('a player who knows the rule cracks it in exactly three deals, and the run was a real test', () => {
+    for (const n of [3, 4, 5, 6]) {
+      for (let i = 0; i < 400; i++) {
+        const run = chase('rule', i, n, (r, p) => unstatedRule(p, r), NEED);
+        expect(run).not.toBeNull();
+        const waits = new Set(run!.filter((p) => p.states[0] && p.seen >= 1).map((p) => p.seen));
+        expect(waits.size).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
+  it('no fixed habit ever completes a run', () => {
+    const habits: Record<string, (round: number, p: P) => Verb> = {
+      'always stay': () => 'stay',
+      'always step at once': () => 'step',
+      'step on the second ask': (r) => (r >= 2 ? 'step' : 'stay'),
+      'step on the third ask': (r) => (r >= 3 ? 'step' : 'stay'),
+      'wait for every face, never step': (r, p) => (r > p.seen + 5 ? 'step' : 'stay'),
+      'step one ask early': (r, p) => (r >= p.seen ? 'step' : 'stay'),
+      'step on the fourth ask': (r) => (r >= 4 ? 'step' : 'stay'),
+      'step when the crowd is half done': (r, p) => (r > p.n / 2 ? 'step' : 'stay'),
+    };
+    for (const [name, habit] of Object.entries(habits)) {
+      for (const n of [3, 5]) {
+        for (let i = 0; i < 60; i++) {
+          expect(chase(name, i, n, habit, 300), name).toBeNull();
+        }
+      }
+    }
+  });
+
+  it('the sandbox moves everyone marked on round k and nobody otherwise', () => {
+    for (const p of everyPuzzle()) {
+      for (let r = 1; r <= p.n + 1; r++) {
+        const movers = sandboxRound(p.states, r);
+        if (r === p.k) expect(movers).toEqual(p.states.flatMap((m, i) => (m ? [i] : [])));
+        else expect(movers).toHaveLength(0);
+      }
+    }
+    expect(sandboxRound([false, false], 1)).toHaveLength(0);
   });
 });

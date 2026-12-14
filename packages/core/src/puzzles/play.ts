@@ -1,17 +1,21 @@
 /**
- * The muddy children as it is actually played — the authored teaching ladder and the
- * two-verb round judge. See ADR-0006.
+ * The muddy children as it is actually played. See ADR-0007.
  *
- * The `induction` core models the general problem with three actions. The ladder plays
- * a stricter, smaller game: the announcement is public, the threshold is one, and the
- * player has exactly two verbs — stay put, or step out. A clean player never declares
- * anything; the level resolves around them, which is also what happens in the real
- * puzzle. Timing is the whole answer.
+ * The `induction` core models the general problem with three actions. Play is stricter
+ * and smaller: the announcement is public, the threshold is one, and the player has
+ * exactly two verbs — stay put, or step out. A clean player never declares anything; the
+ * round resolves around them, which is also what happens in the real puzzle. Timing is
+ * the whole answer.
+ *
+ * The puzzle is posed cold and the player is given nothing but consequences. So that it
+ * cannot be brute-forced, every attempt is a fresh deal and it is cracked only by a run
+ * of wins; `dealForStreak` makes sure a run cannot be completed by a fixed habit.
  *
  * The rule the game never states: stay put once for every marked face you can see, then
  * step out. Everything here exists so that the UI contains none of that logic.
  */
 
+import type { Rng } from '../rng.js';
 import type { InductionPuzzle } from './induction.js';
 
 /** Build a public, at-least-one puzzle from an explicit set of marked participants. */
@@ -35,56 +39,9 @@ export function authoredInduction(n: number, marked: readonly number[]): Inducti
   };
 }
 
-export interface LadderLevel {
-  readonly puzzle: InductionPuzzle;
-  /** The one idea this level adds. Design notes, never shown to the player. */
-  readonly idea: string;
-}
+export type Verb = 'stay' | 'step';
 
-const rung = (n: number, marked: readonly number[], idea: string): LadderLevel => ({
-  puzzle: authoredInduction(n, marked),
-  idea,
-});
-
-/**
- * Twelve levels. Index 0 is always the player. Each level adds exactly one idea, and the
- * level before it is the proof. The crowd size is deliberately irrelevant.
- */
-export const MUD_LADDER: readonly LadderLevel[] = [
-  rung(1, [0], 'Alone: the announcement by itself tells you.'),
-  rung(2, [1], 'They go at once, so they saw nobody.'),
-  rung(2, [0, 1], 'Nobody goes, and that is the information.'),
-  rung(3, [1], 'A bigger crowd, the same idea.'),
-  rung(3, [0, 1], 'Silence again, with a bystander.'),
-  rung(3, [0, 1, 2], 'The first two-round wait.'),
-  rung(4, [1, 2], 'Two rounds, resolved around you.'),
-  rung(4, [0, 1, 2], 'Two rounds, then you.'),
-  rung(5, [0, 2, 3], 'The clean ones are noise.'),
-  rung(5, [1, 2, 3, 4], 'Four rounds of nothing, and you never move.'),
-  rung(6, [0, 1, 3, 4], 'Three faces: three waits, then go.'),
-  rung(6, [0, 1, 2, 3, 4, 5], 'Everyone. The longest silence.'),
-];
-
-/**
- * The blue-eyed islanders: the same structure in different clothes (ADR-0005), played
- * after the muddy children. The player already owns the three ideas, so this ladder
- * does not start alone, climbs faster, and is staged without the round-number hints.
- * Whether the rule was learned or merely read off the scaffold is what it finds out.
- */
-export const ISLE_LADDER: readonly LadderLevel[] = [
-  rung(2, [1], 'New nouns, the oldest idea: they leave at once.'),
-  rung(2, [0, 1], 'One quiet night is the information.'),
-  rung(3, [0, 2], 'A bystander changes nothing.'),
-  rung(4, [1, 2, 3], 'Three nights, and it was never about you.'),
-  rung(4, [0, 1, 3], 'Two nights, then you.'),
-  rung(5, [0, 1, 2, 3], 'Three nights, then you. No hints to count for you.'),
-  rung(6, [2, 3, 5], 'A crowd of noise around a three-night wait.'),
-  rung(7, [0, 2, 3, 5, 6], 'The long one.'),
-];
-
-export type LadderVerb = 'stay' | 'step';
-
-export type LadderOutcome =
+export type RoundOutcome =
   /**
    * Nobody moved. `ruledOut` is 'unmarked' on the one round where that silence kills the
    * world in which the player is clean; otherwise the silence was already expected.
@@ -100,14 +57,14 @@ export type LadderOutcome =
    */
   | { readonly kind: 'lost'; readonly why: 'early' | 'unmarked' | 'late' | 'left-behind' };
 
-export interface LadderRound {
+export interface RoundResult {
   /** Indices (never 0) of the others who step out on this round. */
   readonly movers: readonly number[];
-  readonly outcome: LadderOutcome;
+  readonly outcome: RoundOutcome;
 }
 
 /** The verb the unstated rule prescribes for a round. */
-export function ladderRule(p: InductionPuzzle, round: number): LadderVerb {
+export function unstatedRule(p: InductionPuzzle, round: number): Verb {
   return p.states[0] && round > p.seen ? 'step' : 'stay';
 }
 
@@ -115,9 +72,9 @@ export function ladderRule(p: InductionPuzzle, round: number): LadderVerb {
  * Judge one round. Rounds are 1-based and must be played in order; once the outcome is
  * not `continue` the level is over.
  */
-export function playLadderRound(p: InductionPuzzle, round: number, verb: LadderVerb): LadderRound {
+export function playRound(p: InductionPuzzle, round: number, verb: Verb): RoundResult {
   if (p.mode !== 'public' || p.j !== 1) {
-    throw new Error('The ladder plays only the public, at-least-one form');
+    throw new Error('Play covers only the public, at-least-one form');
   }
   const meMarked = p.states[0];
   const otherMarked = p.states.flatMap((m, i) => (m && i !== 0 ? [i] : []));
@@ -143,4 +100,53 @@ export function playLadderRound(p: InductionPuzzle, round: number, verb: LadderV
     movers: [],
     outcome: { kind: 'continue', ruledOut: p.seen > 0 && round === p.seen ? 'unmarked' : null },
   };
+}
+
+/* ------------------------------------------------------------------ dealing */
+
+const sameDeal = (a: InductionPuzzle, b: InductionPuzzle) =>
+  a.n === b.n && a.states.every((m, i) => m === b.states[i]);
+
+/** A win that had to be earned: stepping out after at least one silence. */
+const earnedStep = (p: InductionPuzzle) => p.states[0] && p.seen >= 1;
+
+/**
+ * The next line-up for a player who has won `streak` in a row and needs `need`.
+ *
+ * Uniform over every true line-up of `n`, except: never the same deal twice running,
+ * and a completed run always contains two earned steps of different lengths. That is
+ * what defeats habits. "Always stay" never steps; "always step on the first ask" never
+ * waits; and "step on the Nth ask" for any fixed N gets at most one of the two.
+ */
+export function dealForStreak(
+  rng: Rng,
+  n: number,
+  streak: readonly InductionPuzzle[],
+  need: number,
+): InductionPuzzle {
+  if (n < 3) throw new Error('Dealing needs at least three participants');
+  if (need < 2) throw new Error('A run needs at least two deals');
+  const all: InductionPuzzle[] = [];
+  for (let mask = 1; mask < 1 << n; mask++) {
+    all.push(authoredInduction(n, Array.from({ length: n }, (_, i) => i).filter((i) => mask & (1 << i))));
+  }
+  const last = streak[streak.length - 1];
+  const waits = new Set(streak.filter(earnedStep).map((p) => p.seen));
+  const owed = Math.max(0, 2 - waits.size);
+  const left = need - streak.length; // deals remaining in the run, this one included
+
+  let pool = all.filter((p) => !last || !sameDeal(p, last));
+  if (left <= owed) pool = pool.filter((p) => earnedStep(p) && !waits.has(p.seen));
+  // n >= 3 gives at least two distinct earned waits, so the pool cannot be empty.
+  return pool[Math.floor(rng() * pool.length)] ?? all[all.length - 1];
+}
+
+/**
+ * The sandbox: a line-up watched from outside, with no player in it. Returns who steps
+ * out when the question is asked for the `round`-th time. Perfect reasoners: everyone
+ * marked goes together on round k, and nobody goes before.
+ */
+export function sandboxRound(states: readonly boolean[], round: number): readonly number[] {
+  const marked = states.flatMap((m, i) => (m ? [i] : []));
+  return marked.length > 0 && round === marked.length ? marked : [];
 }

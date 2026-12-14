@@ -44,11 +44,13 @@ Node 22 or newer.
 
 ## Current state
 
-The game is a doodle world with two ladders of hand-authored levels over one core: the
-**muddy children** (twelve levels) and, once that is finished, the **blue-eyed
-islanders** (eight, with the hints removed). It is the first core rebuilt to the standard in
-[ADR-0006](docs/decisions/0006-mud-sets-the-standard.md). The other cores are correct
-but still plain, and live at `/#workshop` until each is rebuilt the same way.
+The game is a doodle world. Each puzzle is posed once in plain words, the way it would
+be told to a person, and then played cold: no hints, a fresh line-up every attempt, and
+three right in a row to crack it
+([ADR-0007](docs/decisions/0007-posed-cold.md)). Two worlds exist over one core: the
+**muddy children** (three kids, with a sandbox to think in) and, once that is cracked,
+the **blue-eyed islanders** (four to six). The other cores are correct but still plain,
+and live at `/#workshop` until each is rebuilt the same way.
 
 Four logic cores, each with multiple skins, across four stages of ten levels.
 

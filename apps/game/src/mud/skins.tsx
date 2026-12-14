@@ -1,12 +1,14 @@
 import type { ComponentType, ReactNode } from 'react';
-import {
-  BlueEye, Boat, Cloud, IsleBack, IsleFront, IsleMini, KidBack, KidFront, KidMini, MudFace, Palm, Sun,
-} from './art.js';
+import { BlueEye, Boat, Cloud, IsleBack, IsleFront, KidBack, KidFront, MudFace, Palm, Sun } from './art.js';
 
 /**
  * A skin owns nouns and art and nothing else (ADR-0005). The scene asks the core what
  * happens; the skin only decides what that looks and reads like. Ids match the skins of
  * the `induction` core.
+ *
+ * Words appear in exactly three places (ADR-0007): the posing, which states the puzzle
+ * the way it is told to a person; the result line, which states a consequence and never
+ * a reason; and the Codex, which is allowed to explain because it comes last.
  */
 
 const WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -18,7 +20,6 @@ export interface SceneSkin {
   readonly name: string;
   readonly Front: ComponentType<{ who: number; marked: boolean }>;
   readonly Back: ComponentType<{ who: number }>;
-  readonly Mini: ComponentType<{ marked: boolean }>;
   /** What hangs on the sign next to "≥1". */
   readonly SignFace: ComponentType;
   readonly signLabel: string;
@@ -28,45 +29,35 @@ export interface SceneSkin {
   foreground?(ground: number): ReactNode;
   /** Rounds are nights: the sky goes dark instead of everyone hopping on the spot. */
   readonly nightly: boolean;
-  /** Round-number hints in the thought bubbles. Removed once the idea should be owned. */
-  readonly scaffold: boolean;
-  crowd(n: number): string;
+  /** How many stand in the line, you included. A range is drawn from afresh each deal. */
+  readonly crowd: readonly [min: number, max: number];
+  crowdName(n: number): string;
   readonly stay: { icon: string; label: string };
   readonly step: { icon: string; label: string };
+  /** The puzzle, as it is told. */
+  pose(n: number): readonly string[];
   readonly t: {
-    announce: string;
-    unmarkedSelf: string;
-    markedSelf: string;
-    whenThey(seen: number): string;
-    whenI(round: number): string;
-    seeNone: string;
-    soYou: string;
-    see(n: number): string;
-    silence: string;
-    ruledOut: string;
-    theyKnew: string;
-    oneWent: string;
-    went(n: number): string;
-    resolved: string;
-    leftBehind: string;
-    late: string;
-    early: string;
-    wasUnmarked: string;
-    won: string;
+    ask(round: number): string;
+    wonStepped: string;
+    wonResolved: string;
+    lostUnmarked: string;
+    lostEarly: string;
+    lostLeftBehind: string;
+    lostLate: string;
+    cracked: string;
     aria(who: number, marked: boolean): string;
     ariaYou: string;
-    ariaYouRevealed: string;
+    ariaYouRevealed(marked: boolean): string;
   };
+  /** Why it works. Shown by the Codex only once this skin is cracked. */
+  readonly why: readonly string[];
 }
-
-const went = (n: number) => (n === 2 ? 'both of them, together' : `all ${word(n)} of them, together`);
 
 export const MUD: SceneSkin = {
   id: 'mud',
   name: 'mud',
   Front: ({ who, marked }) => <KidFront who={who} muddy={marked} />,
   Back: KidBack,
-  Mini: ({ marked }) => <KidMini muddy={marked} />,
   SignFace: MudFace,
   signLabel: 'Sign: at least one muddy',
   backdrop: () => (
@@ -76,34 +67,35 @@ export const MUD: SceneSkin = {
     </>
   ),
   nightly: false,
-  scaffold: true,
-  crowd: (n) => `${word(n)} ${n === 1 ? 'kid' : 'kids'}`,
+  crowd: [3, 3],
+  crowdName: (n) => `${word(n)} kids`,
   stay: { icon: '✋', label: 'stay put' },
   step: { icon: '→', label: 'step out' },
+  pose: (n) => [
+    `${word(n)[0].toUpperCase()}${word(n).slice(1)} kids have been playing outside. Some of them have mud on their foreheads.`,
+    'Each kid can see the others, but not their own forehead. Nobody says a word.',
+    'The teacher says, so everyone hears: “At least one of you is muddy.”',
+    'Then the teacher asks, again and again: “If you know you are muddy, step out.” Each time, everyone answers at the same moment.',
+    'Every kid is a perfect thinker, and every kid knows it. You are one of them.',
+  ],
   t: {
-    announce: 'at least one of you is muddy',
-    unmarkedSelf: "i'm clean",
-    markedSelf: "i'm muddy",
-    whenThey: (seen) => (seen === 0 ? 'nobody is' : `they go on ${seen}`),
-    whenI: (round) => `i go on ${round}`,
-    seeNone: "you can't see a single muddy kid",
-    soYou: 'so it has to be you',
-    see: (n) => `you can see ${word(n)} muddy ${n === 1 ? 'kid' : 'kids'}`,
-    silence: 'nobody moved',
-    ruledOut: "if you were clean, they'd have gone",
-    theyKnew: 'they knew right away — they saw nobody',
-    oneWent: 'they stepped out',
-    went,
-    resolved: "that only happens if you're clean",
-    leftBehind: 'they went without you. you already knew',
-    late: 'you waited one beat too long',
-    early: 'too soon — nothing had ruled anything out yet',
-    wasUnmarked: 'you were clean all along',
-    won: 'you knew!',
+    ask: (round) => (round === 1 ? 'the teacher asks' : `the teacher asks again · ${round}`),
+    wonStepped: 'muddy. and you knew',
+    wonResolved: "you're clean",
+    lostUnmarked: "you're clean",
+    lostEarly: "muddy — but you couldn't know that yet",
+    lostLeftBehind: "you're muddy too. they knew",
+    lostLate: 'muddy. you could have known',
+    cracked: 'cracked it!',
     aria: (who, marked) => `Kid ${who}, ${marked ? 'muddy' : 'clean'}`,
     ariaYou: 'You, seen from behind',
-    ariaYouRevealed: 'You, muddy',
+    ariaYouRevealed: (marked) => `You, ${marked ? 'muddy' : 'clean'}`,
   },
+  why: [
+    'See no mud at all? “At least one” can only mean you.',
+    'See one muddy kid who does not step out? Then they are not seeing a clean line — they must be looking at mud too, and the only place left for it is your forehead.',
+    'Every time nobody moves, one more possibility dies. Wait once for each muddy face you can see. If they are still standing there, step out.',
+  ],
 };
 
 export const ISLE: SceneSkin = {
@@ -111,7 +103,6 @@ export const ISLE: SceneSkin = {
   name: 'the island',
   Front: IsleFront,
   Back: IsleBack,
-  Mini: IsleMini,
   SignFace: BlueEye,
   signLabel: 'Sign: at least one pair of blue eyes',
   backdrop: (ground) => (
@@ -123,32 +114,30 @@ export const ISLE: SceneSkin = {
   ),
   foreground: (ground) => <Boat style={{ right: '7%', bottom: Math.max(4, ground * 0.2) }} />,
   nightly: true,
-  scaffold: false,
-  crowd: (n) => `${word(n)} islanders`,
+  crowd: [4, 6],
+  crowdName: (n) => `${word(n)} islanders`,
   stay: { icon: '🌙', label: 'stay the night' },
   step: { icon: '⛵', label: 'take the boat' },
+  // The crowd changes from deal to deal here, so the telling does not name a number.
+  pose: () => [
+    'A handful of people live on an island. Some have blue eyes and some have brown.',
+    'There are no mirrors, and nobody ever speaks about eyes. Each islander can see everyone’s eyes but their own.',
+    'A visitor says, so everyone hears: “At least one of you has blue eyes.”',
+    'The custom is old and nobody breaks it: anyone who knows their own eyes are blue takes the boat at dawn. Each dawn, everyone decides at the same moment.',
+    'Every islander is a perfect thinker, and every islander knows it. You are one of them.',
+  ],
   t: {
-    announce: 'someone here has blue eyes',
-    unmarkedSelf: 'brown eyes',
-    markedSelf: 'blue eyes',
-    whenThey: () => '',
-    whenI: () => '',
-    seeNone: "you can't see any blue eyes",
-    soYou: "so they're yours",
-    see: (n) => (n === 1 ? 'you can see one pair of blue eyes' : `you can see ${word(n)} pairs of blue eyes`),
-    silence: 'morning. nobody left',
-    ruledOut: "if yours were brown, they'd have gone",
-    theyKnew: 'gone at first light — they saw no blue eyes',
-    oneWent: 'they left',
-    went,
-    resolved: 'that only happens if yours are brown',
-    leftBehind: 'they left without you. you already knew',
-    late: 'you stayed one night too long',
-    early: 'too soon — nothing had ruled anything out yet',
-    wasUnmarked: 'your eyes were brown all along',
-    won: 'you knew!',
+    ask: (round) => (round === 1 ? 'the first night' : `night ${round}`),
+    wonStepped: 'blue. and you knew',
+    wonResolved: 'your eyes are brown',
+    lostUnmarked: 'your eyes are brown',
+    lostEarly: "blue — but you couldn't know that yet",
+    lostLeftBehind: 'yours are blue too. they knew',
+    lostLate: 'blue. you could have known',
+    cracked: 'cracked it!',
     aria: (who, marked) => `Islander ${who}, ${marked ? 'blue' : 'brown'} eyes`,
     ariaYou: 'You, seen from behind',
-    ariaYouRevealed: 'You, blue eyes',
+    ariaYouRevealed: (marked) => `You, ${marked ? 'blue' : 'brown'} eyes`,
   },
+  why: [],
 };
