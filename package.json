@@ -1,0 +1,16 @@
+{
+  "name": "ology",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev": "npm run dev -w @ology/game",
+    "build": "npm run build -w @ology/core && npm run build -w @ology/game",
+    "test": "npm run test -w @ology/core",
+    "typecheck": "tsc -b packages/core apps/game"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}

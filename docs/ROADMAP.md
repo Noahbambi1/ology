@@ -1,0 +1,70 @@
+# Roadmap
+
+Ordered roughly by what unblocks what. Nothing here has a date.
+
+## Done
+
+- Pure core package with four logic cores, property-tested in CI.
+- Deterministic level seeding; stages of ten levels with an 80% unlock gate.
+- React client: stage select, level grid, four playable puzzle views, local progress.
+- Codex merge reveal when a second skin of a core is solved.
+- Pictographic claim grammar for `knaves`.
+- Game design document and five architecture decision records.
+
+## Next — make it feel like a game
+
+The current client is correct and plain. It is not yet the thing described in the design
+document, and the gap is mostly motion and presentation rather than logic.
+
+- [ ] **Flowing navigation.** No hard screen swaps. Stage → level → puzzle should be one
+      continuous camera move. This is the single biggest difference between what we have
+      and what the design calls for.
+- [ ] **Pictographic grammar for the remaining cores.** `grid` clues are still sentences;
+      relational clues ("whoever has X also has Y") need a designed symbol. If a premise
+      genuinely resists symbols, use a sentence and log it as a grammar gap rather than
+      inventing an obscure icon.
+- [ ] **Demonstration cycle instead of instructions.** Each core introduces itself by
+      playing one round of itself, not by explaining.
+- [ ] **A real Codex screen.** Entries, merge state, and the structures named. Currently
+      the merge is a one-off card on the result screen and is not revisitable.
+- [ ] **Sound.** Sparse and diegetic. A pass should sound different from a declaration.
+
+## Then — content depth
+
+- [ ] More skins per core. Two per core is the minimum for the merge to fire; four or
+      five makes the rotation genuinely unpredictable.
+- [ ] **Stage 5 — the illegal move.** New verbs: construction and experiment rather than
+      declare-and-check. River crossings, Diffie–Hellman (paint-mixing over an open
+      channel), the lockstitch, the bridges of Königsberg, poisoned bottles.
+- [ ] **Stage 6 — the edge.** Cannot be scored on correctness. Becomes arguments: take a
+      position, survive the strongest objection. The unexpected hanging goes first,
+      because it attacks the induction learned in stage 3.
+- [ ] **Construction levels.** "Build a configuration where silence lasts exactly five
+      rounds." Setting a puzzle is strictly harder than solving one and cannot be faked.
+- [ ] More adversarial variants for `induction`: a participant who acts late and poisons
+      the chain, which the player should detect rather than follow.
+
+## Then — shipping
+
+- [ ] Capacitor shell for iOS and Android. Deliberately deferred until there is something
+      worth putting in a store. See [ADR-0001](decisions/0001-stack.md).
+- [ ] PWA manifest, offline support, installability.
+- [ ] End-to-end tests driving real play, using `core.solve()` to produce correct input.
+- [ ] Accessibility pass. Every pictogram already carries a label; needs a real screen
+      reader run and a keyboard-only run.
+- [ ] Analytics on where players fail, to find puzzles that are unfair rather than hard.
+
+## Open questions
+
+- **Scoring.** Points with a streak multiplier existed in the prototype and were dropped
+  from the client. It is not clear they earn their place. Medals — *Clean* for first
+  attempt, *Blind* for no scaffold, *Called it* for a correct prediction — may motivate
+  better without implying a leaderboard the game does not want.
+- **The metagame as a puzzle.** Parked but not abandoned. The structure containing the
+  levels should eventually be something the player has to work out rather than navigate.
+  Candidate spines explored: a continuous descent where depth is difficulty and the world
+  stops obeying its own rules at the bottom; a workbench; a constellation that draws its
+  own lines as cores merge. Revisit once the library is deep enough to carry a game on
+  its own. See [ADR-0003](decisions/0003-metagame-stages-and-levels.md).
+- **Name.** "Ology" is a working title. The podcast *Ologies* will share search results.
+- **Licence.** Not chosen.
