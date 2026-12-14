@@ -43,12 +43,17 @@ export const takeReply = (n: number, rnd: () => number = Math.random): number =>
 // Heaps of three, four and five. Take any number from one heap. The last take wins.
 
 export const NIM_START: readonly number[] = [3, 4, 5];
-/** The perfect reply: [heap, how many]. Leaves the heaps' xor at zero whenever it can. */
-export function nimReply(h: readonly number[]): [number, number] {
+/** The perfect reply: [heap, how many]. Leaves the heaps' xor at zero whenever it can (any such
+ *  take, picked at random). When it cannot, every take loses, so it tries a different one each time. */
+export function nimReply(h: readonly number[], rnd: () => number = Math.random): [number, number] {
   const x = h.reduce((a, b) => a ^ b, 0);
-  for (let i = 0; i < h.length; i++) if ((h[i] ^ x) < h[i]) return [i, h[i] - (h[i] ^ x)];
-  const big = h.indexOf(Math.max(...h));
-  return [big, 1];
+  const pick = <T,>(a: readonly T[]): T => a[Math.min(a.length - 1, Math.floor(rnd() * a.length))];
+  const good: [number, number][] = [];
+  for (let i = 0; i < h.length; i++) if ((h[i] ^ x) < h[i]) good.push([i, h[i] - (h[i] ^ x)]);
+  if (good.length) return pick(good);
+  const any: [number, number][] = [];
+  for (let i = 0; i < h.length; i++) for (let n = 1; n <= h[i]; n++) any.push([i, n]);
+  return pick(any);
 }
 
 // ---------- the magic square (Lo Shu; stage 2) ----------

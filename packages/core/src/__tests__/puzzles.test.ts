@@ -1616,6 +1616,29 @@ describe('batch A', () => {
     expect(won).toBeGreaterThan(0);
   });
 
+  it('the fox, the owl and the mouse: a losing opponent varies its move, a winning one never slips', () => {
+    const RS = [0, 0.2, 0.4, 0.6, 0.8, 0.999];
+    const xor = (h: readonly number[]) => h.reduce((a, b) => a ^ b, 0);
+    expect(new Set(RS.map((r) => A.nimReply([1, 4, 5], () => r).join())).size).toBeGreaterThan(2);
+    for (const h of [[3, 4, 5], [2, 4, 5], [0, 4, 5], [1, 1, 5]]) for (const r of RS) {
+      const [i, n] = A.nimReply(h, () => r);
+      expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(h[i]);
+      expect(xor(h.map((v, k) => (k === i ? v - n : v)))).toBe(0);
+    }
+    expect(new Set(RS.map((r) => B.wythoffReply(4, 7, () => r).join())).size).toBeGreaterThan(2);
+    for (const r of RS) { const [a, b] = B.wythoffReply(4, 7, () => r); expect(a > 0 && b > 0 && a !== b).toBe(true); }
+    for (let x = 0; x < 9; x++) for (let y = 0; y < 11; y++) if (x || y) for (const r of RS) {
+      const [a, b] = B.wythoffReply(x, y, () => r);
+      expect(B.wythoffMoves(x, y).some(([p, q]) => p === a && q === b)).toBe(true);
+      if (!B.wythoffCold(x, y)) expect(B.wythoffCold(a, b)).toBe(true);
+    }
+    let lost: B.Bar = [2, 1, 0, 0];
+    for (let a = 6; a >= 1; a--) for (let b = a; b >= 0; b--) for (let c = b; c >= 0; c--) if (a + b + c > 6 && !B.chompWinning([a, b, c, 0])) lost = [a, b, c, 0];
+    expect(B.chompWinning(lost)).toBe(false);
+    expect(new Set(RS.map((r) => (B.chompReply(lost, () => r) as [number, number]).join())).size).toBeGreaterThan(2);
+    for (const bar of [B.CHOMP_START, [6, 3, 0, 0], [4, 4, 2, 1]] as B.Bar[]) if (B.chompWinning(bar)) for (const r of RS) expect(B.chompWinning(B.chompBite(bar, ...(B.chompReply(bar, () => r) as [number, number])))).toBe(false);
+  });
+
   it('the magic square: eight answers, all with fifteen in every line', () => {
     let n = 0;
     const fill = (g: (number | null)[], used: number) => {

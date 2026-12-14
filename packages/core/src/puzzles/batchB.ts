@@ -106,9 +106,15 @@ export function wythoffMoves(x: number, y: number): [number, number][] {
   for (let d = 1; d <= Math.min(x, y); d++) out.push([x - d, y - d]);
   return out;
 }
-/** The perfect reply: onto a cold square when there is one, otherwise one small step. */
-export function wythoffReply(x: number, y: number): [number, number] {
-  return wythoffMoves(x, y).find(([a, b]) => wythoffCold(a, b)) ?? (y > 0 ? [x, y - 1] : [x - 1, y]);
+const pickOne = <T,>(a: readonly T[], rnd: () => number): T => a[Math.min(a.length - 1, Math.floor(rnd() * a.length))];
+/** The perfect reply: onto a cold square when there is one. When there is none every move loses, so
+ *  the owl tries a different one each time, keeping off the edges and the long diagonal (from
+ *  those the corner is one move away) while it can. */
+export function wythoffReply(x: number, y: number, rnd: () => number = Math.random): [number, number] {
+  const moves = wythoffMoves(x, y), good = moves.filter(([a, b]) => wythoffCold(a, b));
+  if (good.length) return pickOne(good, rnd);
+  const slow = moves.filter(([a, b]) => a > 0 && b > 0 && a !== b);
+  return pickOne(slow.length ? slow : moves, rnd);
 }
 
 // ---------- chomp (stage 4) ----------
@@ -136,11 +142,15 @@ export function chompWinning(bar: Bar): boolean {
   chompMemo.set(k, v);
   return v;
 }
-/** The perfect reply: a bite that leaves a lost bar, otherwise the smallest bite there is. Null: only the poison is left. */
-export function chompReply(bar: Bar): [number, number] | null {
+/** The perfect reply: a bite that leaves a lost bar (any such bite). When there is none every bite
+ *  loses, so the mouse tries a different one each time, from among the smaller bites. Null: only the poison is left. */
+export function chompReply(bar: Bar, rnd: () => number = Math.random): [number, number] | null {
   const bites = chompBites(bar);
   if (!bites.length) return null;
-  return bites.find(([r, c]) => !chompWinning(chompBite(bar, r, c))) ?? bites.reduce((a, b) => (chompBite(bar, ...b).reduce((x, y) => x + y, 0) > chompBite(bar, ...a).reduce((x, y) => x + y, 0) ? b : a));
+  const good = bites.filter(([r, c]) => !chompWinning(chompBite(bar, r, c)));
+  if (good.length) return pickOne(good, rnd);
+  const left = (b: [number, number]) => chompBite(bar, ...b).reduce((x, y) => x + y, 0);
+  return pickOne([...bites].sort((a, b) => left(b) - left(a)).slice(0, 4), rnd);
 }
 
 // ---------- Langford's pairs (stage 4) ----------
