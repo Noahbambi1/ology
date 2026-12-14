@@ -18,7 +18,7 @@ export const ON_THE_WAY: Readonly<Record<number, readonly string[]>> = {
   1: ['fox, geese and corn'],
   2: ['the three doors (Monty Hall)', 'three hats in a row', 'the lying islanders (four at the gate)'],
   3: ['the zebra puzzle', 'Cheryl’s birthday'],
-  4: ['the hat line (parity)', 'the pirates and the gold', 'sum and product'],
+  4: ['the pirates and the gold', 'sum and product'],
   5: ['the hundred prisoners and the light bulb', 'the hundred prisoners and the boxes', 'the three gods', 'a hundred blue-eyed islanders', 'the knight’s tour'],
   6: ['the unexpected hanging', 'Newcomb’s box', 'Sleeping Beauty', 'the two envelopes', 'the barber'],
 };

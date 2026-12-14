@@ -1,4 +1,4 @@
-import { COINS_NINE, COINS_TWELVE, type OddPuzzle } from '@ology/core';
+import { COINS_NINE, COINS_TWELVE, HAT_LINE, HAT_RUN, hatDeal, type HatDeal, type OddPuzzle } from '@ology/core';
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import { dealForStreak, dealKnaves, induction, type InductionPuzzle, type KnavesPuzzle } from '@ology/core';
 import Scene from './Scene.js';
@@ -22,6 +22,7 @@ import BridgesScene from './BridgesScene.js';
 import LockersScene from './LockersScene.js';
 import EggsScene from './EggsScene.js';
 import WineScene from './WineScene.js';
+import HatsScene, { HatsSandbox, Hatter } from './HatsScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
 import { buzz, loadSave, recordAttempt, recordCrack, setHaptics, storeSave, type Save } from './player.js';
@@ -517,6 +518,31 @@ const FEAST: World<null> = {
   ],
 };
 
+const YARD: World<HatDeal> = {
+  id: 'yard',
+  name: 'the hat line',
+  stage: 4,
+  need: HAT_RUN,
+  Face: () => <span className="fit hatface"><Hatter who={3} hat={null} /></span>,
+  deal: (streak) => hatDeal(Math.random, streak),
+  title: () => 'six in a line',
+  pose: (d) => [
+    'Six prisoners stand in a line, all facing the same way. Each wears a black hat or a white one, and sees only the hats in front.',
+    'Starting from the back, each says one word: black or white. Anyone who names their own hat walks free.',
+    'Last night the six agreed a plan. It always frees everyone, except perhaps the one at the back.',
+    'You are one of the six, and you have forgotten the plan.',
+    d.me === HAT_LINE - 1 ? 'This time you are at the back.' : 'Say your word.',
+  ],
+  Play: HatsScene,
+  Sandbox: HatsSandbox,
+  why: [
+    'The one at the back sees every hat but their own, and cannot know their own. So they spend their word on the others: “black” if they see an odd number of black hats, “white” if even.',
+    'The next in line counts the black hats in front. If the count is odd and the back said odd, their own hat is white. If the two disagree, their own hat is the black one that makes the difference.',
+    'Everyone after that does the same, and also counts every “black” said behind them (not counting the back’s word), because each of those was a real black hat.',
+    'One word carries one fact, odd or even, and that fact is enough for five people. A wrong word misleads the next in line, and then the two mistakes cancel.',
+  ],
+};
+
 // A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
@@ -538,6 +564,7 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   MINT,
   FEAST,
   NEST,
+  YARD,
 ];
 
 /* ---------------------------------------------------------------- progress */

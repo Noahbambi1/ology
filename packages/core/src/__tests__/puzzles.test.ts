@@ -34,6 +34,7 @@ import { BRIDGES_SEVEN, LANDS, bridgeCanCross, bridgeCross, bridgesCanFinish, br
 import { LOCKERS, LOCKERS_WATCHED, lockersAfter, lockersJudge, lockersTouched } from '../puzzles/lockers.js';
 import { EGGS_START, EGG_DROPS, EGG_FLOORS, eggDrop, eggsCanDrop, eggsJudge, eggsNeed, eggsSettled, type EggsState } from '../puzzles/eggs.js';
 import { WINE_BOTTLES, WINE_MICE, wineJudge, wineMorning, wineNoSips, wineSign } from '../puzzles/wine.js';
+import { HAT_HABITS, HAT_LINE, HAT_RUN, hatAnswer, hatBackWord, hatDeal, hatJudge, hatView, type HatDeal } from '../puzzles/hatLine.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -1228,6 +1229,59 @@ describe('poisoned wine', () => {
       const m = wineMorning(rngOf(5), sips);
       expect(m.suspects.length).toBeGreaterThan(1);
       for (let b = 0; b < WINE_BOTTLES; b++) { const v = wineJudge(m, b); expect(v.won).toBe(false); expect(v.poison).not.toBe(b); }
+    }
+  });
+});
+
+describe('hat line', () => {
+  const rngOf = (seed: number) => { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+  const runOf = (seed: number) => { const rng = rngOf(seed); const run: HatDeal[] = []; while (run.length < HAT_RUN) run.push(hatDeal(rng, run)); return run; };
+
+  it('the plan saves everyone in front of the back, for every line of six', () => {
+    for (let bits = 0; bits < 1 << HAT_LINE; bits++) {
+      const hats = Array.from({ length: HAT_LINE }, (_, i) => Boolean(bits & (1 << i)));
+      for (let me = 0; me < HAT_LINE; me++) {
+        const d = { hats, me };
+        const a = hatAnswer(d);
+        if (me < HAT_LINE - 1) expect(a).toBe(hats[me]); else expect(a).toBe(hatBackWord(hats));
+        const v = hatJudge(d, a);
+        expect(v.won).toBe(true);
+        expect(v.free.slice(0, HAT_LINE - 1).every(Boolean)).toBe(true);
+      }
+    }
+  });
+
+  it('one wrong word costs the next in line too, and the line then rights itself', () => {
+    const hats = [true, false, true, true, false, true];
+    for (let me = 1; me < HAT_LINE; me++) {
+      const v = hatJudge({ hats, me }, !hatAnswer({ hats, me }));
+      expect(v.won).toBe(false);
+      expect(v.free[me - 1]).toBe(false);
+      expect(v.free.slice(0, me - 1).every(Boolean)).toBe(true);
+    }
+  });
+
+  it('a place sees only the hats in front and hears only the words behind', () => {
+    const d = { hats: [true, true, false, true, false, false], me: 2 };
+    expect(hatView(d)).toEqual({ seen: [true, true], heard: [true, false, true] });
+    expect(hatView({ ...d, me: HAT_LINE - 1 }).heard).toEqual([]);
+  });
+
+  it('every run of five has one turn at the back, never the same place twice running, and beats every habit and its opposite', () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      const run = runOf(seed);
+      expect(run.filter((d) => d.me === HAT_LINE - 1)).toHaveLength(1);
+      for (let i = 1; i < run.length; i++) expect(run[i].me).not.toBe(run[i - 1].me);
+      const answers = run.map(hatAnswer);
+      for (const [name, habit] of Object.entries(HAT_HABITS)) {
+        for (const flip of [false, true]) {
+          // A habit with nothing to go on falls back on a fixed word; try both.
+          for (const fallback of [false, true]) {
+            const right = run.every((d, i) => { const h = habit(hatView(d)); return (h === null ? fallback : h !== flip) === answers[i]; });
+            expect(right, `${flip ? 'not ' : ''}${name} (seed ${seed})`).toBe(false);
+          }
+        }
+      }
     }
   });
 });

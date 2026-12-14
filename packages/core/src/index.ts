@@ -23,6 +23,7 @@ export * from './puzzles/bridges.js';
 export * from './puzzles/lockers.js';
 export * from './puzzles/eggs.js';
 export * from './puzzles/wine.js';
+export * from './puzzles/hatLine.js';
 export * from './puzzles/parity.js';
 
 import { knaves } from './puzzles/knaves.js';

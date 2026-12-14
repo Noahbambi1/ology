@@ -810,6 +810,34 @@
 .mud .skin-wine .cap { bottom: 1.5%; }
 .mud .act.big.step { background: var(--pop); }
 
+/* ---------- the yard ---------- */
+.mud .skin-yard { --rim: #d9c79a; background-color: #b9c3cf; --grid: #ffffff00; }
+.mud .skin-yard .wall { position: absolute; inset: 0 0 24% 0; background: repeating-linear-gradient(0deg, #2f2a2433 0 3px, transparent 3px 32px), repeating-linear-gradient(90deg, #2f2a2422 0 3px, transparent 3px 76px), #c98f6a; border-bottom: 3.5px solid var(--ink); }
+.mud .skin-yard .wall::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30%; background: linear-gradient(#bfe6fb, #dff3ff); border-bottom: 3.5px solid var(--ink); }
+.mud .skin-yard .ground { border-top: 0; }
+.mud .skin-yard .arrow { position: absolute; left: 12px; top: 112px; z-index: 2; padding: 3px 9px; background: #fff; border: 2.5px solid var(--ink); border-radius: 9px; font: 600 12px/1 var(--chunk); text-transform: uppercase; letter-spacing: .05em; transform: rotate(-2deg); }
+.mud .hatline { position: absolute; left: 0; right: 0; bottom: calc(24% - 34px); z-index: 3; display: grid; grid-template-columns: repeat(6, minmax(0, 92px)); justify-content: center; gap: 0 2px; padding: 0 4px; }
+.mud .hcol { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.mud .hman { display: block; width: 100%; padding: 0; }
+.mud .hman svg { display: block; width: 100%; height: auto; overflow: visible; animation: mud-idle 2.4s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.mud .hcol:nth-child(2n) .hman svg { animation-delay: -1s; } .mud .hcol:nth-child(3n) .hman svg { animation-delay: -1.8s; }
+.mud button.hman:active svg { scale: .94; }
+.mud .hsay { position: relative; min-height: 34px; margin-bottom: 10px; padding: 6px 4px 6px; width: 100%; text-align: center; font: 700 clamp(11px, 3.3vw, 15px)/1 var(--chunk); text-transform: uppercase; border: 3px solid transparent; border-radius: 12px; opacity: 0; transform: scale(.4) translateY(14px); transition: opacity .2s, transform .3s cubic-bezier(.2, 1.7, .4, 1); }
+.mud .hsay.on { opacity: 1; transform: none; border-color: var(--ink); box-shadow: 0 3px 0 #2f2a2444; }
+.mud .hsay.black { background: #2f2a24; color: #fff; } .mud .hsay.white { background: #fff; color: var(--ink); }
+.mud .hsay.on::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 12px; height: 12px; margin-left: -6px; background: inherit; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.mud .htag { height: 22px; min-width: 22px; margin-top: 2px; padding: 3px 6px; font: 700 11px/1 var(--chunk); font-style: normal; text-transform: uppercase; letter-spacing: .07em; border-radius: 8px; border: 2.5px solid transparent; text-align: center; }
+.mud .hcol.me .htag { background: var(--sun); border-color: var(--ink); }
+.mud .hcol.free .htag { background: #9be26b; border-color: var(--ink); } .mud .hcol.lost .htag { background: #ffb0b8; border-color: var(--ink); }
+.mud .hcol.me .hman { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 9px #fff); }
+.mud .hcol.free .hman { animation: mud-jump .5s cubic-bezier(.3, 1.5, .5, 1) 2; }
+@keyframes mud-jump { 50% { transform: translateY(-16px); } }
+.mud .hcol.lost .hman { animation: mud-nope .3s 2; }
+.mud .skin-yard .cap { bottom: 3%; }
+.mud .act.hatbtn.black { background: #2f2a24; color: #fff; } .mud .act.hatbtn.white { background: #fff; }
+.mud .act.hatbtn.black:disabled { box-shadow: 0 5px 0 #2f2a2455; }
+.mud .fit.hatface svg { width: 56px !important; margin: 0 !important; }
+
 /* ---------- the racecourse ---------- */
 .mud .skin-derby { background-color: #7fcf6a; --grid: #ffffff22; display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: center; gap: 12px 8px; padding: 70px 8px 58px; }
 .mud .skin-derby .card7 { grid-area: 1 / 1; } .mud .skin-derby .paddock { grid-area: 2 / 1 / 3 / 3; justify-self: center; }
