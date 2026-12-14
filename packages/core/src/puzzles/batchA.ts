@@ -34,7 +34,10 @@ export const frogsStuck = (s: readonly Pad[]): boolean => !frogsSolved(s) && s.e
 export const TAKE_START = 21;
 export const TAKE_MAX = 3;
 /** The perfect reply with n stones left: leave a multiple of four if that is possible. */
-export const takeReply = (n: number): number => (n % (TAKE_MAX + 1) === 0 ? 1 : n % (TAKE_MAX + 1));
+/** The crow's take. With a winning take it makes it. With none (a multiple of four left) no take is
+ *  better than another, so it varies them: a player cannot learn "the crow takes one, I take three". */
+export const takeReply = (n: number, rnd: () => number = Math.random): number =>
+  n % (TAKE_MAX + 1) === 0 ? 1 + Math.floor(rnd() * Math.min(TAKE_MAX, n)) : n % (TAKE_MAX + 1);
 
 // ---------- nim (stage 2) ----------
 // Heaps of three, four and five. Take any number from one heap. The last take wins.

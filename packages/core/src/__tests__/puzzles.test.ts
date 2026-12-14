@@ -1584,12 +1584,19 @@ describe('batch A', () => {
       for (let take = 1; take <= Math.min(A.TAKE_MAX, n); take++) {
         const left = n - take, ok = clean && left % 4 === 0;
         if (left === 0) { expect(ok).toBe(true); continue; }
-        const reply = A.takeReply(left);
-        expect(reply).toBeGreaterThanOrEqual(1); expect(reply).toBeLessThanOrEqual(Math.min(A.TAKE_MAX, left));
-        if (left - reply === 0) expect(ok).toBe(false); else wins(left - reply, ok);
+        for (const r of [0, 0.34, 0.67, 0.999]) {   // every take the crow might choose
+          const reply = A.takeReply(left, () => r);
+          expect(reply).toBeGreaterThanOrEqual(1); expect(reply).toBeLessThanOrEqual(Math.min(A.TAKE_MAX, left));
+          if (left - reply === 0) expect(ok).toBe(false); else wins(left - reply, ok);
+        }
       }
     };
     wins(A.TAKE_START, true);
+  });
+
+  it('the last stone: a losing crow varies its take, a winning crow never does', () => {
+    for (let n = 4; n <= 20; n += 4) expect(new Set([0, 0.34, 0.67, 0.999].map((r) => A.takeReply(n, () => r)))).toEqual(new Set([1, 2, 3]));
+    for (let n = 1; n <= 21; n++) if (n % 4) for (const r of [0, 0.5, 0.999]) expect(A.takeReply(n, () => r)).toBe(n % 4);
   });
 
   it('nim: you win only by leaving the heaps balanced every time', () => {

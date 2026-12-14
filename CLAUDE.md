@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 141 property tests over the puzzle generators and the dealer
+npm test            # 142 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
