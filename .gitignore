@@ -10,3 +10,4 @@ coverage/
 ios/
 android/
 *.tsbuildinfo
+vite.config.ts.timestamp-*

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "game", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5174", "--strictPort"], "port": 5174 },
+    { "name": "mud", "runtimeExecutable": "npx", "runtimeArgs": ["--yes", "http-server", "prototypes/mud", "-p", "5180", "-c-1", "-s"], "port": 5180 }
+  ]
+}
