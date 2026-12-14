@@ -4,156 +4,178 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mud</title>
-<meta name="claude:search" content="An animated logic puzzle about the muddy children problem. You stand in a line of silhouettes at night, seeing every forehead but your own, and must work out whether you are muddy from how long everyone else stays still. Two ghost versions of you float overhead and one shatters each time a round passes in silence. Starts with a single child and grows, teaching the induction without instructions.">
+<meta name="claude:search" content="A hand-drawn logic puzzle game about the muddy children problem, styled like a doodle on graph paper. You stand in a line of scribbled kids and can see every forehead but your own. Two thought bubbles float above your head showing the two versions of you that are still possible, and one pops each time a round passes with nobody moving. Starts with a single child and grows, teaching the induction with no instructions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
 :root{
-  --sky-1:#070a16; --sky-2:#121a31; --sky-3:#1d2744;
-  --ground:#080c18;
-  --body:#28314e; --rim:#6476a8;
-  --mud:#c8832c; --mud-dk:#8a5718;
-  --lamp:#f2bd63; --lamp-soft:#f2bd6322;
-  --ink:#ece7db; --dim:#8c97b5;
-  --gold:#e8c472; --bad:#d9655d;
-  --d:Fraunces,Georgia,serif; --b:"IBM Plex Sans",system-ui,sans-serif;
-  color-scheme:dark;
+  --paper:#fdf4df; --paper-2:#f6e9c9; --grid:#cfe0ea;
+  --ink:#2f2a24; --ink-soft:#6b6257;
+  --mud:#9c6127; --mud-dk:#6d4116;
+  --skin:#ffd7a8;
+  --sun:#ffb21e; --pop:#ff7a3d; --sky:#bfe6f7;
+  --c1:#e8544a; --c2:#3d8fd4; --c3:#58b84f; --c4:#f0b429; --c5:#9b6bd0; --c6:#19b4a6;
+  --hand:"Patrick Hand",ui-rounded,cursive;
+  --chunk:"Fredoka",system-ui,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden}
 body{
-  background:var(--sky-1);
-  color:var(--ink);font:400 16px/1.5 var(--b);
+  background:var(--paper);color:var(--ink);
+  font:400 17px/1.45 var(--hand);
   display:flex;flex-direction:column;
   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
-button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
 
-/* ---------- scene ---------- */
+/* ---------- the page ---------- */
 .scene{position:relative;flex:1;min-height:0;overflow:hidden;
-  background:
-    radial-gradient(120% 70% at 50% 92%, #26314f 0%, rgba(0,0,0,0) 60%),
-    linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 58%,var(--sky-3) 100%);}
-.moon{position:absolute;right:15%;top:30%;width:38px;height:38px;border-radius:50%;
-  background:radial-gradient(circle at 34% 32%,#efe3c6 0%,#c7bb9f 62%,#9b9075 100%);
-  box-shadow:0 0 36px 10px #f6ead014, 0 0 110px 36px #f6ead008;opacity:.5;pointer-events:none}
-.stars{position:absolute;inset:0;pointer-events:none;opacity:.5}
-.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#cfd8f0;
-  animation:tw 4s ease-in-out infinite}
-@keyframes tw{0%,100%{opacity:.15}50%{opacity:.75}}
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:26px 26px;background-position:-1px -1px;opacity:1}
+.scene::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(130% 80% at 50% 8%, #ffffffcc 0%, #ffffff00 58%)}
+.sky{position:absolute;left:0;right:0;top:0;height:62%;pointer-events:none;
+  background:linear-gradient(180deg,#d8f1fb88 0%,#d8f1fb00 70%)}
+.cloud{position:absolute;opacity:.75}
 
-.ground{position:absolute;left:0;right:0;bottom:0;height:29%;
-  background:linear-gradient(180deg,#141c33 0%,var(--ground) 70%);
-  border-top:1px solid #2b3755}
-.glow{position:absolute;left:50%;bottom:19%;width:min(620px,130%);height:230px;
-  transform:translateX(-50%);pointer-events:none;
-  background:radial-gradient(ellipse at 50% 70%,var(--lamp-soft) 0%,rgba(0,0,0,0) 68%);
-  opacity:.9;transition:opacity .5s}
-.glow.pulse{animation:lamp 1s ease}
-@keyframes lamp{0%,100%{opacity:.9}35%{opacity:1.6}}
+/* ---------- title strip ---------- */
+.chip{position:absolute;top:10px;left:50%;transform:translateX(-50%) rotate(-1.4deg);
+  z-index:5;background:var(--sun);border:3px solid var(--ink);border-radius:12px;
+  padding:4px 16px 5px;font:600 15px/1.2 var(--chunk);letter-spacing:.02em;
+  box-shadow:0 3px 0 var(--ink)}
 
-/* ---------- level chip ---------- */
-.chip{position:absolute;top:14px;left:50%;transform:translateX(-50%);
-  font:500 11px/1 var(--b);letter-spacing:.18em;text-transform:uppercase;
-  color:#73809f;z-index:4}
+/* ---------- thought bubbles ---------- */
+.think{position:absolute;top:56px;left:0;right:0;z-index:4;pointer-events:none;
+  display:flex;gap:10px;justify-content:center;align-items:flex-start;
+  opacity:0;transition:opacity .4s}
+.think.on{opacity:1}
+.bub{position:relative;width:128px;flex:none;
+  background:#fff;border:3px solid var(--ink);border-radius:26px;
+  padding:9px 8px 10px;text-align:center;box-shadow:0 4px 0 #2f2a2422;
+  transition:transform .4s cubic-bezier(.2,1.5,.4,1),opacity .4s}
+.bub::after,.bub::before{content:"";position:absolute;background:#fff;
+  border:3px solid var(--ink);border-radius:50%}
+.bub::after{width:15px;height:15px;bottom:-13px;left:26px}
+.bub::before{width:9px;height:9px;bottom:-26px;left:18px}
+.bub .lab{font:400 15px/1.1 var(--hand);color:var(--ink);margin-top:2px}
+.bub .when{margin-top:6px;display:inline-block;font:600 13px/1 var(--chunk);
+  background:var(--sky);border:2.5px solid var(--ink);border-radius:9px;padding:4px 9px}
+.bub.alive{transform:scale(1.06) rotate(-1.5deg);background:#fffbe8}
+.bub.alive::after,.bub.alive::before{background:#fffbe8}
+.bub.alive .when{background:var(--sun)}
+.bub.gone{opacity:0;transform:scale(1.5) rotate(6deg)}
+.bub.gone::after,.bub.gone::before{opacity:0}
+.zap{position:absolute;left:50%;top:48%;width:4px;height:17px;border-radius:3px;
+  background:var(--pop);pointer-events:none}
 
-/* ---------- ghosts ---------- */
-.ghosts{position:absolute;top:34px;left:0;right:0;display:flex;gap:14px;
-  justify-content:center;align-items:flex-start;z-index:3;pointer-events:none;
-  opacity:0;transition:opacity .5s}
-.ghosts.on{opacity:1}
-.ghost{width:104px;padding:9px 8px 10px;flex:none;border-radius:13px;text-align:center;
-  background:#ffffff08;border:1px solid #ffffff18;backdrop-filter:blur(3px);
-  transition:transform .45s cubic-bezier(.2,1.3,.4,1),opacity .45s,border-color .4s,background .4s;
-  position:relative}
-.ghost .lab{font:500 10.5px/1.25 var(--b);color:#a9b4d2;margin-top:4px;letter-spacing:.02em}
-.ghost .when{font:500 11px/1 var(--b);color:var(--dim);margin-top:5px;
-  border-top:1px solid #ffffff14;padding-top:6px}
-.ghost.alive{border-color:#e8c47255;background:#e8c47214}
-.ghost.alive .lab,.ghost.alive .when{color:var(--gold)}
-.ghost.dead{opacity:0;transform:scale(1.25);width:0;padding-left:0;padding-right:0;
-  border-width:0;overflow:hidden}
-.ghost.sink{opacity:0;transform:translateY(90px) scale(.45)}
-.shard{position:absolute;width:4px;height:4px;border-radius:50%;background:#c3cde8;
-  left:50%;top:40%;pointer-events:none}
+/* ---------- the sign ---------- */
+.sign{position:absolute;left:50%;top:188px;z-index:4;
+  transform:translate(-50%,10px) rotate(-2deg) scale(.86);opacity:0;
+  transition:.4s cubic-bezier(.2,1.5,.4,1)}
+.sign.on{opacity:1;transform:translate(-50%,0) rotate(-2deg) scale(1)}
+.sign .board{display:flex;align-items:center;gap:9px;background:#fff;
+  border:3.5px solid var(--ink);border-radius:14px;padding:7px 14px;
+  box-shadow:0 4px 0 var(--ink)}
+.sign .board b{font:700 23px/1 var(--chunk)}
+.sign .post{width:7px;height:26px;margin:0 auto;background:#c89b5c;
+  border:3px solid var(--ink);border-top:0;border-radius:0 0 3px 3px}
 
-/* ---------- figures ---------- */
-.cast{position:absolute;left:0;right:0;bottom:21%;height:176px;z-index:2}
-.who{position:absolute;bottom:0;width:var(--fw,76px);margin-left:calc(var(--fw,76px) / -2);
-  transition:left .7s cubic-bezier(.3,.9,.3,1),transform .55s cubic-bezier(.2,1.2,.4,1),opacity .5s;
-  display:flex;flex-direction:column;align-items:center}
-.who.off{opacity:0;transform:translateY(16px)}
-.who.fwd{transform:translateY(-30px) scale(1.1)}
-.who.turn{animation:turn .65s cubic-bezier(.3,.8,.3,1)}
-@keyframes turn{0%{transform:translateY(-30px) scale(1.1) rotateY(0)}
-  50%{transform:translateY(-34px) scale(1.1) rotateY(90deg)}
-  100%{transform:translateY(-30px) scale(1.1) rotateY(0)}}
-.who.sway{animation:sway .7s ease}
-@keyframes sway{0%,100%{transform:none}30%{transform:translateY(-4px) rotate(-2.5deg)}70%{transform:translateY(-2px) rotate(2.5deg)}}
-.who .tag{font:500 10px/1 var(--b);color:#5f6b8a;margin-top:7px;letter-spacing:.1em;
-  text-transform:uppercase;opacity:0;transition:opacity .4s}
-.who.me .tag{opacity:1;color:var(--gold)}
-.who svg{display:block;overflow:visible;width:100%;height:auto}
-.beam{position:absolute;left:50%;top:4%;width:150%;height:62%;transform:translateX(-50%) scale(.6);
-  border-radius:50%;pointer-events:none;opacity:0;transition:.5s;
-  background:radial-gradient(ellipse at 50% 50%,#f2bd6333 0%,rgba(0,0,0,0) 68%)}
-.who.fwd .beam{opacity:1;transform:translateX(-50%) scale(1)}
+/* ---------- cast ---------- */
+.cast{position:absolute;left:0;right:0;bottom:19%;height:168px;z-index:3}
+.kid{position:absolute;bottom:0;width:var(--fw,78px);margin-left:calc(var(--fw,78px) / -2);
+  display:flex;flex-direction:column;align-items:center;
+  transition:left .6s cubic-bezier(.3,.9,.3,1),transform .5s cubic-bezier(.2,1.5,.4,1),opacity .4s}
+.kid svg{display:block;width:100%;height:auto;overflow:visible}
+.kid.off{opacity:0;transform:translateY(26px) scale(.8)}
+.kid.fwd{transform:translateY(-30px) scale(1.12)}
+.kid .tag{margin-top:2px;font:600 11px/1 var(--chunk);letter-spacing:.09em;
+  background:var(--sun);border:2.5px solid var(--ink);border-radius:8px;padding:3px 7px;
+  opacity:0;transform:rotate(-2deg)}
+.kid.me .tag{opacity:1}
+.kid.hop{animation:hop .55s cubic-bezier(.3,1.4,.4,1)}
+@keyframes hop{0%,100%{transform:none}35%{transform:translateY(-13px) rotate(-3deg)}70%{transform:translateY(-3px) rotate(2deg)}}
+.kid.jump{animation:jump .55s cubic-bezier(.3,1.5,.4,1)}
+@keyframes jump{0%{transform:translateY(-30px) scale(1.12)}45%{transform:translateY(-54px) scale(1.16) rotate(-4deg)}100%{transform:translateY(-30px) scale(1.12)}}
+.kid.turn{animation:turn .6s ease}
+@keyframes turn{0%{transform:translateY(-30px) scale(1.12) rotateY(0)}
+ 50%{transform:translateY(-36px) scale(1.12) rotateY(90deg)}
+ 100%{transform:translateY(-30px) scale(1.12) rotateY(0)}}
 
-/* ---------- ripple ---------- */
-.ripple{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;
-  border-radius:50%;border:1px solid #f2bd6366;pointer-events:none;z-index:1}
-@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(34);opacity:0}}
+/* ---------- ground ---------- */
+.ground{position:absolute;left:0;right:0;bottom:0;height:19%;z-index:2;
+  background:#e7d9ad;border-top:0}
+.hill{position:absolute;left:-2%;right:-2%;bottom:19%;height:22px;z-index:2}
 
 /* ---------- caption ---------- */
-.cap{position:absolute;left:0;right:0;bottom:9%;text-align:center;z-index:4;
-  font-family:var(--d);font-size:clamp(15px,4.4vw,19px);color:var(--ink);
-  opacity:0;transform:translateY(7px);transition:.45s;padding:0 22px;
-  text-shadow:0 2px 14px #000a}
-.cap.on{opacity:1;transform:none}
-.cap.warn{color:var(--bad)}
-.cap.good{color:var(--gold)}
+.cap{position:absolute;left:50%;bottom:5.5%;z-index:6;max-width:88%;
+  transform:translate(-50%,8px) rotate(-.8deg);opacity:0;transition:.35s;
+  background:#fff;border:3px solid var(--ink);border-radius:14px;
+  padding:6px 16px 7px;font:400 clamp(16px,4.6vw,20px)/1.25 var(--hand);
+  box-shadow:0 4px 0 var(--ink);text-align:center;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.cap.on{opacity:1;transform:translate(-50%,0) rotate(-.8deg)}
+.cap.good{background:var(--sun)}
+.cap.warn{background:#ffc9bf}
+.cap.wrap{white-space:normal}
 
-/* ---------- announcement ---------- */
-.say{position:absolute;left:50%;top:196px;transform:translate(-50%,8px) scale(.9);
-  z-index:4;opacity:0;transition:.45s cubic-bezier(.2,1.3,.4,1);
-  background:#f4efe3;color:#141a2c;border-radius:12px;padding:7px 12px;
-  display:flex;align-items:center;gap:9px;box-shadow:0 10px 30px #0008}
-.say.on{opacity:1;transform:translate(-50%,0) scale(1)}
-.say b{font:500 15px/1 var(--b)}
+/* ---------- buttons ---------- */
+.deck{flex:none;padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+  display:flex;gap:12px;justify-content:center;background:var(--paper-2);
+  border-top:3px solid var(--ink)}
+.act{flex:1;max-width:200px;padding:13px 10px 12px;border-radius:17px;
+  border:3.5px solid var(--ink);background:#fff;box-shadow:0 5px 0 var(--ink);
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  font:600 15px/1.1 var(--chunk);transition:transform .08s,box-shadow .08s,background .15s}
+.act .ico{font-size:21px;line-height:1}
+.act:not(:disabled):active{transform:translateY(5px);box-shadow:0 0 0 var(--ink)}
+.act:disabled{opacity:.42;box-shadow:0 5px 0 #2f2a2455}
+.act.step{background:var(--pop);color:#fff}
+.act.hold{background:var(--sky)}
+.act.big{max-width:280px;background:var(--sun)}
 
-/* ---------- controls ---------- */
-.deck{flex:none;padding:14px 16px calc(16px + env(safe-area-inset-bottom));
-  display:flex;gap:11px;justify-content:center;background:linear-gradient(180deg,rgba(7,10,22,0),#070a16 36%)}
-.act{flex:1;max-width:190px;padding:15px 12px;border-radius:14px;
-  border:1px solid #33405f;background:#121a30;display:flex;flex-direction:column;
-  align-items:center;gap:7px;transition:.18s;font:500 14px/1 var(--b)}
-.act:disabled{opacity:.3}
-.act:not(:disabled):active{transform:scale(.96)}
-.act.step{border-color:#c8832c66;background:#c8832c1a;color:var(--mud)}
-.act.step:not(:disabled):hover{background:#c8832c2e}
-.act.hold:not(:disabled):hover{background:#1a2440}
-.act .ico{font-size:19px;line-height:1}
-.again{margin:0 auto;padding:14px 26px;border-radius:14px;border:1px solid #33405f;
-  background:#f4efe3;color:#141a2c;font-weight:500}
-
-@media (prefers-reduced-motion:reduce){
-  *{animation-duration:.01ms!important;transition-duration:.06s!important}
-}
-@media (max-height:680px){ .ghosts{top:22px} .say{top:168px} .cast{height:150px;bottom:22%} }
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.06s!important}}
+@media (max-height:700px){ .think{top:44px} .sign{top:168px} .cast{height:146px;bottom:20%} }
 </style>
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="wob" x="-18%" y="-18%" width="136%" height="136%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.1" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</defs></svg>
+
 <div class="scene" id="scene">
-  <div class="moon"></div>
-  <div class="stars" id="stars"></div>
-  <div class="chip" id="chip">one</div>
-  <div class="ghosts" id="ghosts"></div>
+  <div class="sky"></div>
+  <svg class="cloud" id="cloudA" width="96" height="44" viewBox="0 0 96 44" style="left:7%;top:13%">
+    <path d="M12 34 Q4 34 5 26 Q6 18 15 19 Q18 7 32 9 Q40 2 50 9 Q62 5 66 16 Q80 14 82 24 Q90 25 88 34 Z"
+      fill="#fff" stroke="#2f2a24" stroke-width="3" stroke-linejoin="round" filter="url(#wob)"/>
+  </svg>
+  <svg class="cloud" id="cloudB" width="72" height="36" viewBox="0 0 96 44" style="right:9%;top:7%">
+    <path d="M12 34 Q4 34 5 26 Q6 18 15 19 Q18 7 32 9 Q40 2 50 9 Q62 5 66 16 Q80 14 82 24 Q90 25 88 34 Z"
+      fill="#fff" stroke="#2f2a24" stroke-width="3" stroke-linejoin="round" filter="url(#wob)"/>
+  </svg>
+
+  <div class="chip" id="chip">ONE KID</div>
+  <div class="think" id="think"></div>
+
+  <div class="sign" id="sign">
+    <div class="board"><b>≥1</b>
+      <svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="#ffd7a8" stroke="#2f2a24" stroke-width="3"/><path d="M6 12 Q15 5 24 12 Q22 16 15 16 Q8 16 6 12 Z" fill="#9c6127" stroke="#2f2a24" stroke-width="2.4" stroke-linejoin="round"/><circle cx="11" cy="20" r="1.7" fill="#2f2a24"/><circle cx="19" cy="20" r="1.7" fill="#2f2a24"/></svg>
+    </div>
+    <div class="post"></div>
+  </div>
+
+  <svg class="hill" viewBox="0 0 400 22" preserveAspectRatio="none">
+    <path d="M0 16 Q50 7 100 14 Q150 20 200 12 Q250 5 300 14 Q350 20 400 11 L400 22 L0 22 Z"
+      fill="#e7d9ad" stroke="#2f2a24" stroke-width="3" stroke-linejoin="round"/>
+  </svg>
   <div class="ground"></div>
-  <div class="glow" id="glow"></div>
-  <div class="say" id="say"><b>≥1</b><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#1d2744"/><ellipse cx="11" cy="9" rx="6" ry="4" fill="#c8832c"/><circle cx="8" cy="8" r="1.3" fill="#8a5718"/><circle cx="13" cy="10" r="1.1" fill="#8a5718"/></svg></div>
   <div class="cast" id="cast"></div>
   <div class="cap" id="cap"></div>
 </div>
@@ -165,15 +187,16 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 const $=s=>document.querySelector(s);
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const beat=ms=>new Promise(r=>setTimeout(r,reduced?Math.min(ms,70):ms));
+const SHIRTS=["--c1","--c2","--c3","--c4","--c5","--c6"];
 
 /* ---------------- levels ----------------
    Index 0 is always you. Each level adds exactly one idea, and the level
-   before it is the proof. n is deliberately irrelevant to the rule.        */
+   before it is the proof. The crowd size is deliberately irrelevant.        */
 const LEVELS=[
-  {n:1,mud:[0]},            // alone: the announcement alone tells you
-  {n:2,mud:[1]},            // they move at once -> they saw nothing
-  {n:2,mud:[0,1]},          // nobody moves -> that is the information
-  {n:3,mud:[1]},            // n grew, nothing else changed
+  {n:1,mud:[0]},            // alone: the sign alone tells you
+  {n:2,mud:[1]},            // they go at once -> they saw nobody
+  {n:2,mud:[0,1]},          // nobody goes -> that IS the information
+  {n:3,mud:[1]},            // bigger crowd, same idea
   {n:3,mud:[0,1]},
   {n:3,mud:[0,1,2]},        // first two-round wait
   {n:4,mud:[1,2]},
@@ -185,261 +208,226 @@ const LEVELS=[
 ];
 const WORDS=["one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
 
-/* ---------------- figures ---------------- */
-function faceSVG(muddy,lit){
-  const rim=lit?"#8c9cd0":"#6476a8";
-  return `<svg width="74" height="110" viewBox="0 0 62 92">
-    <path d="M14 92 Q14 60 31 60 Q48 60 48 92 Z" fill="#28314e"/>
-    <path d="M14 92 Q14 60 31 60" fill="none" stroke="${rim}" stroke-width="1.1" opacity=".55"/>
-    <circle cx="31" cy="42" r="16" fill="#28314e"/>
-    <path d="M15 42 A16 16 0 0 1 31 26" fill="none" stroke="${rim}" stroke-width="1.2" opacity=".65"/>
-    ${muddy?`<ellipse cx="31" cy="34" rx="10" ry="5.5" fill="#c8832c"/>
-      <circle cx="26" cy="33" r="1.9" fill="#8a5718"/><circle cx="34" cy="35" r="1.5" fill="#8a5718"/>
-      <circle cx="30" cy="31" r="1.2" fill="#8a5718"/>`:""}
-    <circle cx="25" cy="44" r="1.9" fill="#aab6d8"/><circle cx="37" cy="44" r="1.9" fill="#aab6d8"/>
-    <path d="M26 51 Q31 53.5 36 51" fill="none" stroke="#8793ba" stroke-width="1.4" stroke-linecap="round"/>
-  </svg>`;
+/* ---------------- doodle kids ---------------- */
+function kidFront(muddy,shirt){
+  return `<svg viewBox="0 0 70 104" width="78" height="116"><g filter="url(#wob)">
+    <path d="M22 100 L22 78" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
+    <path d="M48 100 L48 78" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
+    <path d="M20 78 Q20 56 35 56 Q50 56 50 78 Z" fill="var(${shirt})" stroke="#2f2a24" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M20 64 L8 74" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
+    <path d="M50 64 L62 74" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="35" cy="34" r="19" fill="#ffd7a8" stroke="#2f2a24" stroke-width="3.4"/>
+    <path d="M17 29 Q20 12 35 13 Q50 14 53 29 Q46 20 35 21 Q24 21 17 29 Z" fill="#6b4a2a" stroke="#2f2a24" stroke-width="2.6" stroke-linejoin="round"/>
+    ${muddy?`<path d="M19 31 Q35 20 51 31 Q46 38 35 38 Q24 38 19 31 Z" fill="#9c6127" stroke="#2f2a24" stroke-width="2.6" stroke-linejoin="round"/>
+      <circle cx="27" cy="30" r="2.1" fill="#6d4116"/><circle cx="40" cy="32" r="1.8" fill="#6d4116"/><circle cx="34" cy="27" r="1.5" fill="#6d4116"/>`:""}
+    <circle cx="28" cy="38" r="2.6" fill="#2f2a24"/><circle cx="42" cy="38" r="2.6" fill="#2f2a24"/>
+    <path d="M29 45 Q35 50 41 45" fill="none" stroke="#2f2a24" stroke-width="2.8" stroke-linecap="round"/>
+  </g></svg>`;
 }
-function backSVG(reveal){
-  return `<svg width="74" height="110" viewBox="0 0 62 92">
-    <path d="M14 92 Q14 60 31 60 Q48 60 48 92 Z" fill="#2d3758"/>
-    <path d="M14 92 Q14 60 31 60" fill="none" stroke="#e8c472" stroke-width="1.2" opacity=".5"/>
-    <circle cx="31" cy="42" r="16" fill="#2d3758"/>
-    <path d="M15 42 A16 16 0 0 1 31 26" fill="none" stroke="#e8c472" stroke-width="1.3" opacity=".55"/>
-    <path d="M18 36 Q31 22 44 36 Q40 30 31 29 Q22 30 18 36 Z" fill="#222a45"/>
-    ${reveal?`<ellipse cx="31" cy="46" rx="9" ry="5" fill="#c8832c" opacity=".92"/>`:""}
-  </svg>`;
+function kidBack(shirt){
+  return `<svg viewBox="0 0 70 104" width="78" height="116"><g filter="url(#wob)">
+    <path d="M22 100 L22 78" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
+    <path d="M48 100 L48 78" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
+    <path d="M20 78 Q20 56 35 56 Q50 56 50 78 Z" fill="var(${shirt})" stroke="#2f2a24" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M20 64 L8 74" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
+    <path d="M50 64 L62 74" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="35" cy="34" r="19" fill="#ffd7a8" stroke="#2f2a24" stroke-width="3.4"/>
+    <path d="M16 36 Q15 12 35 12 Q55 12 54 36 Q50 26 35 26 Q20 26 16 36 Z" fill="#6b4a2a" stroke="#2f2a24" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M24 44 Q35 50 46 44" fill="none" stroke="#6b4a2a" stroke-width="3" stroke-linecap="round"/>
+  </g></svg>`;
 }
-function ghostSVG(muddy){
-  return `<svg width="34" height="46" viewBox="0 0 62 92" style="opacity:.92">
-    <path d="M14 92 Q14 60 31 60 Q48 60 48 92 Z" fill="#48557f"/>
-    <circle cx="31" cy="42" r="16" fill="#48557f"/>
-    ${muddy?`<ellipse cx="31" cy="34" rx="10" ry="5.5" fill="#c8832c"/>`:""}
-    <circle cx="25" cy="44" r="1.9" fill="#c3cde8"/><circle cx="37" cy="44" r="1.9" fill="#c3cde8"/>
-  </svg>`;
+function kidMini(muddy){
+  return `<svg viewBox="0 0 70 104" width="40" height="59"><g filter="url(#wob)">
+    <path d="M20 86 Q20 60 35 60 Q50 60 50 86 Z" fill="#fff" stroke="#2f2a24" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="35" cy="36" r="20" fill="#ffd7a8" stroke="#2f2a24" stroke-width="4"/>
+    ${muddy?`<path d="M18 33 Q35 21 52 33 Q47 40 35 40 Q23 40 18 33 Z" fill="#9c6127" stroke="#2f2a24" stroke-width="3" stroke-linejoin="round"/>`
+           :`<path d="M17 31 Q20 14 35 15 Q50 16 53 31 Q46 22 35 23 Q24 23 17 31 Z" fill="#6b4a2a" stroke="#2f2a24" stroke-width="3" stroke-linejoin="round"/>`}
+    <circle cx="28" cy="41" r="2.8" fill="#2f2a24"/><circle cx="42" cy="41" r="2.8" fill="#2f2a24"/>
+    <path d="M29 48 Q35 53 41 48" fill="none" stroke="#2f2a24" stroke-width="3" stroke-linecap="round"/>
+  </g></svg>`;
 }
 
 /* ---------------- state ---------------- */
-const S={i:0,round:0,resolve:null,figs:[],order:[]};
-
-function stars(){
-  const box=$("#stars");box.innerHTML="";
-  for(let i=0;i<46;i++){
-    const s=document.createElement("div");s.className="star";
-    s.style.left=Math.random()*100+"%";s.style.top=Math.random()*62+"%";
-    s.style.animationDelay=(Math.random()*4)+"s";
-    box.append(s);
-  }
-}
-stars();
+const S={i:0,round:0,resolve:null,figs:[]};
 
 function layout(n,width){
-  // You sit in the middle of the line. Everyone else fans out around you.
-  // Figures shrink as the crowd grows so the row always fits the screen.
-  const fw = n<=2?84 : n===3?76 : n===4?68 : n===5?60 : n===6?54 : 48;
-  const edge = fw/2 + 8;
-  const usable = Math.max(1,width - edge*2);
-  const slots=[];
-  for(let k=0;k<n;k++) slots.push(n===1 ? edge+usable/2 : edge + (usable/(n-1))*k);
-  const mid=Math.floor((n-1)/2);
-  const order=Array(n).fill(0);
+  // Kids shrink as the crowd grows so the row always fits the screen.
+  const fw = n<=2?92 : n===3?84 : n===4?74 : n===5?64 : n===6?58 : 50;
+  const edge=fw/2+8, usable=Math.max(1,width-edge*2), slots=[];
+  for(let k=0;k<n;k++) slots.push(n===1? edge+usable/2 : edge+(usable/(n-1))*k);
+  const mid=Math.floor((n-1)/2), order=Array(n).fill(0);
   let p=1;
   for(let k=0;k<n;k++) order[k]= k===mid?0:p++;
-  return {slots,order,mid,fw};
+  return {slots,order,fw};
 }
 
 function cap(text,cls){
   const c=$("#cap");
-  c.className="cap"+(cls?" "+cls:"");
+  c.className="cap"+(cls?" "+cls:"")+((text||"").length>30?" wrap":"");
   c.textContent=text||"";
   if(text) requestAnimationFrame(()=>c.classList.add("on"));
 }
 
-function ripple(){
-  const r=document.createElement("div");r.className="ripple";
-  r.style.top="38%";
-  r.style.animation="ring 1.5s ease-out forwards";
-  $("#scene").append(r);
-  setTimeout(()=>r.remove(),1600);
-}
-
-function shatter(el){
-  const n=9;
+function pop(el){
+  const n=10;
   for(let i=0;i<n;i++){
-    const s=document.createElement("div");s.className="shard";
-    el.append(s);
-    const a=(Math.PI*2*i)/n+Math.random(), d=34+Math.random()*26;
-    s.animate([{transform:"translate(-50%,-50%)",opacity:1},
-      {transform:`translate(${Math.cos(a)*d-6}px,${Math.sin(a)*d-6}px)`,opacity:0}],
-      {duration:620,easing:"cubic-bezier(.2,.8,.4,1)"});
-    setTimeout(()=>s.remove(),640);
+    const z=document.createElement("div");z.className="zap";
+    el.append(z);
+    const a=(Math.PI*2*i)/n, d=42+Math.random()*16;
+    z.animate([
+      {transform:`translate(-50%,-50%) rotate(${a}rad) translateY(-6px)`,opacity:1},
+      {transform:`translate(-50%,-50%) rotate(${a}rad) translateY(-${d}px)`,opacity:0}],
+      {duration:520,easing:"cubic-bezier(.2,.8,.4,1)"});
+    setTimeout(()=>z.remove(),540);
   }
 }
 
 /* ---------------- controls ---------------- */
-function deck(buttons){
+function deck(list){
   const d=$("#deck");d.innerHTML="";
-  buttons.forEach(b=>{
+  list.forEach(b=>{
     const el=document.createElement("button");
-    el.className=b.cls||"act";
-    el.innerHTML=b.html;
-    el.onclick=b.fn;
+    el.className=b.cls;el.innerHTML=b.html;el.onclick=b.fn;
     if(b.dis) el.disabled=true;
     d.append(el);
   });
 }
-function actions(enabled){
+function actions(on){
   deck([
-    {cls:"act hold",dis:!enabled,html:`<span class="ico">◦</span>hold still`,fn:()=>answer("hold")},
-    {cls:"act step",dis:!enabled,html:`<span class="ico">↑</span>step forward`,fn:()=>answer("step")},
+    {cls:"act hold",dis:!on,html:`<span class="ico">✋</span>stay put`,fn:()=>answer("hold")},
+    {cls:"act step",dis:!on,html:`<span class="ico">→</span>step out`,fn:()=>answer("step")},
   ]);
 }
-function answer(a){ const r=S.resolve; if(r){S.resolve=null; actions(false); r(a);} }
+function answer(a){ const r=S.resolve; if(r){S.resolve=null;actions(false);r(a);} }
 const ask=()=>new Promise(r=>{S.resolve=r;actions(true)});
 
-/* ---------------- the level ---------------- */
+/* ---------------- a level ---------------- */
 async function run(i){
   const L=LEVELS[i];
   S.i=i;S.round=0;
   const k=L.mud.length;
   const meMuddy=L.mud.includes(0);
-  const seen=L.mud.filter(x=>x!==0).length;     // muddy faces you can see
-  const breakRound=k;                           // when the muddy ones move
-  const stepRound=meMuddy?seen+1:null;          // wait once per face, then step
+  const seen=L.mud.filter(x=>x!==0).length;   // muddy faces you can see
+  const breakRound=k;                          // when the muddy ones go
+  const stepRound=meMuddy?seen+1:null;         // stay put once per face, then go
 
-  $("#chip").textContent=WORDS[L.n-1]+(L.n===1?" child":" children");
-  cap("");$("#say").classList.remove("on");$("#ghosts").classList.remove("on");
+  $("#chip").textContent=(WORDS[L.n-1]+(L.n===1?" kid":" kids")).toUpperCase();
+  cap("");$("#sign").classList.remove("on");$("#think").classList.remove("on");
 
-  /* --- cast walks on --- */
+  /* --- everyone wanders on --- */
   const cast=$("#cast");cast.innerHTML="";S.figs=[];
   const {slots,order,fw}=layout(L.n,cast.clientWidth||window.innerWidth);
   cast.style.setProperty("--fw",fw+"px");
   order.forEach((who,slot)=>{
     const el=document.createElement("div");
-    el.className="who off"+(who===0?" me":"");
+    el.className="kid off"+(who===0?" me":"");
     el.style.left=slots[slot]+"px";
-    el.innerHTML=`<div class="beam"></div>`+
-      (who===0?backSVG(false):faceSVG(L.mud.includes(who),false))+
-      `<div class="tag">you</div>`;
+    const shirt=SHIRTS[who%SHIRTS.length];
+    el.innerHTML=(who===0?kidBack(shirt):kidFront(L.mud.includes(who),shirt))+`<div class="tag">YOU</div>`;
     cast.append(el);
     S.figs[who]=el;
   });
   await beat(60);
   order.forEach((who,slot)=>setTimeout(()=>S.figs[who].classList.remove("off"),slot*90));
-  await beat(order.length*90+420);
+  await beat(order.length*90+380);
 
-  /* --- the announcement, heard by everyone, in front of everyone --- */
-  $("#say").classList.add("on");
-  ripple();
+  /* --- the sign goes up, where everyone can see everyone see it --- */
+  $("#sign").classList.add("on");
   cap("at least one of you is muddy");
-  await beat(1500);
+  await beat(1450);
 
-  /* --- the two versions of you --- */
-  const gbox=$("#ghosts");
-  gbox.innerHTML=`
-    <div class="ghost" id="g-clean">${ghostSVG(false)}<div class="lab">i am clean</div>
-      <div class="when">${seen===0?"nobody is muddy":"they move on "+(seen||1)}</div></div>
-    <div class="ghost" id="g-mud">${ghostSVG(true)}<div class="lab">i am muddy</div>
-      <div class="when">i move on ${seen+1}</div></div>`;
-  gbox.classList.add("on");
-  const gClean=$("#g-clean"), gMud=$("#g-mud");
-  await beat(900);
+  /* --- the two of you that are still possible --- */
+  const t=$("#think");
+  t.innerHTML=`
+    <div class="bub" id="b-clean">${kidMini(false)}<div class="lab">i'm clean</div>
+      <div class="when">${seen===0?"nobody is":"they go on "+(seen||1)}</div></div>
+    <div class="bub" id="b-mud">${kidMini(true)}<div class="lab">i'm muddy</div>
+      <div class="when">i go on ${seen+1}</div></div>`;
+  t.classList.add("on");
+  const bClean=$("#b-clean"), bMud=$("#b-mud");
+  await beat(850);
 
-  // With no muddy face in sight, "at least one" kills the clean world outright.
+  // Seeing nobody muddy, "at least one" pops the clean one on the spot.
   if(seen===0){
-    cap("you can see nobody muddy");
-    await beat(900);
-    shatter(gClean); gClean.classList.add("dead");
-    gMud.classList.add("alive");
-    cap("so it can only be you");
+    cap("you can't see a single muddy kid");
+    await beat(1000);
+    pop(bClean); bClean.classList.add("gone"); bMud.classList.add("alive");
+    cap("so it has to be you");
     await beat(1200);
-  } else {
-    cap(`you can see ${WORDS[seen-1]} muddy ${seen===1?"face":"faces"}`);
-    await beat(1400);
+  }else{
+    cap(`you can see ${WORDS[seen-1]} muddy ${seen===1?"kid":"kids"}`);
+    await beat(1350);
   }
 
   /* --- rounds --- */
   for(let r=1;r<=k+1;r++){
     S.round=r;
-    $("#glow").classList.add("pulse");
-    setTimeout(()=>$("#glow").classList.remove("pulse"),1000);
     cap("");
-    await beat(380);
-
+    await beat(360);
     const act=await ask();
 
-    /* stepping forward */
+    /* stepping out */
     if(act==="step"){
-      const right = meMuddy && r===stepRound;
+      const right=meMuddy && r===stepRound;
       S.figs[0].classList.add("fwd");
-      await beat(620);
+      await beat(560);
       if(right){
-        // everyone else who is muddy moves on the same beat
-        L.mud.filter(x=>x!==0).forEach((m,q)=>setTimeout(()=>S.figs[m].classList.add("fwd"),120+q*110));
-        gClean.classList.add("dead");
-        gMud.classList.add("alive");
-        await beat(520);
-        // you turn around, and there it is
+        L.mud.filter(x=>x!==0).forEach((m,q)=>setTimeout(()=>S.figs[m].classList.add("fwd"),110+q*100));
+        bClean.classList.add("gone"); bMud.classList.add("alive");
+        await beat(460);
         S.figs[0].classList.add("turn");
         setTimeout(()=>{
-          S.figs[0].innerHTML=`<div class="beam"></div>`+faceSVG(true,true)+`<div class="tag">you</div>`;
-        },300);
-        await beat(760);
-        S.figs[0].classList.remove("turn");
-        cap("you knew","good");
-        return finish(true,i);
-      }
-      cap(meMuddy?"you moved too early — nothing had ruled anything out yet"
-                 :"you were clean. nothing ever pointed at you","warn");
-      return finish(false,i);
-    }
-
-    /* holding still — and so does everyone else, unless this is their round */
-    const theyMove = r===breakRound && L.mud.some(x=>x!==0);
-    S.figs[0].classList.add("sway");
-    setTimeout(()=>S.figs[0].classList.remove("sway"),720);
-    for(let q=0;q<L.n;q++){
-      if(q===0) continue;
-      if(theyMove && L.mud.includes(q)){
-        setTimeout(()=>S.figs[q].classList.add("fwd"),140+q*70);
-      }else{
-        S.figs[q].classList.add("sway");
-        setTimeout(()=>S.figs[q].classList.remove("sway"),720);
-      }
-    }
-    await beat(980);
-
-    if(theyMove){
-      cap(k===1?"they knew at once — they saw nobody muddy":`all ${WORDS[k-1]} of them, together`);
-      await beat(1100);
-      if(!meMuddy){
-        shatter(gMud); gMud.classList.add("dead"); gClean.classList.add("alive");
+          S.figs[0].innerHTML=kidFront(true,SHIRTS[0])+`<div class="tag">YOU</div>`;
+        },280);
         await beat(700);
-        cap("which can only happen if you are clean","good");
+        S.figs[0].classList.remove("turn");
+        cap("you knew!","good");
         return finish(true,i);
       }
-      // you are muddy and you sat through your own round
-      cap("they moved without you. you already knew","warn");
+      cap(meMuddy?"too soon — nothing had ruled anything out yet"
+                 :"you were clean all along","warn");
       return finish(false,i);
     }
 
-    // silence. one of the two worlds dies here.
+    /* staying put — and so does everyone, unless this is their round */
+    const theyGo = r===breakRound && L.mud.some(x=>x!==0);
+    S.figs[0].classList.add("hop");
+    setTimeout(()=>S.figs[0].classList.remove("hop"),580);
+    for(let q=1;q<L.n;q++){
+      if(theyGo && L.mud.includes(q)) setTimeout(()=>S.figs[q].classList.add("fwd"),130+q*70);
+      else { S.figs[q].classList.add("hop"); setTimeout(()=>S.figs[q].classList.remove("hop"),580); }
+    }
+    await beat(930);
+
+    if(theyGo){
+      cap(k===1?"they knew right away — they saw nobody":`all ${WORDS[k-1]} of them, together`);
+      await beat(1050);
+      if(!meMuddy){
+        pop(bMud); bMud.classList.add("gone"); bClean.classList.add("alive");
+        await beat(620);
+        cap("that only happens if you're clean","good");
+        return finish(true,i);
+      }
+      cap("they went without you. you already knew","warn");
+      return finish(false,i);
+    }
+
+    // silence. one of the two of you dies right here.
     if(r===seen && seen>0){
       cap("nobody moved");
-      await beat(820);
-      shatter(gClean); gClean.classList.add("dead"); gMud.classList.add("alive");
-      await beat(500);
-      cap("if you were clean, they would have");
-      await beat(1250);
-    } else if(r>=stepRound && meMuddy){
-      cap("you held still one beat too long","warn");
+      await beat(780);
+      pop(bClean); bClean.classList.add("gone"); bMud.classList.add("alive");
+      await beat(440);
+      cap("if you were clean, they'd have gone");
+      await beat(1200);
+    }else if(meMuddy && r>=stepRound){
+      cap("you waited one beat too long","warn");
       return finish(false,i);
-    } else if(!meMuddy && r>breakRound){
-      cap("","");
+    }else if(!meMuddy && r>breakRound){
       return finish(false,i);
-    } else {
+    }else{
       cap("nobody moved");
-      await beat(700);
+      await beat(680);
     }
   }
   return finish(false,i);
@@ -447,12 +435,9 @@ async function run(i){
 
 function finish(won,i){
   const last=i>=LEVELS.length-1;
-  if(won){
-    deck([{cls:"again",html:last?"again from the start":"next",
-      fn:()=>run(last?0:i+1)}]);
-  }else{
-    deck([{cls:"again",html:"again",fn:()=>run(i)}]);
-  }
+  deck([won
+    ? {cls:"act big",html:last?"<span class='ico'>★</span>start over":"<span class='ico'>▸</span>next",fn:()=>run(last?0:i+1)}
+    : {cls:"act big",html:"<span class='ico'>↺</span>try again",fn:()=>run(i)}]);
 }
 
 run(0);
