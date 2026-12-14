@@ -151,6 +151,9 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   and stage screens, the round pill after any result, the posing sheet, and the profile's
   test-build note. Local development reports as host `dev`, which the stats leave out.
   No sign-in, greeting page or tutorial: Noah's first test is the game as it is.
+  The Liveform Studios HQ (`~/Development/studios`, hq.liveformstudios.com, behind Access)
+  reads this database live for its "Ology testers" panel. When a puzzle is added, add its
+  id and name to `OLOGY_PUZZLES` in `studios/src/worker.js`, or the HQ shows the bare id.
 - **CSS names are global** (one `mud.css`): scope a new scene's classes under its
   `.skin-…`, and give keyframes a new name. An unscoped `.board` once broke the mud sign,
   and reused keyframe names (`mud-hop`, `mud-turn`, `mud-bob`) silently replaced others.
