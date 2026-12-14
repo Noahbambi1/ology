@@ -32,6 +32,8 @@ import { GLASSES_START, glassTurn, glassesReachable, glassesRunning, glassesSolv
 import { HORSES, horsesCanRace, horsesJudge, horsesRace, horsesStart, type HorsesState } from '../puzzles/horses.js';
 import { BRIDGES_SEVEN, LANDS, bridgeCanCross, bridgeCross, bridgesCanFinish, bridgesSolved, bridgesStandOn, bridgesStart, bridgesStuck, type BridgesState, type Land } from '../puzzles/bridges.js';
 import { LOCKERS, LOCKERS_WATCHED, lockersAfter, lockersJudge, lockersTouched } from '../puzzles/lockers.js';
+import { EGGS_START, EGG_DROPS, EGG_FLOORS, eggDrop, eggsCanDrop, eggsJudge, eggsNeed, eggsSettled, type EggsState } from '../puzzles/eggs.js';
+import { WINE_BOTTLES, WINE_MICE, wineJudge, wineMorning, wineNoSips, wineSign } from '../puzzles/wine.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -1155,5 +1157,77 @@ describe('hundred lockers', () => {
     expect(lockersJudge(extra)).toEqual({ won: false, wrong: { locker: 2, open: false } });
     const primes = end.map((_, i) => [2, 3, 5, 7].includes(i + 1));
     expect(lockersJudge(primes).won).toBe(false);
+  });
+});
+
+describe('two eggs', () => {
+  const play = (pick: (s: EggsState) => number) => {
+    let s = EGGS_START;
+    while (!eggsSettled(s) && eggsCanDrop(s)) s = eggDrop(s, pick(s));
+    return s;
+  };
+
+  it('the shrinking-step plan always settles it within fourteen drops', () => {
+    // With d drops left and two eggs, step up by d; with one egg, go up one floor at a time.
+    const s = play((st) => (st.eggs === 2 ? Math.min(st.hi - 1, st.lo + (EGG_DROPS - st.log.length)) : st.lo + 1));
+    expect(eggsSettled(s)).toBe(true);
+    expect(s.log.length).toBeLessThanOrEqual(EGG_DROPS);
+    expect(eggsJudge(s, s.lo).won).toBe(true);
+    expect(eggsJudge(s, s.lo + 1).won).toBe(false);
+  });
+
+  it('halving, tens-then-ones, and one floor at a time all fail', () => {
+    for (const pick of [
+      (st: EggsState) => Math.floor((st.lo + st.hi) / 2),
+      (st: EggsState) => (st.eggs === 2 ? Math.min(st.hi - 1, st.lo + 10) : st.lo + 1),
+      (st: EggsState) => st.lo + 1,
+    ]) {
+      const s = play(pick);
+      expect(eggsSettled(s)).toBe(false);
+      expect(eggsJudge(s, s.lo).won).toBe(false);
+      expect(eggsJudge(s, s.hi - 1).won).toBe(false);
+    }
+  });
+
+  it('thirteen drops cannot do it, fourteen can; a drop that teaches nothing still costs', () => {
+    expect(eggsNeed(EGG_FLOORS + 1, 2)).toBe(14);
+    expect(eggsNeed(EGG_FLOORS + 1, 1)).toBe(100);
+    let s = eggDrop(EGGS_START, 14);
+    const again = eggDrop(s, s.log[0].broke ? 50 : 1);
+    expect(again.log).toHaveLength(2);
+    expect(eggDrop(s, 0)).toBe(s);
+    for (let i = 0; i < 30; i++) s = eggDrop(s, s.lo + 1);
+    expect(s.log.length).toBeLessThanOrEqual(EGG_DROPS);
+    expect(s.eggs).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('poisoned wine', () => {
+  const rngOf = (seed: number) => { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+  const binary = () => { const s = wineNoSips(); for (let m = 0; m < WINE_MICE; m++) for (let b = 0; b < WINE_BOTTLES; b++) s[m][b] = Boolean(b & (1 << m)); return s; };
+
+  it('numbering the bottles in twos always finds it', () => {
+    const sips = binary();
+    expect(new Set(Array.from({ length: WINE_BOTTLES }, (_, b) => wineSign(sips, b))).size).toBe(WINE_BOTTLES);
+    for (let seed = 1; seed <= 200; seed++) {
+      const m = wineMorning(rngOf(seed), sips);
+      expect(m.suspects).toHaveLength(1);
+      const b = m.suspects[0];
+      expect(m.dead.map(Boolean)).toEqual([0, 1, 2, 3].map((i) => Boolean(b & (1 << i))));
+      expect(wineJudge(m, b).won).toBe(true);
+      expect(wineJudge(m, (b + 1) % WINE_BOTTLES).won).toBe(false);
+    }
+  });
+
+  it('any plan that gives two bottles the same mice loses, whatever is named', () => {
+    const plans = [wineNoSips(), binary().map((row, m) => (m === 3 ? row.map(() => false) : row))];
+    const split = wineNoSips(); for (let b = 0; b < WINE_BOTTLES; b++) split[Math.floor(b / 4)][b] = true; plans.push(split);
+    const rng = rngOf(99);
+    for (let i = 0; i < 200; i++) { const r = wineNoSips(); for (const row of r) for (let b = 0; b < WINE_BOTTLES; b++) row[b] = rng() < 0.5; if (new Set(r[0].map((_, b) => wineSign(r, b))).size < WINE_BOTTLES) plans.push(r); }
+    for (const sips of plans) {
+      const m = wineMorning(rngOf(5), sips);
+      expect(m.suspects.length).toBeGreaterThan(1);
+      for (let b = 0; b < WINE_BOTTLES; b++) { const v = wineJudge(m, b); expect(v.won).toBe(false); expect(v.poison).not.toBe(b); }
+    }
   });
 });

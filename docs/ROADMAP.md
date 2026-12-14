@@ -45,6 +45,8 @@ Ordered roughly by what unblocks what. Nothing here has a date.
   and the two hourglasses (stage 2). Fourteen built. A desktop shell (`apps/desktop`,
   Tauri 2) for Steam.
 
+- **Stage 4 opens:** the poisoned wine and the two eggs. Nineteen built.
+
 - **Seven bridges (stage 1) and the hundred lockers (stage 3).** Idle movement for every
   character. Seventeen built.
 

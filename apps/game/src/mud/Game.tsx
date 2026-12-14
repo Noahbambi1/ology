@@ -20,6 +20,8 @@ import GlassesScene from './GlassesScene.js';
 import HorsesScene from './HorsesScene.js';
 import BridgesScene from './BridgesScene.js';
 import LockersScene from './LockersScene.js';
+import EggsScene from './EggsScene.js';
+import WineScene from './WineScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
 import { buzz, loadSave, recordAttempt, recordCrack, setHaptics, storeSave, type Save } from './player.js';
@@ -449,6 +451,72 @@ const DERBY: World<null> = {
   ],
 };
 
+const NEST: World<null> = {
+  id: 'nest',
+  name: 'the two eggs',
+  stage: 4,
+  need: 1,
+  Face: () => (
+    <span className="fit">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <g stroke="#2f2a24" strokeWidth="3.4" strokeLinejoin="round">
+          <ellipse cx="28" cy="42" rx="17" ry="23" fill="#fff7e6" transform="rotate(-10 28 42)" />
+          <ellipse cx="54" cy="46" rx="16" ry="21" fill="#ffe0bd" transform="rotate(12 54 46)" />
+          <path d="M8 66 Q40 80 72 66" fill="none" stroke="#b9814a" strokeWidth="7" strokeLinecap="round" />
+        </g>
+      </svg>
+    </span>
+  ),
+  deal: () => null,
+  title: () => 'two eggs',
+  pose: () => [
+    'A house a hundred floors tall, and two eggs exactly alike.',
+    'From some floor up, an egg breaks when dropped. Below that it survives, and can be used again. It may break from floor 1. It may survive floor 100.',
+    'A broken egg is gone. You may make fourteen drops.',
+    'Name the highest floor an egg survives.',
+  ],
+  Play: EggsScene,
+  why: [
+    'Halving the house feels right and fails: the first egg breaks at 50, and the last egg must then creep up from floor 1, one floor at a time.',
+    'So the first egg takes big steps and the second egg walks the gap. The catch: every step the first egg survives has cost a drop, so the next gap must be one floor smaller to keep the total the same.',
+    'Steps of 14, then 13, then 12: floors 14, 27, 39, 50, 60, 69, 77, 84, 90, 95, 99. Wherever the first egg breaks, the drops already used plus the floors left to walk come to fourteen at most.',
+    '14 + 13 + … + 1 is 105, just enough to cover a hundred floors. With thirteen drops the same sum is 91, and no plan can work.',
+  ],
+};
+
+const FEAST: World<null> = {
+  id: 'feast',
+  name: 'the poisoned wine',
+  stage: 4,
+  need: 1,
+  Face: () => (
+    <span className="fit">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <g stroke="#2f2a24" strokeWidth="3.4" strokeLinejoin="round">
+          <path d="M33 6 H47 V28 Q60 36 60 48 V70 Q60 76 54 76 H26 Q20 76 20 70 V48 Q20 36 33 28 Z" fill="#7a2f52" />
+          <rect x="25" y="46" width="30" height="20" rx="4" fill="#fff7e6" />
+          <path d="M34 52 l12 8 m0 -8 l-12 8" strokeLinecap="round" />
+        </g>
+      </svg>
+    </span>
+  ),
+  deal: () => null,
+  title: () => 'the poisoned wine',
+  pose: () => [
+    'Sixteen bottles for the king’s feast tomorrow. One of them is poisoned, and they all look the same.',
+    'You have four mice. A mouse that sips the poison is dead by morning; the smallest sip will do. A mouse can sip from as many bottles as you like.',
+    'There is only tonight: choose who sips what, then wait.',
+    'In the morning, name the poisoned bottle.',
+  ],
+  Play: WineScene,
+  why: [
+    'One mouse per bottle would need sixteen mice. But a mouse can taste many bottles, and a bottle can be tasted by many mice. What you read in the morning is not one dead mouse: it is which set of mice died.',
+    'Four mice can die in sixteen different combinations, from none of them to all of them. Sixteen bottles, sixteen combinations: give every bottle its own.',
+    'That is counting in twos. The red mouse sips every second bottle, the blue one two in every four, the green one four in every eight, the yellow one the last eight. One bottle is sipped by no mouse at all, and that is fine: if everyone lives, it is that one.',
+    'Ten mice would do for a thousand bottles the same way.',
+  ],
+};
+
 // A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
@@ -468,6 +536,8 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   HALL,
   DERBY,
   MINT,
+  FEAST,
+  NEST,
 ];
 
 /* ---------------------------------------------------------------- progress */
