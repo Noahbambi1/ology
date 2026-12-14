@@ -433,10 +433,17 @@ const stageOpen = (p: Progress, n: number): boolean => {
   const need = Math.max(1, Math.floor(prev.length * 0.8));
   return stageOpen(p, n - 1) && prev.filter((w) => cracked(p, w.id)).length >= need;
 };
+/** How many more of the stage before must be cracked to open stage n (0 when that is met). */
+const stageLacks = (p: Progress, n: number): number => {
+  const prev = inStage(n - 1);
+  if (n <= 1 || prev.length === 0) return 0;
+  return Math.max(0, Math.max(1, Math.floor(prev.length * 0.8)) - prev.filter((w) => cracked(p, w.id)).length);
+};
 const needOf = (w: World) => w.need ?? NEED;
 
 type Screen =
   | { at: 'home' }
+  | { at: 'stage'; n: number }
   | { at: 'me' }
   | {
       at: 'play';
@@ -555,40 +562,79 @@ export default function Game() {
         </header>
         <main className="home">
           <h1 className="logo">Ology</h1>
-          {STAGES.map((st) => {
-            const worlds = inStage(st.n);
-            const isOpen = stageOpen(progress, st.n);
-            const coming = ON_THE_WAY[st.n] ?? [];
-            return (
-              <section key={st.n} className={`stage${isOpen ? '' : ' shut'}`} aria-label={`Stage ${st.n}, ${st.name}`}>
-                <h2><b>stage {st.n}</b> {st.name}{!isOpen && <i> · locked</i>}</h2>
-                <div className="cards">
-                  {worlds.map((w) => {
-                    const isCracked = cracked(progress, w.id);
-                    return (
-                      <button
-                        key={w.id}
-                        className={`card${isOpen ? '' : ' locked'}${isCracked ? ' done' : ''}`}
-                        disabled={!isOpen}
-                        onClick={() => { sfx.tap(); setScreen(enter(WORLDS.indexOf(w), !progress.posed.includes(w.id))); }}
-                        aria-label={isOpen ? `${w.name}${isCracked ? ', cracked' : ''}` : 'Locked'}
-                      >
-                        <span className="pic">
-                          {isOpen ? <w.Face /> : <span className="q">?</span>}
-                        </span>
-                        <span className="name">{isOpen ? w.name : '? ? ?'}</span>
-                        <span className={`medal${isCracked ? ' on' : ''}`} aria-hidden="true">{isCracked ? '★ cracked' : isOpen ? 'unsolved' : 'locked'}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {coming.length > 0 && (
-                  <p className="soon">{worlds.length > 0 ? 'on the way: ' : 'not built yet: '}{coming.join(' · ')}</p>
-                )}
-              </section>
-            );
-          })}
-          <Codex progress={progress} />
+          <div className="tiles6">
+            {STAGES.map((st) => {
+              const worlds = inStage(st.n);
+              const isOpen = stageOpen(progress, st.n) && worlds.length > 0;
+              const got = worlds.filter((w) => cracked(progress, w.id)).length;
+              const lacks = stageLacks(progress, st.n);
+              const why = worlds.length === 0 ? 'not built yet'
+                : !stageOpen(progress, st.n) ? (lacks > 0 ? `crack ${lacks} more in stage ${st.n - 1}` : `open stage ${st.n - 1} first`) : '';
+              return (
+                <button key={st.n} className={`tile${isOpen ? '' : ' locked'}${isOpen && got === worlds.length ? ' done' : ''}`} disabled={!isOpen}
+                  onClick={() => { sfx.tap(); setScreen({ at: 'stage', n: st.n }); }}
+                  aria-label={isOpen ? `Stage ${st.n}, ${st.name}: ${got} of ${worlds.length} cracked` : `Stage ${st.n}, ${st.name}: locked, ${why}`}>
+                  <b>stage {st.n}</b>
+                  <span className="nm">{st.name}</span>
+                  <span className="faces" aria-hidden="true">
+                    {isOpen ? worlds.slice(0, 4).map((w) => <span key={w.id} className="mini"><span className="card bare"><span className="pic"><w.Face /></span></span></span>) : <span className="q">?</span>}
+                  </span>
+                  {isOpen ? (
+                    <>
+                      <span className="bar"><i style={{ width: `${(got / worlds.length) * 100}%` }} /></span>
+                      <span className="cnt">{got} / {worlds.length} cracked</span>
+                    </>
+                  ) : <span className="cnt">{why}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  /* ------------------------------------------------------------------ one stage */
+  if (screen.at === 'stage') {
+    const st = STAGES.find((x) => x.n === screen.n) ?? STAGES[0];
+    const worlds = inStage(st.n);
+    const coming = ON_THE_WAY[st.n] ?? [];
+    const got = worlds.filter((w) => cracked(progress, w.id)).length;
+    const next = STAGES.find((x) => x.n === st.n + 1);
+    const nextLacks = next ? stageLacks(progress, next.n) : 0;
+    return (
+      <div className="mud">
+        <WobbleDefs />
+        <header className="hud">
+          <div className="left">
+            <button className="hbtn" onClick={() => { sfx.tap(); setScreen({ at: 'home' }); }} aria-label="Back to all the stages">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14 5 L7 12 L14 19" fill="none" stroke="#2f2a24" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          </div>
+          <h1 className="chip">stage {st.n} · {st.name}</h1>
+          {sound}
+        </header>
+        <main className="home onestage">
+          <p className="stally">
+            <b>{got} / {worlds.length}</b> cracked
+            {next && inStage(next.n).length > 0 && (nextLacks > 0 ? <i> · {nextLacks} more to open stage {next.n}</i> : <i> · stage {next.n} is open</i>)}
+          </p>
+          <div className="cards big">
+            {worlds.map((w) => {
+              const isCracked = cracked(progress, w.id);
+              return (
+                <button key={w.id} className={`card${isCracked ? ' done' : ''}`}
+                  onClick={() => { sfx.tap(); setScreen(enter(WORLDS.indexOf(w), !progress.posed.includes(w.id))); }}
+                  aria-label={`${w.name}${isCracked ? ', cracked' : ''}`}>
+                  <span className="pic"><w.Face /></span>
+                  <span className="name">{w.name}</span>
+                  <span className={`medal${isCracked ? ' on' : ''}`} aria-hidden="true">{isCracked ? '★ cracked' : 'unsolved'}</span>
+                </button>
+              );
+            })}
+          </div>
+          {coming.length > 0 && <p className="soon">on the way: {coming.join(' · ')}</p>}
+          <Codex progress={progress} stage={st.n} />
         </main>
       </div>
     );
@@ -623,7 +669,7 @@ export default function Game() {
       <WobbleDefs />
       <header className="hud">
         <div className="left">
-          <button className="hbtn" onClick={() => { sfx.tap(); setScreen({ at: 'home' }); }} aria-label="Back to the worlds">
+          <button className="hbtn" onClick={() => { sfx.tap(); setScreen({ at: 'stage', n: world.stage }); }} aria-label="Back to the stage">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M14 5 L7 12 L14 19" fill="none" stroke="#2f2a24" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -663,7 +709,7 @@ export default function Game() {
           cracks={streak.length === needOf(world) - 1}
           onResult={result}
           onAgain={again}
-          onDone={() => setScreen({ at: 'home' })}
+          onDone={() => setScreen({ at: 'stage', n: world.stage })}
         />
       )}
       {fx && !screen.sandbox && <Burst key={fx.id} kind={fx.kind} />}
@@ -685,10 +731,9 @@ export default function Game() {
  * The explanation comes last. A world's own reasoning appears once it is cracked; the
  * line that two worlds are one puzzle appears only when both are.
  */
-function Codex({ progress }: { progress: Progress }) {
-  const done = WORLDS.filter((w) => cracked(progress, w.id));
-  if (done.length === 0) return null;
-  const merged = cracked(progress, 'mud') && cracked(progress, 'isle');
+function Codex({ progress, stage }: { progress: Progress; stage: number }) {
+  const done = WORLDS.filter((w) => w.stage === stage && cracked(progress, w.id));
+  const merged = cracked(progress, 'mud') && cracked(progress, 'isle') && WORLDS.find((w) => w.id === 'isle')?.stage === stage;
   const title = (id: string) => induction.skins.find((s) => s.id === id)?.title ?? id;
   return (
     <>

@@ -122,6 +122,10 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
 - `horses.ts` / `HorsesScene.tsx` — the twenty-five horses. Races are honest against a
   hidden order; the verdict is not: an answer wins only if the races prove it
   (`horsesJudge`), otherwise an unbeaten rival turns out faster.
+- Home is the **stage selector** (small tiles: thumbnails, a bar, "4 / 6 cracked", or what
+  a locked stage still needs); a tile opens that stage's own screen with big cards and its
+  Codex. Leaving a puzzle returns to its stage. Entry animations never start from
+  invisible, so a stalled animation clock cannot hide the screen.
 - `tools.tsx` — what every scene shares: `useUndo` (every step-by-step puzzle can take a
   move back, also after a loss), `EndDeck`, and `Burst` (confetti, the CRACKED stamp, the
   loss flash; thrown by the shell in `Game.tsx`, so a new scene gets it for free).
