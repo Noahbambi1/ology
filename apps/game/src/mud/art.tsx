@@ -77,21 +77,58 @@ function Mud() {
   );
 }
 
-function Head({ muddy, style, col }: { muddy: boolean; style: number; col: string }) {
+/** Big cartoon eyes. On the island the colour of these is the whole puzzle. */
+function BigEyes({ col }: { col: string }) {
+  return (
+    <>
+      {[26.5, 43.5].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="38" r="6.8" fill="#fff" stroke={INK} strokeWidth="2.4" />
+          <circle cx={x} cy="38.6" r="4.3" fill={col} />
+          <circle cx={x} cy="38.6" r="1.7" fill={INK} />
+          <circle cx={x + 1.6} cy="36.6" r="1.1" fill="#fff" />
+        </g>
+      ))}
+    </>
+  );
+}
+
+function Flower() {
+  return (
+    <g>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <circle key={a} cx="52" cy="11" r="3.4" fill="#ff6fa5" stroke={INK} strokeWidth="1.6" transform={`rotate(${a} 52 16)`} />
+      ))}
+      <circle cx="52" cy="16" r="2.6" fill="#ffe14d" stroke={INK} strokeWidth="1.6" />
+    </g>
+  );
+}
+
+function Head({ muddy = false, eyes, style, col }: { muddy?: boolean; eyes?: string; style: number; col: string }) {
   return (
     <>
       <HairBehind style={style} col={col} />
       <circle cx="35" cy="33" r="21" fill={SKIN} stroke={INK} strokeWidth="3.4" />
       <HairFront style={style} col={col} />
       {muddy && <Mud />}
-      <circle cx="28" cy="42" r="2.6" fill={INK} />
-      <circle cx="42" cy="42" r="2.6" fill={INK} />
-      <path d="M29 48 Q35 53 41 48" fill="none" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
+      {eyes ? (
+        <>
+          <BigEyes col={eyes} />
+          <Flower />
+          <path d="M30 48.5 Q35 52.5 40 48.5" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="28" cy="42" r="2.6" fill={INK} />
+          <circle cx="42" cy="42" r="2.6" fill={INK} />
+          <path d="M29 48 Q35 53 41 48" fill="none" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
+        </>
+      )}
     </>
   );
 }
 
-function Body({ shirt }: { shirt: string }) {
+function Body({ shirt, skirt = false }: { shirt: string; skirt?: boolean }) {
   return (
     <>
       <path d="M24 100 L24 80" stroke={INK} strokeWidth="4" strokeLinecap="round" />
@@ -99,6 +136,12 @@ function Body({ shirt }: { shirt: string }) {
       <path d="M19 81 Q19 55 35 55 Q51 55 51 81 Z" fill={shirt} stroke={INK} strokeWidth="3.4" strokeLinejoin="round" />
       <path d="M20 65 L8 76" stroke={INK} strokeWidth="4" strokeLinecap="round" />
       <path d="M50 65 L62 76" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      {skirt && (
+        <path
+          d="M18 76 L21 90 L25 81 L29 91 L33 81 L37 91 L41 81 L45 91 L49 81 L52 76 Z"
+          fill="#7ccb3f" stroke={INK} strokeWidth="2.6" strokeLinejoin="round"
+        />
+      )}
     </>
   );
 }
@@ -161,6 +204,108 @@ export function Cloud({ width, style }: { width: number; style: React.CSSPropert
         d="M12 34 Q4 34 5 26 Q6 18 15 19 Q18 7 32 9 Q40 2 50 9 Q62 5 66 16 Q80 14 82 24 Q90 25 88 34 Z"
         fill="#fff" stroke={INK} strokeWidth="3" strokeLinejoin="round" filter="url(#wob)"
       />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ the island */
+
+export const BLUE = '#1d9df2';
+export const BROWN = '#6b3f1a';
+const eyeOf = (blue: boolean) => (blue ? BLUE : BROWN);
+
+/** An islander facing you. Everyone's eyes are on show but your own. */
+export function IsleFront({ who, marked }: { who: number; marked: boolean }) {
+  return (
+    <svg viewBox="0 0 70 104" aria-hidden="true">
+      <g filter="url(#wob)">
+        <Body shirt={shirtOf(who + 3)} skirt />
+        <Head eyes={eyeOf(marked)} style={who + 1} col={hairOf(who)} />
+      </g>
+    </svg>
+  );
+}
+
+export function IsleBack({ who }: { who: number }) {
+  return (
+    <svg viewBox="0 0 70 104" aria-hidden="true">
+      <g filter="url(#wob)">
+        <Body shirt={shirtOf(who + 3)} skirt />
+        <circle cx="35" cy="33" r="21" fill={SKIN} stroke={INK} strokeWidth="3.4" />
+        <path
+          d="M14.5 34 Q11 8 35 8 Q59 8 55.5 34 Q50 42 42 40 Q35 45 28 40 Q20 42 14.5 34 Z"
+          fill={hairOf(who)} stroke={INK} strokeWidth="2.8" strokeLinejoin="round"
+        />
+        <Flower />
+      </g>
+    </svg>
+  );
+}
+
+export function IsleMini({ marked }: { marked: boolean }) {
+  return (
+    <svg viewBox="4 2 62 62" width="62" height="62" aria-hidden="true">
+      <g filter="url(#wob)">
+        <path d="M19 81 Q19 55 35 55 Q51 55 51 81 Z" fill="#fff" stroke={INK} strokeWidth="3.4" />
+        <Head eyes={eyeOf(marked)} style={1} col={hairOf(0)} />
+      </g>
+    </svg>
+  );
+}
+
+/** One blue eye, for the sign. */
+export function BlueEye() {
+  return (
+    <svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true">
+      <g filter="url(#wob)">
+        <path d="M3 15 Q20 -3 37 15 Q20 33 3 15 Z" fill="#fff" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        <circle cx="20" cy="15" r="8" fill={BLUE} stroke={INK} strokeWidth="2" />
+        <circle cx="20" cy="15" r="3.4" fill={INK} />
+        <circle cx="23" cy="11.5" r="2" fill="#fff" />
+      </g>
+    </svg>
+  );
+}
+
+export function Palm({ style }: { style: React.CSSProperties }) {
+  return (
+    <svg className="palm" viewBox="0 0 120 200" style={style} aria-hidden="true">
+      <g filter="url(#wob)" stroke={INK} strokeLinejoin="round" strokeLinecap="round">
+        <path d="M52 200 Q46 130 62 62 L72 64 Q60 130 68 200 Z" fill="#c89b5c" strokeWidth="3.4" />
+        <path d="M54 170 L66 168 M53 140 L64 137 M55 110 L66 106 M59 84 L69 80" fill="none" strokeWidth="2.6" />
+        <path d="M66 62 Q30 30 4 52 Q34 44 62 68 Z" fill="#58b84f" strokeWidth="3.2" />
+        <path d="M66 62 Q52 14 18 12 Q46 28 60 66 Z" fill="#7ccb3f" strokeWidth="3.2" />
+        <path d="M66 62 Q92 16 118 26 Q88 34 72 68 Z" fill="#58b84f" strokeWidth="3.2" />
+        <path d="M66 62 Q104 48 116 76 Q94 60 68 70 Z" fill="#7ccb3f" strokeWidth="3.2" />
+        <circle cx="62" cy="68" r="6" fill="#8a5a2b" strokeWidth="2.6" />
+        <circle cx="72" cy="70" r="5.5" fill="#8a5a2b" strokeWidth="2.6" />
+      </g>
+    </svg>
+  );
+}
+
+export function Sun({ style }: { style: React.CSSProperties }) {
+  return (
+    <svg className="sun" viewBox="0 0 80 80" width="72" height="72" style={style} aria-hidden="true">
+      <g filter="url(#wob)" stroke={INK} strokeLinecap="round">
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+          <path key={a} d="M40 6 L40 14" strokeWidth="3.4" transform={`rotate(${a} 40 40)`} />
+        ))}
+        <circle cx="40" cy="40" r="18" fill="#ffd23f" strokeWidth="3.4" />
+      </g>
+    </svg>
+  );
+}
+
+export function Boat({ style }: { style?: React.CSSProperties }) {
+  return (
+    <svg className="boat" viewBox="0 0 90 70" width="84" height="65" style={style} aria-hidden="true">
+      <g filter="url(#wob)" stroke={INK} strokeLinejoin="round" strokeLinecap="round">
+        <path d="M44 8 L44 46" strokeWidth="3.2" />
+        <path d="M48 10 L74 42 L48 42 Z" fill="#fff" strokeWidth="3" />
+        <path d="M40 16 L22 42 L40 42 Z" fill="#ff7a3d" strokeWidth="3" />
+        <path d="M8 46 L82 46 Q76 64 64 64 L26 64 Q14 64 8 46 Z" fill="#c89b5c" strokeWidth="3.4" />
+      </g>
     </svg>
   );
 }

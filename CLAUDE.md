@@ -11,7 +11,7 @@ presentation and teaching, and it was earned the hard way.
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. Boots into the muddy children (src/mud), built to ADR-0006.
+apps/game         React client. The doodle game (src/mud): muddy children + islanders.
                   The earlier plain client (all four cores) lives on at `#workshop`.
 prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
 docs/             design doc + ADRs
@@ -21,7 +21,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 37 property tests over the puzzle generators and the Mud ladder
+npm test            # 38 property tests over the puzzle generators and the two ladders
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -75,26 +75,33 @@ more kids.
 
 ## Current state and the immediate next task
 
-The muddy children is in the real app, to the ADR-0006 standard:
+The common-knowledge core is in the real app in **two skins**, to the ADR-0006 standard:
 
-- `packages/core/src/puzzles/ladder.ts` — the twelve authored levels (`MUD_LADDER`) and
-  `playLadderRound`, the two-verb round judge. Tested exhaustively for every line-up of
-  up to seven kids: the unstated rule always wins, every single deviation loses.
-- `apps/game/src/mud/` — `MudScene` stages one level (timing and staging only; it asks
-  the core who moves and whether the player was right), `MudGame` holds the ladder,
-  level dots and saved progress, `art.tsx` is the doodle kids, `mud.css` the world.
-- `apps/game/src/mud/sound.ts` — all sound is synthesised in code (no audio files). A
-  stay is a low falling thump, a step a bright rising slide; they must never be
-  confusable by ear. Audio stays locked until the first touch, so intro sounds before
-  that are dropped. Mute button top-right, remembered on the device.
-- **Art rule:** hair is never brown and stays on top of the head. Mud is the only brown
-  on the page. Nothing else may be brown.
+- `packages/core/src/puzzles/ladder.ts` — `MUD_LADDER` (12 levels) and `ISLE_LADDER`
+  (8 levels), plus `playLadderRound`, the two-verb round judge. Tested exhaustively for
+  every line-up of up to seven: the unstated rule always wins, every deviation loses.
+- `apps/game/src/mud/` (the folder name is historical; it holds the whole doodle game):
+  - `Game.tsx` — the shell: home screen with one card per world, unlocking, saved
+    progress, and the Codex card. A brand-new player skips the menu and lands in level 1.
+  - `MudScene.tsx` — stages one level in whichever skin it is given. Timing and staging
+    only; it asks the core who moves and whether the player was right.
+  - `skins.tsx` — `MUD` and `ISLE`: nouns, captions, art components, scenery. No logic.
+  - `art.tsx` doodles, `sound.ts` synthesised sound, `mud.css` the world.
+- **The island is deliberately harder to read off:** no round-number hints in the
+  thought bubbles (`scaffold: false`), and rounds are nights (the sky darkens) instead
+  of hops. It opens only when the Mud ladder is finished and is never announced as the
+  same puzzle. The Codex card appears on the home screen once both ladders are done.
+- **Mud art rule:** hair is never brown and stays on top of the head. Mud is the only
+  brown in that scene. On the island the mark is eye colour: big blue vs brown irises.
 - **Layout rule:** `place()` stacks the scene up from the ground — kids, thought bubbles
   on the player's head, the `≥1` sign on a planted post. Nothing floats.
+- **Sound:** all synthesised in code. A stay (thump, or two soft falling notes at night)
+  must never be confusable by ear with a step (bright rising slide). Audio stays locked
+  until the first touch. Mute button top-right, remembered on the device.
 
-**Next, in order:** a second skin of
-this core (blue-eyed islanders) so the Codex merge can fire; then rebuild `knaves` to the
-same standard, starting from its own n=1 ladder. See `docs/ROADMAP.md`.
+**Next, in order:** rebuild `knaves` to the same standard, starting from its own n=1
+ladder verified in the core first; then `grid`, then `parity`. The home screen is plain
+cards for now; flowing navigation is still open. See `docs/ROADMAP.md`.
 
 The previous moody version is in git history if a comparison is ever useful.
 

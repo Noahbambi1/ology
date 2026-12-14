@@ -65,6 +65,23 @@ export const MUD_LADDER: readonly LadderLevel[] = [
   rung(6, [0, 1, 2, 3, 4, 5], 'Everyone. The longest silence.'),
 ];
 
+/**
+ * The blue-eyed islanders: the same structure in different clothes (ADR-0005), played
+ * after the muddy children. The player already owns the three ideas, so this ladder
+ * does not start alone, climbs faster, and is staged without the round-number hints.
+ * Whether the rule was learned or merely read off the scaffold is what it finds out.
+ */
+export const ISLE_LADDER: readonly LadderLevel[] = [
+  rung(2, [1], 'New nouns, the oldest idea: they leave at once.'),
+  rung(2, [0, 1], 'One quiet night is the information.'),
+  rung(3, [0, 2], 'A bystander changes nothing.'),
+  rung(4, [1, 2, 3], 'Three nights, and it was never about you.'),
+  rung(4, [0, 1, 3], 'Two nights, then you.'),
+  rung(5, [0, 1, 2, 3], 'Three nights, then you. No hints to count for you.'),
+  rung(6, [2, 3, 5], 'A crowd of noise around a three-night wait.'),
+  rung(7, [0, 2, 3, 5, 6], 'The long one.'),
+];
+
 export type LadderVerb = 'stay' | 'step';
 
 export type LadderOutcome =

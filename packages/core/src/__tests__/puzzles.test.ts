@@ -16,7 +16,7 @@ import { induction, correctAction } from '../puzzles/induction.js';
 import type { InductionAction } from '../puzzles/induction.js';
 import { parityLine } from '../puzzles/parity.js';
 import {
-  MUD_LADDER, authoredInduction, ladderRule, playLadderRound,
+  MUD_LADDER, ISLE_LADDER, authoredInduction, ladderRule, playLadderRound,
 } from '../puzzles/ladder.js';
 import type { LadderVerb } from '../puzzles/ladder.js';
 import {
@@ -396,8 +396,18 @@ describe('ladder', () => {
     }
   });
 
+  it('the second skin starts past the trivial case and uses both outcomes', () => {
+    expect(ISLE_LADDER).toHaveLength(8);
+    expect(ISLE_LADDER[0].puzzle.n).toBeGreaterThan(1);
+    for (let i = 1; i < ISLE_LADDER.length; i++) {
+      expect(ISLE_LADDER[i].puzzle.n).toBeGreaterThanOrEqual(ISLE_LADDER[i - 1].puzzle.n);
+    }
+    expect(ISLE_LADDER.some((l) => l.puzzle.states[0])).toBe(true);
+    expect(ISLE_LADDER.some((l) => !l.puzzle.states[0])).toBe(true);
+  });
+
   it('agrees with the induction core on every authored level', () => {
-    for (const { puzzle: p } of MUD_LADDER) {
+    for (const { puzzle: p } of [...MUD_LADDER, ...ISLE_LADDER]) {
       const canon = induction.solve(p);
       expect(induction.verify(p, canon)).toBe(true);
       // The core passes actRound - 1 times; the ladder stays put once per face seen.

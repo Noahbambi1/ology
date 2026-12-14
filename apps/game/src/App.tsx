@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import MudGame from './mud/MudGame.js';
+import Game from './mud/Game.js';
 
 /**
  * The game is whatever has been rebuilt to the standard of ADR-0006 — today, the muddy
@@ -18,5 +18,5 @@ export default function App() {
   if (hash === '#workshop') {
     return <Suspense fallback={null}><Workshop /></Suspense>;
   }
-  return <MudGame />;
+  return <Game />;
 }

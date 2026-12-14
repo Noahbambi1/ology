@@ -14,6 +14,10 @@ Ordered roughly by what unblocks what. Nothing here has a date.
   authored ladder in the core (`ladder.ts`, exhaustively tested) and a doodle scene in
   `apps/game/src/mud`. The app boots into it; the plain client moved to `#workshop`.
 
+- A second skin of the common-knowledge core, the blue-eyed islanders: its own eight-level
+  ladder with the round-number hints removed, a home screen with one card per world, and
+  the Codex reveal once both ladders are finished.
+
 ## Next — make it feel like a game
 
 Each remaining core gets the Mud treatment, one at a time (ADR-0006): its own n=1 ladder
@@ -31,7 +35,8 @@ document, and the gap is mostly motion and presentation rather than logic.
       inventing an obscure icon.
 - [ ] **Demonstration cycle instead of instructions.** Each core introduces itself by
       playing one round of itself, not by explaining.
-- [ ] **A real Codex screen.** Entries, merge state, and the structures named. Currently
+- [ ] **A real Codex screen.** (A first Codex card now appears on the home screen after
+      both common-knowledge ladders; it is not yet a screen of its own.) Entries, merge state, and the structures named. Currently
       the merge is a one-off card on the result screen and is not revisitable.
 - [x] **Sound.** Sparse and diegetic, synthesised in code. Done for the muddy children;
       each rebuilt core adds its own to the same module.

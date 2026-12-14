@@ -44,8 +44,9 @@ Node 22 or newer.
 
 ## Current state
 
-The game boots into the **muddy children**: twelve hand-authored levels in a doodle
-world, the first core rebuilt to the standard in
+The game is a doodle world with two ladders of hand-authored levels over one core: the
+**muddy children** (twelve levels) and, once that is finished, the **blue-eyed
+islanders** (eight, with the hints removed). It is the first core rebuilt to the standard in
 [ADR-0006](docs/decisions/0006-mud-sets-the-standard.md). The other cores are correct
 but still plain, and live at `/#workshop` until each is rebuilt the same way.
 

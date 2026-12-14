@@ -128,6 +128,12 @@ export const sfx = {
     tone(c, { type: 'triangle', f: 150, to: 95, dur: 0.11, vol: 0.55 });
     tone(c, { type: 'triangle', f: 130, to: 85, dur: 0.1, at: 0.17, vol: 0.4 });
   },
+  /** A night passes. Two soft falling notes; still low, still nothing like a step. */
+  night() {
+    const c = live(); if (!c) return;
+    tone(c, { f: 294, to: 262, dur: 0.3, vol: 0.3 });
+    tone(c, { f: 220, to: 196, dur: 0.42, at: 0.26, vol: 0.3 });
+  },
   /** Stepping out: bright and rising, impossible to mistake for a stay. */
   step(quiet = false) {
     const c = live(); if (!c) return;

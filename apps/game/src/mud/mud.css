@@ -71,6 +71,69 @@
 .mud .snd.off { background: var(--paper-2); }
 @media (max-width: 420px) { .mud .snd { right: 8px; width: 36px; height: 32px; } }
 
+.mud .back {
+  position: absolute; top: -2px; left: 12px; width: 40px; height: 36px; pointer-events: auto;
+  display: grid; place-items: center; background: #fff;
+  border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink);
+  transform: rotate(-2deg); transition: transform .08s, box-shadow .08s;
+}
+.mud .back:active { transform: rotate(-2deg) translateY(3px); box-shadow: 0 0 0 var(--ink); }
+@media (max-width: 420px) { .mud .back { left: 8px; width: 36px; height: 32px; } }
+
+/* ---------- home ---------- */
+.mud .home {
+  flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; align-items: center; gap: 22px;
+  padding: 58px 16px calc(28px + env(safe-area-inset-bottom));
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 26px 26px; background-position: -1px -1px;
+}
+.mud .logo {
+  margin: 0; font: 700 clamp(44px, 13vw, 64px)/1 var(--chunk); letter-spacing: .01em;
+  color: var(--sun); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+  text-shadow: 0 5px 0 var(--ink); transform: rotate(-3deg);
+}
+.mud .cards { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
+.mud .card {
+  width: 158px; padding: 12px 10px 12px; border-radius: 20px; background: #fff;
+  border: 3.5px solid var(--ink); box-shadow: 0 6px 0 var(--ink);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  transition: transform .08s, box-shadow .08s;
+}
+.mud .card:nth-child(odd) { transform: rotate(-1.6deg); }
+.mud .card:nth-child(even) { transform: rotate(1.4deg); }
+.mud .card:not(:disabled):active { translate: 0 6px; box-shadow: 0 0 0 var(--ink); }
+.mud .card .pic { width: 92px; height: 100px; display: grid; place-items: center; overflow: hidden; }
+.mud .card .pic svg { width: 92px; height: auto; display: block; overflow: visible; margin-top: 34px; }
+.mud .card .q { font: 700 64px/1 var(--chunk); color: #c9bfa6; }
+.mud .card .name { font: 600 17px/1.1 var(--chunk); text-transform: uppercase; letter-spacing: .03em; }
+.mud .card.locked { background: var(--paper-2); cursor: default; box-shadow: 0 6px 0 #2f2a2455; border-style: dashed; }
+.mud .card.locked .name { color: #a89f8a; }
+.mud .card.done { background: #fffbe8; }
+.mud .pips { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; max-width: 120px; }
+.mud .pips i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; }
+.mud .pips i.on { background: var(--sun); }
+.mud .card.locked .pips { opacity: .35; }
+
+.mud .codex {
+  max-width: 360px; padding: 14px 18px 16px; text-align: center; background: #fff;
+  border: 3.5px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink);
+  transform: rotate(.8deg); animation: mud-codex .6s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes mud-codex { from { opacity: 0; transform: translateY(24px) scale(.8) rotate(-4deg); } }
+.mud .codex .pair { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.mud .codex .pic { width: 64px; height: 62px; overflow: hidden; display: block; }
+.mud .codex .pic svg { width: 64px; height: auto; display: block; overflow: visible; }
+.mud .codex .pair b { font: 700 34px/1 var(--chunk); color: var(--pop); }
+.mud .codex h2 {
+  display: inline-block; margin: 8px 0 6px; padding: 3px 12px 4px; font: 600 15px/1.2 var(--chunk);
+  text-transform: uppercase; letter-spacing: .03em; background: var(--sun);
+  border: 3px solid var(--ink); border-radius: 10px; transform: rotate(-1.2deg);
+}
+.mud .codex p { margin: 0; font-size: 18px; line-height: 1.3; }
+
 /* ---------- thought bubbles ---------- */
 .mud .think {
   position: absolute; z-index: 4; pointer-events: none;
@@ -162,8 +225,37 @@
 }
 
 /* ---------- ground ---------- */
-.mud .ground { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: #e7d9ad; }
+.mud .scene { --rim: #e7d9ad; }
+.mud .ground { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--rim); }
 .mud .hill { position: absolute; left: -2%; width: 104%; height: 22px; z-index: 2; }
+
+/* ---------- the island ---------- */
+.mud .skin-isle { --rim: #f7e3a3; }
+.mud .skin-isle .sky { background: linear-gradient(180deg, #bfe9fb 0%, #d8f1fb00 80%); height: 80%; }
+.mud .skin-isle .ground {
+  background:
+    radial-gradient(circle at 12px -5px, #ffffff00 11px, #ffffffb0 12px, #ffffffb0 14px, #ffffff00 15px) 0 34% / 48px 20px repeat-x,
+    radial-gradient(circle at 12px -5px, #ffffff00 11px, #ffffff80 12px, #ffffff80 14px, #ffffff00 15px) 24px 72% / 48px 20px repeat-x,
+    linear-gradient(180deg, var(--rim) 0 14px, #2f2a24 14px 17px, #6ecbee 17px);
+}
+.mud .skin-isle .sign .post {
+  background: repeating-linear-gradient(180deg, #a9d65a 0 20px, #2f2a24 20px 22.5px);
+}
+.mud .palm { position: absolute; z-index: 1; height: min(42%, 300px); width: auto; }
+.mud .sun { position: absolute; }
+.mud .boat { position: absolute; animation: mud-bob 3.2s ease-in-out infinite; }
+@keyframes mud-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+.mud .night {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
+  background: #1b2a5ccc; transition: opacity .32s ease;
+}
+.mud .night.on { opacity: 1; }
+.mud .night .moon {
+  position: absolute; top: 16%; left: 50%; width: 54px; height: 54px; border-radius: 50%;
+  background: #fff6c9; border: 3px solid var(--ink); box-shadow: inset -12px -6px 0 #e9d98f;
+  transform: translate(-160px, 30px); transition: transform .76s ease-in-out;
+}
+.mud .night.on .moon { transform: translate(100px, 0); }
 
 /* ---------- caption ---------- */
 .mud .cap {
