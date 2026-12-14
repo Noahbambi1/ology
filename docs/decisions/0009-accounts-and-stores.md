@@ -21,8 +21,8 @@ it is an offer to keep your progress safe.
 **Cloudflare for everything, and as little of it as possible.** Noah ruled out Firebase
 on 14 Dec 2026: one provider, simple stack. When accounts are added:
 
-- *(Built 14 Dec 2026: the Worker `ology` exists in Liveform's Cloudflare account, serves
-  the game at https://ology.noah-9d2.workers.dev and has one endpoint, `/api/ask`, which
+- *(Built 14 Dec 2026: the Worker `ology` is in the Liveform Studios Cloudflare account (Noah's own, since the move on 14 Dec 2026), serves
+  the game at https://ology.liveformstudios.com and has one endpoint, `/api/ask`, which
   translates typed questions for the cave with Workers AI. No database yet.)*
 - **One Worker** serves the built web app as static assets and answers a small JSON API
   under `/api`. One deploy, one domain, no CORS. It replaces GitHub Pages as the host.

@@ -11,7 +11,7 @@ import { parseFormal, readQuestion, type Asked } from '@ology/core';
 
 // Served by the Worker itself the call is same-origin. Everywhere else (GitHub Pages, the
 // phone apps, local development) it calls out, and the Worker allows those origins.
-const WORKER = 'https://ology.noah-9d2.workers.dev';
+const WORKER = 'https://ology.liveformstudios.com';
 const API = typeof location !== 'undefined' && location.origin === WORKER ? '' : WORKER;
 
 export type Understood =

@@ -16,7 +16,7 @@ apps/game         React client. The doodle game (src/mud): twenty worlds so far,
                   Also the PWA setup and the Capacitor iOS/Android projects (ios/, android/).
                   The earlier plain client (all four cores) lives on at `#workshop`.
 apps/api          the Cloudflare Worker `ology`: serves the built game and answers /api.
-                  Live at https://ology.noah-9d2.workers.dev (same account as Liveform).
+                  Live at https://ology.liveformstudios.com (the Liveform Studios Cloudflare account).
 apps/desktop      the desktop app (Tauri 2) for Steam: one native window on the same web
                   build, no logic of its own. `npm run bundle -w @ology/desktop`.
 prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
@@ -74,9 +74,9 @@ Node 22+. Workspaces, so run from the repo root.
   Never show a sign-in button that does nothing. Accounts are Cloudflare only (one Worker + one D1 database, Apple and
   Google sign-in verified in the Worker; no Firebase, no auth service) and wait on Noah
   creating the accounts. Keep the stack simple.
-- **Targets**: Google Play, the App Store and Steam (Noah, 14 Dec 2026). The Worker moves
-  to Noah's personal Cloudflare account once Liveform has moved; until then avoid building
-  more on the current account than needed (no database yet).
+- **Targets**: Google Play, the App Store and Steam (Noah, 14 Dec 2026). The Worker moved
+  to Noah's own Cloudflare account (Liveform Studios) on 14 Dec 2026; `npm run deploy` uses
+  the `personal` wrangler profile. Never deploy to the work account.
 - **Sizes**: the muddy children is three kids. Bigger line-ups belong to later, harder
   stages, normally in a different skin (the island deals four to six).
 
