@@ -1,5 +1,6 @@
 import { CASKETS_RUN, JOSEPHUS_RUN, WASON_RUN, casketsDeal, censusDeal, josephusDeal, wasonDeal, type CasketsDeal, type CensusDeal, type JosephusDeal, type WasonDeal } from '@ology/core';
-import { CasketsScene, CensusScene, DecantScene, FrogsScene, Glyph, GuariniScene, JosephusScene, LightsScene, LoshuScene, NimScene, SendScene, TakeScene, WasonScene, portiaSays, wasonRule } from './BatchA.js';
+import { CasketsScene, CensusScene, DecantScene, Glyph, GuariniScene, JosephusScene, LightsScene, LoshuScene, NimScene, SendScene, portiaSays } from './BatchA.js';
+import { CardsFace, FrogsScene, PondFace, StonesFace, TakeScene, WasonScene, wasonRule } from './Warmups.js';
 import type { World } from './Game.js';
 
 /** The worlds for the scenes in BatchA.tsx. Game.tsx places them in their stages. */
@@ -10,10 +11,10 @@ let lastCensus: CensusDeal | undefined;
 
 export const POND: World<null> = {
   id: 'pond', name: 'frogs and toads', stage: 1, need: 1,
-  Face: () => <Glyph>🐸</Glyph>, deal: () => null, title: () => 'frogs and toads',
+  Face: PondFace, deal: () => null, title: () => 'frogs and toads',
   pose: () => [
-    'Seven stones in a row. Three frogs on the left, three toads on the right, one empty stone between them.',
-    'A frog only ever moves right, a toad only left. Each can step onto the empty stone beside it, or jump over one animal onto the empty stone beyond.',
+    'Seven lily pads in a row. Three frogs on the left, three toads on the right, one empty pad between them.',
+    'A frog only ever moves right, a toad only left. Each can step onto the empty pad beside it, or jump over one animal onto the empty pad beyond.',
     'Get the frogs to the right and the toads to the left.',
   ],
   Play: FrogsScene,
@@ -27,7 +28,7 @@ export const POND: World<null> = {
 
 export const PEBBLES: World<null> = {
   id: 'pebbles', name: 'the last stone', stage: 1, need: 1,
-  Face: () => <Glyph>21</Glyph>, deal: () => null, title: () => 'the last stone',
+  Face: StonesFace, deal: () => null, title: () => 'the last stone',
   pose: () => [
     'Twenty-one stones. You and the crow take turns, and each turn you take one, two or three.',
     'Whoever takes the last stone wins. You go first. The crow never makes a mistake.',
@@ -76,7 +77,7 @@ export const LOSHU: World<null> = {
 
 export const CARDS: World<WasonDeal> = {
   id: 'cards', name: 'the four cards', stage: 1, need: WASON_RUN,
-  Face: () => <Glyph>A7</Glyph>, deal: (streak) => wasonDeal(Math.random, streak), title: () => 'four cards',
+  Face: CardsFace, deal: (streak) => wasonDeal(Math.random, streak), title: () => 'four cards',
   pose: (d) => [
     'Four cards lie on the table. Every card has a letter on one side and a number on the other.',
     `Someone claims: “${wasonRule(d)}”`,

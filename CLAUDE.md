@@ -176,6 +176,11 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   `apps/game/src/mud/BatchA.tsx` (their scenes) and `worldsA.tsx` (their worlds and
   Codex text). Card faces for these are a `Glyph` (a letter, number or emoji) until the
   polish pass draws them. Opponents (the crow, the fox) play perfectly, so a win is proof.
+- **Hardening pass (from 14 Dec 2026):** stage by stage, look at every puzzle at phone and
+  desktop size, then rebuild what is bare. Stage 1 is done: the three lean ones (frogs and
+  toads, four cards, last stone) moved out of `BatchA.tsx` into `Warmups.tsx` with their
+  own scenes (a pond with hopping, a card table with real flips, a drawn crow on a wall)
+  and drawn card faces. Stages 2 to 6 still hold lean scenes with `Glyph` faces.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage
   must not shut a tester out.

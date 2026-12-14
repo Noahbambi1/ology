@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  DECANT_CAPS, DECANT_LIMIT, DECANT_START, FROGS_START, GUARINI_LIMIT, GUARINI_START, LIGHTS_SIDE, NIM_START, SEND_LETTERS, TAKE_MAX, TAKE_START,
-  casketsFits, censusJudge, decantPour, decantSolved, frogsHop, frogsLanding, frogsSolved, frogsStuck, guariniJumps, guariniMove, guariniSolved,
-  josephusOrder, lightsPress, lightsSolved, loshuJudge, loshuSums, nimReply, sendJudge, takeReply, wasonFace, wasonJudge,
-  type CasketsDeal, type CensusDeal, type JosephusDeal, type Knightly, type Pad, type WasonDeal,
+  DECANT_CAPS, DECANT_LIMIT, DECANT_START, GUARINI_LIMIT, GUARINI_START, LIGHTS_SIDE, NIM_START, SEND_LETTERS,
+  casketsFits, censusJudge, decantPour, decantSolved, guariniJumps, guariniMove, guariniSolved,
+  josephusOrder, lightsPress, lightsSolved, loshuJudge, loshuSums, nimReply, sendJudge,
+  type CasketsDeal, type CensusDeal, type JosephusDeal, type Knightly,
 } from '@ology/core';
 import { sfx } from './sound.js';
 import { EndDeck, UndoBtn } from './tools.js';
@@ -33,100 +33,6 @@ export function useLater() {
   const pending = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => pending.current.forEach(clearTimeout), []);
   return (fn: () => void, t: number) => { pending.current.push(setTimeout(fn, ms(t))); };
-}
-
-// ---------- frogs and toads ----------
-
-function Hopper({ who }: { who: 'F' | 'T' }) {
-  const body = who === 'F' ? '#58b84f' : '#9b6bd0';
-  return (
-    <svg viewBox="0 0 50 44" aria-hidden="true" style={who === 'T' ? { transform: 'scaleX(-1)' } : undefined}>
-      <g stroke="#2f2a24" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round">
-        <path d="M6 34 Q2 40 12 40 H36 Q46 40 44 30 Q44 14 26 14 Q8 14 6 34 Z" fill={body} />
-        <circle cx="33" cy="13" r="7" fill="#fff" /><circle cx="35" cy="13" r="2.6" fill="#2f2a24" stroke="none" />
-        <path d="M30 28 q7 4 12 -1" fill="none" /><path d="M10 40 q-6 2 -6 -4" fill="none" />
-      </g>
-    </svg>
-  );
-}
-
-export function FrogsScene({ onResult, onAgain, onDone }: Props<unknown>) {
-  const [hist, setHist] = useState<(readonly Pad[])[]>([FROGS_START]);
-  const [done, setDone] = useState<'lost' | 'cracked' | null>(null);
-  const s = hist[hist.length - 1];
-  const hop = (i: number) => {
-    if (done) return;
-    const next = frogsHop(s, i);
-    if (next === s) return sfx.stay();
-    sfx.step();
-    setHist([...hist, next]);
-    if (frogsSolved(next)) { sfx.win(); onResult(true); setDone('cracked'); }
-    else if (frogsStuck(next)) { sfx.lose(); onResult(false); setDone('lost'); }
-  };
-  const back = () => { if (hist.length > 1) { sfx.tap(); setHist(hist.slice(0, -1)); setDone(null); } };
-  const cap = done === 'cracked' ? 'everyone is across. cracked it!' : done === 'lost' ? 'nobody can move' : hist.length === 1 ? 'tap a frog or a toad' : '';
-  return (
-    <>
-      <div className="scene skin-pond">
-        <div className="pads" role="group" aria-label="Seven stones in a row">
-          {s.map((who, i) => (
-            <button key={i} className={`pad${who ? '' : ' free'}`} onClick={() => hop(i)} disabled={!who || done !== null}
-              aria-label={`Stone ${i + 1}: ${who === 'F' ? 'a frog, heading right' : who === 'T' ? 'a toad, heading left' : 'empty'}${who && frogsLanding(s, i) < 0 ? ', cannot move' : ''}`}>
-              {who && <Hopper who={who} />}
-            </button>
-          ))}
-        </div>
-        <Cap text={cap} out={done} />
-      </div>
-      <div className="deck">
-        {done ? <EndDeck done={done} onAgain={onAgain} onDone={onDone} onBack={back} /> : (
-          <><UndoBtn onClick={back} disabled={hist.length === 1} /><button className="act hold" onClick={() => { sfx.tap(); onAgain(); }} disabled={hist.length === 1}><span className="ico" aria-hidden="true">↺</span>start again</button></>
-        )}
-      </div>
-    </>
-  );
-}
-
-// ---------- the last stone ----------
-
-export function TakeScene({ onResult, onAgain, onDone }: Props<unknown>) {
-  const [left, setLeft] = useState(TAKE_START);
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState('you go first');
-  const [done, setDone] = useState<'lost' | 'cracked' | null>(null);
-  const later = useLater();
-  const take = (k: number) => {
-    if (busy || done || k > left) return;
-    sfx.pop();
-    const mine = left - k;
-    setLeft(mine);
-    if (mine === 0) { sfx.win(); onResult(true); setSaid('you took the last stone. cracked it!'); return setDone('cracked'); }
-    setBusy(true); setSaid('');
-    later(() => {
-      const r = takeReply(mine);
-      sfx.step();
-      setLeft(mine - r); setBusy(false);
-      if (mine - r === 0) { sfx.lose(); onResult(false); setSaid(`the crow takes ${r}, and with it the last stone`); setDone('lost'); }
-      else setSaid(`the crow takes ${r}`);
-    }, 800);
-  };
-  return (
-    <>
-      <div className="scene skin-pebbles">
-        <div className="crow" aria-hidden="true">🐦‍⬛</div>
-        <div className="pile" role="img" aria-label={`${left} stones left`}>
-          {Array.from({ length: TAKE_START }, (_, i) => <i key={i} className={i < left ? '' : 'gone'} />)}
-        </div>
-        <div className="howmany" aria-hidden="true"><b>{left}</b> left</div>
-        <Cap text={said} out={done} />
-      </div>
-      <div className="deck">
-        {done ? <EndDeck done={done} onAgain={onAgain} onDone={onDone} /> : (
-          Array.from({ length: TAKE_MAX }, (_, i) => <button key={i} className="act step" onClick={() => take(i + 1)} disabled={busy || i + 1 > left}>take {i + 1}</button>)
-        )}
-      </div>
-    </>
-  );
 }
 
 // ---------- nim ----------
@@ -228,49 +134,6 @@ export function LoshuScene({ cracks, onResult, onDone }: Props<unknown>) {
         {locked ? <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button> : (
           <><button className="act small" onClick={() => { sfx.stay(); setG(Array(9).fill(null)); setOut(null); setSel(null); }} disabled={g.every((v) => v === null)}><span className="ico" aria-hidden="true">↺</span>clear</button>
             <button className="act step" onClick={check} disabled={!full || out !== null}><span className="ico" aria-hidden="true">✓</span>{full ? 'that is it' : `${g.filter((v) => v === null).length} to fill`}</button></>
-        )}
-      </div>
-    </>
-  );
-}
-
-// ---------- the four cards ----------
-
-const KINDS = [['a consonant', 'a vowel'], ['an odd number', 'an even number']];
-export const wasonRule = (d: WasonDeal): string => `If a card has ${KINDS[d.ifSide][d.p ? 1 : 0]} on one side, it has ${KINDS[1 - d.ifSide][d.q ? 1 : 0]} on the other.`;
-
-export function WasonScene({ puzzle: d, cracks, onResult, onAgain, onDone }: Props<WasonDeal>) {
-  const [pick, setPick] = useState<boolean[]>([false, false, false, false]);
-  const [out, setOut] = useState<(NonNullable<Out> & { missed: number[]; needless: number[]; backs: string[] }) | null>(null);
-  const turn = () => {
-    if (out || !pick.some(Boolean)) return;
-    const v = wasonJudge(d, pick);
-    onResult(v.won); if (v.won) sfx.win(); else sfx.lose();
-    setOut({ won: v.won, cracked: v.won && cracks, missed: v.missed, needless: v.needless, backs: v.backs.map((val, i) => wasonFace((1 - d.cards[i].side) as 0 | 1, val, Math.random)) });
-  };
-  const cap = !out ? '' : out.cracked ? 'those two, and only those. cracked it!' : out.won ? 'those two, and only those'
-    : out.missed.length ? `the ${d.cards[out.missed[0]].face} breaks the rule, and you never looked` : 'one of those could never have broken the rule';
-  return (
-    <>
-      <div className="scene skin-cards">
-        <p className="rule">{wasonRule(d)}</p>
-        <div className="four" role="group" aria-label="Four cards on the table">
-          {d.cards.map((c, i) => {
-            const flipped = out !== null && (pick[i] || out.missed.includes(i));
-            return (
-              <button key={i} className={`wcard${pick[i] ? ' up' : ''}${flipped ? ' flipped' : ''}${out?.missed.includes(i) ? ' bad' : ''}${out?.needless.includes(i) ? ' waste' : ''}`} disabled={out !== null} aria-pressed={pick[i]}
-                onClick={() => { sfx.tap(); setPick((was) => was.map((p, k) => (k === i ? !p : p))); }}
-                aria-label={`A card showing ${c.face}${pick[i] ? ', chosen' : ''}${flipped && out ? `; on its back, ${out.backs[i]}` : ''}`}>
-                <b>{c.face}</b>{flipped && out && <i>{out.backs[i]}</i>}
-              </button>
-            );
-          })}
-        </div>
-        <Cap text={cap} out={out} />
-      </div>
-      <div className="deck">
-        {out ? <RunDeck out={out} next="four more" onAgain={onAgain} onDone={onDone} /> : (
-          <button className="act big step" onClick={turn} disabled={!pick.some(Boolean)}><span className="ico" aria-hidden="true">↻</span>{pick.some(Boolean) ? `turn ${pick.filter(Boolean).length === 1 ? 'that one' : `those ${pick.filter(Boolean).length}`}` : 'choose cards to turn'}</button>
         )}
       </div>
     </>
