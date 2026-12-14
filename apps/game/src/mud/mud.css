@@ -129,6 +129,12 @@
 .mud .card.locked { background: var(--paper-2); cursor: default; box-shadow: 0 6px 0 #2f2a2455; border-style: dashed; }
 .mud .card.locked .name { color: #a89f8a; }
 .mud .card.done { background: #fffbe8; }
+/* a cracked card carries its explanation in the top corner */
+.mud .cardwrap { position: relative; display: flex; animation: mud-card-in .45s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+.mud .cardwrap > .card { animation: none; transform: rotate(-1.6deg); } .mud .cardwrap:nth-child(even) > .card { transform: rotate(1.4deg); }
+.mud .whybtn { position: absolute; top: -8px; right: -8px; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 4px 9px 4px 5px; background: var(--sun); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); font: 600 13px/1 var(--chunk); text-transform: uppercase; letter-spacing: .04em; color: var(--ink); transform: rotate(4deg); transition: transform .08s, box-shadow .08s; }
+.mud .whybtn:active { transform: rotate(4deg) translateY(3px); box-shadow: 0 0 0 var(--ink); }
+@media (prefers-reduced-motion: reduce) { .mud .cardwrap { animation: none; } }
 .mud .medal { font: 600 12px/1 var(--chunk); text-transform: uppercase; letter-spacing: .06em; color: #a89f8a; padding: 4px 9px; border-radius: 9px; border: 2.5px solid transparent; }
 .mud .medal.on { color: var(--ink); background: var(--sun); border-color: var(--ink); }
 

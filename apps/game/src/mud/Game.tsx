@@ -991,6 +991,7 @@ export default function Game() {
   const [fx, setFx] = useState<{ id: number; kind: 'win' | 'crack' | 'lose' } | null>(null);
   useEffect(() => { if (screen.at !== 'play') setFx(null); }, [screen.at]);
   const Me = AVATARS[save.player.avatar % AVATARS.length];
+  const [whyOf, setWhyOf] = useState<string | null>(null);
   const fbSheet = fb && <Feedback puzzle={fb.puzzle} onClose={() => setFb(null)} />;
   const fbBtn = (
     <button className="hbtn" onClick={() => { sfx.tap(); setFb({}); }} aria-label="Send feedback"><Bubble /></button>
@@ -1083,6 +1084,10 @@ export default function Game() {
     const got = worlds.filter((w) => cracked(progress, w.id)).length;
     const next = STAGES.find((x) => x.n === st.n + 1);
     const nextLacks = next ? stageLacks(progress, next.n) : 0;
+    const whyWorld = WORLDS.find((w) => w.id === whyOf && cracked(progress, w.id));
+    // The line that two worlds are one puzzle appears only when both are cracked.
+    const samePuzzle = whyWorld && (whyWorld.id === 'mud' || whyWorld.id === 'isle') && cracked(progress, 'mud') && cracked(progress, 'isle')
+      ? `${skinTitle('mud')} and ${skinTitle('isle').replace(/^The/, 'the')} are the same puzzle. You cracked it twice without being told.` : null;
     return (
       <div className="mud">
         <WobbleDefs />
@@ -1104,19 +1109,39 @@ export default function Game() {
             {worlds.map((w) => {
               const isCracked = cracked(progress, w.id);
               return (
-                <button key={w.id} className={`card${isCracked ? ' done' : ''}`}
-                  onClick={() => { sfx.tap(); setScreen(enter(WORLDS.indexOf(w), !progress.posed.includes(w.id))); }}
-                  aria-label={`${w.name}${isCracked ? ', cracked' : ''}`}>
-                  <span className="pic"><w.Face /></span>
-                  <span className="name">{w.name}</span>
-                  <span className={`medal${isCracked ? ' on' : ''}`} aria-hidden="true">{isCracked ? '★ cracked' : 'unsolved'}</span>
-                </button>
+                <div key={w.id} className="cardwrap">
+                  <button className={`card${isCracked ? ' done' : ''}`}
+                    onClick={() => { sfx.tap(); setScreen(enter(WORLDS.indexOf(w), !progress.posed.includes(w.id))); }}
+                    aria-label={`${w.name}${isCracked ? ', cracked' : ''}`}>
+                    <span className="pic"><w.Face /></span>
+                    <span className="name">{w.name}</span>
+                    <span className={`medal${isCracked ? ' on' : ''}`} aria-hidden="true">{isCracked ? '★ cracked' : 'unsolved'}</span>
+                  </button>
+                  {isCracked && w.why.length > 0 && (
+                    <button className="whybtn" onClick={() => { sfx.tap(); setWhyOf(w.id); }} aria-label={`Why it works: ${w.name}`}>
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path d="M12 3 Q18 3 18 9 Q18 12 15.5 14 V16.5 H8.5 V14 Q6 12 6 9 Q6 3 12 3 Z" fill="#fff6c9" stroke="#2f2a24" strokeWidth="2.4" strokeLinejoin="round" />
+                        <path d="M9.5 20 H14.5" stroke="#2f2a24" strokeWidth="2.6" strokeLinecap="round" />
+                      </svg>
+                      <span>why</span>
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>
           {coming.length > 0 && <p className="soon">on the way: {coming.join(' · ')}</p>}
-          <Codex progress={progress} stage={st.n} />
         </main>
+        {whyWorld && (
+          <div className="pose" role="dialog" aria-modal="true" aria-label={`Why it works: ${whyWorld.name}`} onClick={(e) => { if (e.target === e.currentTarget) setWhyOf(null); }}>
+            <div className="sheet whysheet">
+              <h2>{whyWorld.name} · why it works</h2>
+              {whyWorld.why.map((line, i) => <p key={i}>{line}</p>)}
+              {samePuzzle && <p>{samePuzzle}</p>}
+              <button className="act big" onClick={() => { sfx.tap(); setWhyOf(null); }} autoFocus>ok</button>
+            </div>
+          </div>
+        )}
         {fbSheet}
       </div>
     );
@@ -1238,36 +1263,4 @@ export default function Game() {
   );
 }
 
-/**
- * The explanation comes last. A world's own reasoning appears once it is cracked; the
- * line that two worlds are one puzzle appears only when both are.
- */
-function Codex({ progress, stage }: { progress: Progress; stage: number }) {
-  const done = WORLDS.filter((w) => w.stage === stage && cracked(progress, w.id));
-  const merged = cracked(progress, 'mud') && cracked(progress, 'isle') && WORLDS.find((w) => w.id === 'isle')?.stage === stage;
-  const title = (id: string) => induction.skins.find((s) => s.id === id)?.title ?? id;
-  return (
-    <>
-      {done.filter((w) => w.why.length > 0).map((w) => (
-        <section key={w.id} className="codex" aria-label={`Codex: ${w.name}`}>
-          <h2>{w.name} · why it works</h2>
-          {w.why.map((line, i) => <p key={i} className="why">{line}</p>)}
-        </section>
-      ))}
-      {merged && (
-        <section className="codex" aria-label="Codex: the same puzzle">
-          <div className="pair" aria-hidden="true">
-            <span className="pic"><MUD.Front who={1} marked /></span>
-            <b>=</b>
-            <span className="pic"><ISLE.Front who={2} marked /></span>
-          </div>
-          <h2>{induction.label}</h2>
-          <p>
-            {title('mud')} and {title('isle').replace(/^The/, 'the')} are the same puzzle. You
-            cracked it twice without being told.
-          </p>
-        </section>
-      )}
-    </>
-  );
-}
+const skinTitle = (id: string) => induction.skins.find((k) => k.id === id)?.title ?? id;

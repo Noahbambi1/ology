@@ -217,7 +217,10 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   No sign-in, greeting page or tutorial. For outside testers (Noah, 14 Dec 2026) the very
   first posing sheet carries one welcome note (test build, no hints, where to send notes),
   and the win that first cracks a puzzle shows its "why it works" in a sheet before the
-  stage screen (it also stays in the stage's Codex).
+  stage screen. The Codex is no longer a list under the cards (Noah: "it should appear in
+  the top corner of the level"): each cracked card carries a "why" button in its top
+  corner that opens the same sheet (`whyOf` in `Game.tsx`); the mud and island sheets add
+  the "same puzzle" line once both are cracked.
   The Liveform Studios HQ (`~/Development/studios`, hq.liveformstudios.com, behind Access)
   reads this database live (SELECT only). It takes puzzle names and stages from `hq_catalog`
   and daily numbers from the view `hq_daily` (migration `0002_hq_feed.sql`; contract in
