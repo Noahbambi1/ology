@@ -159,7 +159,7 @@ export function WasonScene({ puzzle: d, cracks, onResult, onAgain, onDone }: Pro
   };
   const n = pick.filter(Boolean).length;
   const cap = !out ? '' : out.cracked ? 'those two, and only those. cracked it!' : out.won ? 'those two, and only those'
-    : out.missed.length ? `the ${d.cards[out.missed[0]].face} breaks the rule, and you never looked` : 'one of those could never have broken the rule';
+    : out.missed.length ? `you left the ${d.cards[out.missed[0]].face}, and its back breaks the claim` : 'you turned a card that could not break the claim';
   return (
     <>
       <div className="scene skin-felt">

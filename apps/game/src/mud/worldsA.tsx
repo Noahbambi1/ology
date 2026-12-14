@@ -80,15 +80,16 @@ export const CARDS: World<WasonDeal> = {
   id: 'cards', name: 'the four cards', stage: 1, need: WASON_RUN,
   Face: CardsFace, deal: (streak) => wasonDeal(Math.random, streak), title: () => 'four cards',
   pose: (d) => [
-    'Four cards lie on the table. Every card has a letter on one side and a number on the other.',
-    `Someone claims: “${wasonRule(d)}”`,
-    'Turn over the cards you must, and no others, to find out whether the claim is true of these four.',
+    'Four cards lie on the table. Each card has a letter on one side and a number on the other. You can see only one side of each.',
+    `Someone says: “${wasonRule(d)}”`,
+    'They may be wrong. Choose the cards you have to turn over to check. Turn every card you need, and none that you do not need.',
   ],
   Play: WasonScene,
   why: [
-    'The claim only says what must be behind one kind of card. It can be broken in exactly one way: that kind on one side, and the wrong thing on the other.',
-    'So only two cards matter: the one showing the “if”, and the one showing the opposite of the “then”. Either could be hiding the forbidden pair.',
-    'The card showing the “then” does not matter. Whatever is behind it, the claim survives: it never said that only those cards have it.',
+    'Take the claim “if a card has a vowel on one side, it has an even number on the other”. Only one kind of card can prove it wrong: a vowel with an odd number on its back.',
+    'So there are two cards to turn. The vowel, because an odd number might be behind it. And the odd number, because a vowel might be behind it.',
+    'The even number does not need turning, and this is the one most people get wrong. The claim says what is behind a vowel. It says nothing about what is behind an even number, so a consonant there breaks nothing.',
+    'The consonant does not need turning either. The claim says nothing about consonants.',
     'Peter Wason set this in 1966. Fewer than one person in ten gets it right with letters and numbers.',
   ],
 };
