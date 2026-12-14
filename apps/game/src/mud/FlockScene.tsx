@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FLOCK_SIZE, flockCanCross, flockCross, flockEaten, flockSolved, type FlockState } from '@ology/core';
 import { Cloud, Rowboat, Sheep, Wolf } from './art.js';
 import { sfx } from './sound.js';
+import { EndDeck, UndoBtn, useUndo } from './tools.js';
 
 /** Wolves and sheep, staged. Tap one or two on the raft's bank to board them, then cross. */
 
@@ -27,6 +28,13 @@ export default function FlockScene({ onResult, onAgain, onDone }: Props) {
   useEffect(() => () => pending.current.forEach(clearTimeout), []);
 
   const busy = rowing || done !== null;
+  const undo = useUndo<{ side: (0 | 1)[]; raft: 0 | 1 }>();
+  const back = () => {
+    if (rowing || done === 'cracked') return;
+    const prev = undo.pop();
+    if (!prev) return;
+    sfx.tap(); setSide(prev.side); setRaft(prev.raft); setAboard([]); setEaten(null); setDone(null); setCap(null);
+  };
   const state: FlockState = { sheep: count(side), wolves: side.filter((v, i) => !isSheep(i) && v === 0).length, raft };
   const load = [aboard.filter(isSheep).length, aboard.filter((i) => !isSheep(i)).length] as const;
 
@@ -39,6 +47,7 @@ export default function FlockScene({ onResult, onAgain, onDone }: Props) {
   const cross = () => {
     if (busy || !flockCanCross(state, load[0], load[1])) return;
     const next = flockCross(state, load[0], load[1]);
+    undo.push({ side, raft });
     sfx.step();
     setRowing(true);
     setRaft(next.raft);
@@ -89,15 +98,16 @@ export default function FlockScene({ onResult, onAgain, onDone }: Props) {
         <div className={`cap${cap ? ' on' : ''}${cap ? (cap.good ? ' good' : ' warn') : ''}`} role="status" aria-live="polite">{cap?.text}</div>
       </div>
       <div className="deck">
-        {done === 'cracked' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
-        ) : done === 'lost' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">↺</span>again</button>
+        {done ? (
+          <EndDeck done={done} onAgain={onAgain} onDone={onDone} onBack={undo.can ? back : undefined} />
         ) : (
+          <>
+          <UndoBtn onClick={back} disabled={busy || !undo.can} />
           <button className="act big" onClick={cross} disabled={busy || aboard.length === 0}>
             <span className="ico" aria-hidden="true">{raft === 0 ? '→' : '←'}</span>
             {aboard.length === 0 ? 'tap who gets on the raft' : 'cross'}
           </button>
+          </>
         )}
       </div>
     </>

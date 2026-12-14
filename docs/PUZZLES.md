@@ -48,7 +48,7 @@ about people. All are posed cold (ADR-0007).
 | The twelve coins (three weighings, heavy or light) | the twelve coins: the balance again | **built** |
 | Cheryl's birthday | | planned |
 | The hundred lockers | | planned |
-| The twenty-five horses | | planned |
+| The twenty-five horses | the twenty-five horses: a racecourse | **built** |
 | The eight queens | the eight queens: a purple board | **built** |
 | The burning ropes (45 minutes, no clock) | the burning ropes: a dark cellar | **built** |
 

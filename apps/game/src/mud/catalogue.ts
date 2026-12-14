@@ -17,7 +17,7 @@ export const STAGES: readonly { readonly n: number; readonly name: string }[] = 
 export const ON_THE_WAY: Readonly<Record<number, readonly string[]>> = {
   1: ['the bridges of Königsberg', 'fox, geese and corn'],
   2: ['the three doors (Monty Hall)', 'three hats in a row', 'the lying islanders (four at the gate)'],
-  3: ['the zebra puzzle', 'Cheryl’s birthday', 'the hundred lockers', 'the twenty-five horses'],
+  3: ['the zebra puzzle', 'Cheryl’s birthday', 'the hundred lockers'],
   4: ['the hat line (parity)', 'the pirates and the gold', 'sum and product', 'the two eggs', 'the poisoned wine'],
   5: ['the hundred prisoners and the light bulb', 'the hundred prisoners and the boxes', 'the three gods', 'a hundred blue-eyed islanders', 'the knight’s tour'],
   6: ['the unexpected hanging', 'Newcomb’s box', 'Sleeping Beauty', 'the two envelopes', 'the barber'],

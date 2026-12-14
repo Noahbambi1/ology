@@ -11,6 +11,13 @@ export default function QueensScene({ onResult, onDone }: Props) {
   const [queens, setQueens] = useState<number[]>([]);
   const [done, setDone] = useState(false);
   const clash = queensInConflict(queens);
+  /** The player's own tool: shade every square a queen on the board can reach. */
+  const [shade, setShade] = useState(false);
+  const reach = (sq: number) => queens.some((q) => {
+    if (q === sq) return false;
+    const dr = Math.floor(q / QUEENS_N) - Math.floor(sq / QUEENS_N), dc = (q % QUEENS_N) - (sq % QUEENS_N);
+    return dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc);
+  });
 
   const tap = (sq: number) => {
     if (done) return;
@@ -33,7 +40,7 @@ export default function QueensScene({ onResult, onDone }: Props) {
             const r = Math.floor(sq / QUEENS_N), c = sq % QUEENS_N;
             const q = queens.includes(sq);
             return (
-              <button key={sq} className={`sq${(r + c) % 2 ? ' dark' : ''}${q ? ' q' : ''}${clash.includes(sq) ? ' clash' : ''}`} onClick={() => tap(sq)} disabled={done}
+              <button key={sq} className={`sq${(r + c) % 2 ? ' dark' : ''}${q ? ' q' : ''}${clash.includes(sq) ? ' clash' : ''}${shade && !q && reach(sq) ? ' hit' : ''}`} onClick={() => tap(sq)} disabled={done}
                 aria-label={`Row ${r + 1}, column ${c + 1}${q ? (clash.includes(sq) ? ': a queen, under attack' : ': a queen') : ''}`}>
                 {q && <Crown />}
               </button>
@@ -46,9 +53,14 @@ export default function QueensScene({ onResult, onDone }: Props) {
         {done ? (
           <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
         ) : (
-          <button className="act big" onClick={() => { sfx.tap(); setQueens([]); }} disabled={queens.length === 0}>
-            <span className="ico" aria-hidden="true">↺</span>clear the board
-          </button>
+          <>
+            <button className={`act hold${shade ? ' lit' : ''}`} onClick={() => { sfx.tap(); setShade(!shade); }} aria-pressed={shade}>
+              <span className="ico" aria-hidden="true">◎</span>{shade ? 'hide her reach' : 'show her reach'}
+            </button>
+            <button className="act" onClick={() => { sfx.tap(); setQueens([]); }} disabled={queens.length === 0}>
+              <span className="ico" aria-hidden="true">↺</span>clear the board
+            </button>
+          </>
         )}
       </div>
     </>

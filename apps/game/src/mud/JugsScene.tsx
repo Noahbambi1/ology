@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   JUGS_CLASSIC, jugsApply, jugsIdle, jugsSolved,
   type JugsMove, type JugsState,
 } from '@ology/core';
 import { Cloud, Jug, Well } from './art.js';
 import { sfx } from './sound.js';
+import { EndDeck, UndoBtn, useUndo } from './tools.js';
 
 /**
  * The water jugs, staged. Fixed puzzle: one clean run cracks it. The jugs have no marks,
@@ -13,6 +14,14 @@ import { sfx } from './sound.js';
  */
 
 const p = JUGS_CLASSIC;
+const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** How a jug moves for each kind of move: dipped in the well, tipped out, tilted to pour. */
+const GESTURE = {
+  fill: () => [{ transform: 'none' }, { transform: 'translateY(12px) scale(1.06, .94)' }, { transform: 'none' }],
+  empty: (i: number) => [{ transform: 'none' }, { transform: `rotate(${i === 0 ? -75 : 75}deg) translateY(-12px)` }, { transform: 'none' }],
+  pour: (i: number) => [{ transform: 'none' }, { transform: `translateY(-22px) rotate(${i === 0 ? 32 : -32}deg)` }, { transform: 'none' }],
+};
 
 interface Props {
   puzzle: unknown;
@@ -28,10 +37,22 @@ export default function JugsScene({ onResult, onAgain, onDone }: Props) {
   const [done, setDone] = useState<'lost' | 'cracked' | null>(null);
   const [cap, setCap] = useState<{ text: string; good?: boolean } | null>(null);
 
+  const els = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
+  const undo = useUndo<{ state: JugsState; used: number }>();
+  const back = () => {
+    if (done === 'cracked') return;
+    const prev = undo.pop();
+    if (!prev) return;
+    sfx.tap(); setState(prev.state); setUsed(prev.used); setDone(null); setCap(null);
+  };
+
   const move = (m: JugsMove) => {
     if (done || jugsIdle(p, state, m)) return;
     const next = jugsApply(p, state, m);
     const n = used + 1;
+    undo.push({ state, used });
+    const who = m.do === 'pour' ? m.from : m.jug;
+    if (!reduced) els[who].current?.animate?.(GESTURE[m.do](who), { duration: 520, easing: 'ease-in-out' });
     if (m.do === 'empty') sfx.stay(); else sfx.pop();
     setState(next);
     setUsed(n);
@@ -55,7 +76,7 @@ export default function JugsScene({ onResult, onAgain, onDone }: Props) {
     );
     return (
       <div className="jcol">
-        <div className="jug" role="img" aria-label={`The ${p.sizes[i]} jug: ${state[i] === 0 ? 'empty' : state[i] === p.sizes[i] ? 'full' : 'part full'}`}>
+        <div className="jug" ref={els[i]} role="img" aria-label={`The ${p.sizes[i]} jug: ${state[i] === 0 ? 'empty' : state[i] === p.sizes[i] ? 'full' : 'part full'}`}>
           <Jug size={p.sizes[i]} level={state[i] / p.sizes[i]} />
           <b>{p.sizes[i]}</b>
         </div>
@@ -87,12 +108,13 @@ export default function JugsScene({ onResult, onAgain, onDone }: Props) {
       </div>
 
       <div className="deck">
-        {done === 'cracked' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
-        ) : done === 'lost' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">↺</span>again</button>
+        {done ? (
+          <EndDeck done={done} onAgain={onAgain} onDone={onDone} onBack={undo.can ? back : undefined} />
         ) : (
+          <>
+          <UndoBtn onClick={back} disabled={!undo.can} />
           <p className="tip">measure out exactly {p.target}</p>
+          </>
         )}
       </div>
     </>

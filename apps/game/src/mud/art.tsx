@@ -729,3 +729,42 @@ export function Hourglass({ top, bottom, label, running }: { top: number; bottom
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ the racecourse */
+
+export const COATS = ['#c9793a', '#8a8f9c', '#f3e3c2', '#5a4032', '#e0a23f'];
+
+/** A horse, side on, galloping to the right. */
+export function Horse({ coat }: { coat: string }) {
+  return (
+    <svg viewBox="0 0 96 72" aria-hidden="true">
+      <g {...S} strokeWidth="3.2">
+        <path d="M14 30 Q2 30 5 46" fill="none" strokeWidth="5" />
+        <path className="leg a" d="M28 46 L20 66" strokeWidth="5" />
+        <path className="leg b" d="M36 48 L40 66" strokeWidth="5" />
+        <path className="leg b" d="M60 48 L56 66" strokeWidth="5" />
+        <path className="leg a" d="M66 46 L76 64" strokeWidth="5" />
+        <path d="M16 34 Q14 22 30 22 H56 L66 6 Q70 0 76 6 L90 20 Q94 26 88 28 L78 26 L72 40 Q70 52 56 52 H28 Q16 52 16 40 Z" fill={coat} />
+        <path d="M58 20 L66 6" fill="none" stroke="#2f2a24" strokeWidth="6" />
+        <circle cx="79" cy="14" r="2.2" fill="#2f2a24" stroke="none" />
+      </g>
+    </svg>
+  );
+}
+
+/** A horse's head, face on, for the paddock. */
+export function HorseHead({ coat }: { coat: string }) {
+  return (
+    <svg viewBox="0 0 60 60" aria-hidden="true">
+      <g {...S} strokeWidth="3">
+        <path d="M14 14 L18 2 L26 12 M46 14 L42 2 L34 12" fill={coat} />
+        <path d="M14 14 Q30 4 46 14 L42 44 Q40 56 30 56 Q20 56 18 44 Z" fill={coat} />
+        <path d="M26 8 Q30 20 28 26" fill="none" strokeWidth="5" />
+        <path d="M20 42 Q30 36 40 42 Q40 56 30 56 Q20 56 20 42 Z" fill="#ffffff66" stroke="none" />
+        <circle cx="21" cy="26" r="2.6" fill="#2f2a24" stroke="none" />
+        <circle cx="39" cy="26" r="2.6" fill="#2f2a24" stroke="none" />
+        <path d="M26 49 v2 M34 49 v2" strokeWidth="2.6" />
+      </g>
+    </svg>
+  );
+}

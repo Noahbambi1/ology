@@ -4,6 +4,7 @@ import {
 } from '@ology/core';
 import { Hourglass } from './art.js';
 import { sfx } from './sound.js';
+import { EndDeck, UndoBtn, useUndo } from './tools.js';
 
 /**
  * The two hourglasses, staged. Tap a glass to turn it over, wait for sand to run out,
@@ -26,9 +27,17 @@ export default function GlassesScene({ onResult, onAgain, onDone }: Props) {
   const pending = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => pending.current.forEach(clearTimeout), []);
   const busy = waiting || done !== null;
+  const undo = useUndo<GlassesState>();
+  const back = () => {
+    if (waiting || done === 'cracked') return;
+    const prev = undo.pop();
+    if (!prev) return;
+    sfx.tap(); setState(prev); setDone(null); setCap(null);
+  };
 
   const turn = (i: number) => {
     if (busy) return;
+    undo.push(state);
     sfx.pop();
     setState((prev) => glassTurn(prev, i));
     setTurns((prev) => prev.map((n, k) => (k === i ? n + 1 : n)));
@@ -36,6 +45,7 @@ export default function GlassesScene({ onResult, onAgain, onDone }: Props) {
 
   const wait = () => {
     if (busy || !glassesRunning(state)) return;
+    undo.push(state);
     sfx.night();
     setWaiting(true);
     pending.current.push(setTimeout(() => { setState((prev) => glassesWait(prev)); setWaiting(false); sfx.stay(); }, ms(1300)));
@@ -68,12 +78,11 @@ export default function GlassesScene({ onResult, onAgain, onDone }: Props) {
         <div className={`cap${cap || waiting ? ' on' : ''}${cap ? (cap.good ? ' good' : ' warn') : ''}`} role="status" aria-live="polite">{cap?.text ?? (waiting ? 'time passes…' : '')}</div>
       </div>
       <div className="deck">
-        {done === 'cracked' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
-        ) : done === 'lost' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">↺</span>again</button>
+        {done ? (
+          <EndDeck done={done} onAgain={onAgain} onDone={onDone} onBack={undo.can ? back : undefined} />
         ) : (
           <>
+            <UndoBtn onClick={back} disabled={busy || !undo.can} />
             <button className="act hold" onClick={wait} disabled={busy || !glassesRunning(state)}>
               <span className="ico" aria-hidden="true">⏳</span>wait for a glass to run out
             </button>

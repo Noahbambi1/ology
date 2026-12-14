@@ -12,7 +12,7 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): fourteen worlds so far, grouped by stage.
+apps/game         React client. The doodle game (src/mud): fifteen worlds so far, grouped by stage.
                   Also the PWA setup and the Capacitor iOS/Android projects (ios/, android/).
                   The earlier plain client (all four cores) lives on at `#workshop`.
 apps/api          the Cloudflare Worker `ology`: serves the built game and answers /api.
@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 82 property tests over the puzzle generators and the dealer
+npm test            # 86 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -119,6 +119,17 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
 - `coins.ts` also holds the general heavy-or-light form (`OddPuzzle`, `weighOdd`,
   `accuseOdd`): the nine coins is `COINS_NINE`, the twelve is `COINS_TWELVE`, and one
   `CoinsScene` plays both. `glasses.ts` / `GlassesScene.tsx` — the two hourglasses.
+- `horses.ts` / `HorsesScene.tsx` — the twenty-five horses. Races are honest against a
+  hidden order; the verdict is not: an answer wins only if the races prove it
+  (`horsesJudge`), otherwise an unbeaten rival turns out faster.
+- `tools.tsx` — what every scene shares: `useUndo` (every step-by-step puzzle can take a
+  move back, also after a loss), `EndDeck`, and `Burst` (confetti, the CRACKED stamp, the
+  loss flash; thrown by the shell in `Game.tsx`, so a new scene gets it for free).
+- The three crossings (river, wolves and sheep, night bridge) are drawn upright: far bank
+  up the screen, near bank at the bottom. A phone is too narrow for a side-on river.
+- **Tools, not hints** (Noah, 14 Dec 2026): give the player tools to work it out (undo,
+  pencil marks, the race card, the queens' reach), never the reasoning. And every puzzle
+  should feel alive: things move when touched, wins and losses land.
 - `player.ts` / `Profile.tsx` — the guest player. `src/update.ts` — the PWA updater; it
   reloads into a new version only when `document.body.dataset.at` is not `play`.
 - iOS needs deployment target 15 and the UIScene lifecycle (`SceneDelegate` in
@@ -143,7 +154,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
-    well, tower, cave. Stage 2: castle, nine coins, night bridge, two hourglasses, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens, twelve coins. A new player lands on the river.
+    well, tower, cave. Stage 2: castle, nine coins, night bridge, two hourglasses, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens, twenty-five horses, twelve coins. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, type one question,
     hear yes or no (or see it point), walk through a door. One win cracks it. A question
     the dragon cannot answer gets a growl and is not used up. The sandbox is the cave

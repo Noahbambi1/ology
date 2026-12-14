@@ -15,11 +15,13 @@ import TorchScene from './TorchScene.js';
 import FlockScene from './FlockScene.js';
 import QueensScene from './QueensScene.js';
 import RopesScene from './RopesScene.js';
+import { Burst } from './tools.js';
 import GlassesScene from './GlassesScene.js';
+import HorsesScene from './HorsesScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
 import { buzz, loadSave, recordAttempt, recordCrack, setHaptics, storeSave, type Save } from './player.js';
-import { Crown, Dragon, GateKid, Goat, Hourglass, Jug, Sheep, Snail, WobbleDefs } from './art.js';
+import { Crown, Dragon, GateKid, Goat, HorseHead, Hourglass, Jug, Sheep, Snail, WobbleDefs } from './art.js';
 import { ISLE, MUD, type SceneSkin } from './skins.js';
 import { isMuted, setMuted, sfx, unlock } from './sound.js';
 import './mud.css';
@@ -355,6 +357,29 @@ const MINT: World<OddPuzzle> = {
   ],
 };
 
+const DERBY: World<null> = {
+  id: 'derby',
+  name: 'the twenty-five horses',
+  stage: 3,
+  need: 1,
+  Face: () => <span className="fit nagface"><HorseHead coat="#c9793a" /></span>,
+  deal: () => null,
+  title: () => '25 horses',
+  pose: () => [
+    'Twenty-five horses. No two are equally fast, and each runs the same every time.',
+    'The track has five lanes and there is no stopwatch: a race tells you the order the five finished in, and nothing more.',
+    'You may run seven races.',
+    'Then name the three fastest horses of all, in order.',
+  ],
+  Play: HorsesScene,
+  why: [
+    'Five heats first, so every horse has run. Anyone who came fourth or fifth in a heat is out: three horses are already known to be faster.',
+    'Race the five heat winners. The winner of that race is the fastest horse of all. The heats whose winners came fourth and fifth are out entirely.',
+    'Now count who can still be second or third. From the fastest horse’s heat: its second and third. From the runner-up’s heat: the runner-up and its second. From the third winner’s heat: only the winner. That is five horses.',
+    'One more race between those five, and its first two are second and third overall. Seven races. Each one was chosen for what it could still rule out.',
+  ],
+};
+
 // A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
@@ -370,6 +395,7 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   inductionWorld(ISLE, { stage: 3, sandbox: false }),
   CELLAR,
   COURT,
+  DERBY,
   MINT,
 ];
 
@@ -481,6 +507,8 @@ export default function Game() {
     </button>
   );
 
+  const [fx, setFx] = useState<{ id: number; kind: 'win' | 'crack' | 'lose' } | null>(null);
+  useEffect(() => { if (screen.at !== 'play') setFx(null); }, [screen.at]);
   const Me = AVATARS[save.player.avatar % AVATARS.length];
 
   /* ------------------------------------------------------------------ profile */
@@ -574,6 +602,7 @@ export default function Game() {
 
   const result = (won: boolean) => {
     const next = won ? [...streak, puzzle] : [];
+    setFx((f) => ({ id: (f?.id ?? 0) + 1, kind: !won ? 'lose' : next.length >= needOf(world) ? 'crack' : 'win' }));
     patch({ streak: next });
     buzz(won ? 'win' : 'lose');
     const cracks = next.length >= needOf(world);
@@ -582,7 +611,7 @@ export default function Game() {
       update((p) => (p.cracked.includes(world.id) ? p : { ...p, cracked: [...p.cracked, world.id] }));
     }
   };
-  const again = () => patch({ puzzle: world.deal(streak), attempt: screen.attempt + 1 });
+  const again = () => { setFx(null); patch({ puzzle: world.deal(streak), attempt: screen.attempt + 1 }); };
   const closePose = () => {
     sfx.tap();
     patch({ posing: false });
@@ -590,7 +619,7 @@ export default function Game() {
   };
 
   return (
-    <div className="mud">
+    <div className={`mud${fx?.kind === 'lose' ? ' lost' : ''}`}>
       <WobbleDefs />
       <header className="hud">
         <div className="left">
@@ -637,6 +666,7 @@ export default function Game() {
           onDone={() => setScreen({ at: 'home' })}
         />
       )}
+      {fx && !screen.sandbox && <Burst key={fx.id} kind={fx.kind} />}
 
       {screen.posing && (
         <div className="pose" role="dialog" aria-modal="true" aria-label="The puzzle">

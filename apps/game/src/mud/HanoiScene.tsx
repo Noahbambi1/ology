@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { HANOI_CLASSIC, hanoiCanMove, hanoiMove, hanoiSolved, hanoiStart, type HanoiState } from '@ology/core';
 import { sfx } from './sound.js';
+import { EndDeck, UndoBtn, useUndo } from './tools.js';
 
 /** The tower, staged. Tap a peg to lift its top disc, tap another to set it down. */
 
@@ -16,6 +17,14 @@ export default function HanoiScene({ onResult, onAgain, onDone }: Props) {
   const [done, setDone] = useState<'lost' | 'cracked' | null>(null);
   const [cap, setCap] = useState<{ text: string; good?: boolean } | null>(null);
   const [nope, setNope] = useState<number | null>(null);
+
+  const undo = useUndo<{ state: HanoiState; used: number }>();
+  const back = () => {
+    if (done === 'cracked') return;
+    const prev = undo.pop();
+    if (!prev) return;
+    sfx.tap(); setState(prev.state); setUsed(prev.used); setHeld(null); setDone(null); setCap(null);
+  };
 
   const tap = (peg: number) => {
     if (done) return;
@@ -33,6 +42,7 @@ export default function HanoiScene({ onResult, onAgain, onDone }: Props) {
     }
     const next = hanoiMove(state, held, peg);
     const n = used + 1;
+    undo.push({ state, used });
     sfx.pop();
     setState(next);
     setHeld(null);
@@ -70,12 +80,13 @@ export default function HanoiScene({ onResult, onAgain, onDone }: Props) {
         <div className={`cap${cap ? ' on' : ''}${cap ? (cap.good ? ' good' : ' warn') : ''}`} role="status" aria-live="polite">{cap?.text}</div>
       </div>
       <div className="deck">
-        {done === 'cracked' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
-        ) : done === 'lost' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">↺</span>again</button>
+        {done ? (
+          <EndDeck done={done} onAgain={onAgain} onDone={onDone} onBack={undo.can ? back : undefined} />
         ) : (
+          <>
+          <UndoBtn onClick={back} disabled={!undo.can} />
           <p className="tip">{held === null ? 'tap a peg to lift its top disc' : 'tap a peg to set it down'}</p>
+          </>
         )}
       </div>
     </>

@@ -4,6 +4,7 @@ import {
   type RopesState,
 } from '@ology/core';
 import { sfx } from './sound.js';
+import { EndDeck, UndoBtn, useUndo } from './tools.js';
 
 /**
  * The burning ropes, staged. Light ends, wait for a rope to finish, and say when 45
@@ -27,9 +28,17 @@ export default function RopesScene({ onResult, onAgain, onDone }: Props) {
   const pending = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => pending.current.forEach(clearTimeout), []);
   const busy = waiting || done !== null;
+  const undo = useUndo<{ state: RopesState; ends: boolean[][] }>();
+  const back = () => {
+    if (waiting || done === 'cracked') return;
+    const prev = undo.pop();
+    if (!prev) return;
+    sfx.tap(); setState(prev.state); setEnds(prev.ends); setDone(null); setCap(null);
+  };
 
   const light = (rope: number, end: 0 | 1) => {
     if (busy || ends[rope][end] || !ropesCanLight(state, rope)) return;
+    undo.push({ state, ends });
     sfx.pop();
     setState((prev) => ropesLight(prev, rope));
     setEnds((prev) => prev.map((e, i) => (i === rope ? e.map((v, k) => (k === end ? true : v)) : e)));
@@ -37,6 +46,7 @@ export default function RopesScene({ onResult, onAgain, onDone }: Props) {
 
   const wait = () => {
     if (busy || !ropesBurning(state)) return;
+    undo.push({ state, ends });
     sfx.night();
     setWaiting(true);
     pending.current.push(setTimeout(() => { setState((prev) => ropesWait(prev)); setWaiting(false); sfx.stay(); }, ms(1400)));
@@ -73,12 +83,11 @@ export default function RopesScene({ onResult, onAgain, onDone }: Props) {
         <div className={`cap${cap || waiting ? ' on' : ''}${cap ? (cap.good ? ' good' : ' warn') : ''}`} role="status" aria-live="polite">{cap?.text ?? (waiting ? 'time passes…' : '')}</div>
       </div>
       <div className="deck">
-        {done === 'cracked' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
-        ) : done === 'lost' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">↺</span>again</button>
+        {done ? (
+          <EndDeck done={done} onAgain={onAgain} onDone={onDone} onBack={undo.can ? back : undefined} />
         ) : (
           <>
+            <UndoBtn onClick={back} disabled={busy || !undo.can} />
             <button className="act hold" onClick={wait} disabled={busy || !ropesBurning(state)}>
               <span className="ico" aria-hidden="true">⏳</span>wait for a rope to burn out
             </button>

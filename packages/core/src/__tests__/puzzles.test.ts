@@ -29,6 +29,7 @@ import {
   COINS_NINE, COINS_TWELVE, accuseOdd, oddBestCase, suspicionsAll, tiltIf, weighOdd, weighCoins as weighNine,
 } from '../puzzles/coins.js';
 import { GLASSES_START, glassTurn, glassesReachable, glassesRunning, glassesSolved, glassesWait, type GlassesState } from '../puzzles/glasses.js';
+import { HORSES, horsesCanRace, horsesJudge, horsesRace, horsesStart, type HorsesState } from '../puzzles/horses.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -1041,5 +1042,57 @@ describe('hourglasses', () => {
     const t = glassesReachable(12);
     expect(t.has(9)).toBe(true);
     for (const n of [1, 2, 5]) expect(t.has(n)).toBe(false);
+  });
+});
+
+describe('twenty-five horses', () => {
+  const rngOf = (seed: number) => { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+  const heats = (s0: HorsesState) => {
+    let s = s0; const out: number[][] = [];
+    for (let g = 0; g < 5; g++) { const r = horsesRace(s, [0, 1, 2, 3, 4].map((k) => g * 5 + k)); s = r.state; out.push(r.order); }
+    return { s, out };
+  };
+  const truth = (s: HorsesState) => [...Array(HORSES).keys()].sort((a, b) => s.place[a] - s.place[b]).slice(0, 3) as [number, number, number];
+
+  it('heats, the winners, then the five that can still place: always proved, for every order tried', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const { s: s5, out } = heats(horsesStart(rngOf(seed)));
+      const w = horsesRace(s5, out.map((o) => o[0]));
+      const heatOf = (h: number) => out.find((o) => o[0] === h)!;
+      const [a, b, c] = w.order;
+      const last = horsesRace(w.state, [heatOf(a)[1], heatOf(a)[2], b, heatOf(b)[1], c]);
+      const answer: [number, number, number] = [a, last.order[0], last.order[1]];
+      expect(answer).toEqual(truth(last.state));
+      expect(horsesJudge(last.state, answer).won).toBe(true);
+      expect(horsesCanRace(last.state, [0, 1, 2, 3, 4])).toBe(false);
+    }
+  });
+
+  it('the true three, named without proof, lose: six races are never enough this way', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const { s: s5, out } = heats(horsesStart(rngOf(seed)));
+      const w = horsesRace(s5, out.map((o) => o[0]));
+      const v = horsesJudge(w.state, truth(w.state));
+      expect(v.won).toBe(false);
+      expect(v.upset).toBeDefined();
+    }
+  });
+
+  it('racing the winners twice, or the fastest five again, proves nothing more', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const { s: s5, out } = heats(horsesStart(rngOf(seed)));
+      const w = horsesRace(s5, out.map((o) => o[0]));
+      const again = horsesRace(w.state, w.order);
+      expect(horsesJudge(again.state, truth(again.state)).won).toBe(false);
+    }
+  });
+
+  it('a race only ever reports the true order of its five, and refuses bad line-ups', () => {
+    const s = horsesStart(rngOf(7));
+    const r = horsesRace(s, [3, 9, 14, 20, 24]);
+    for (let i = 1; i < 5; i++) expect(s.place[r.order[i - 1]]).toBeLessThan(s.place[r.order[i]]);
+    expect(horsesCanRace(s, [1, 1, 2, 3, 4])).toBe(false);
+    expect(horsesCanRace(s, [1, 2, 3, 4])).toBe(false);
+    expect(horsesJudge(r.state, [3, 3, 9]).won).toBe(false);
   });
 });

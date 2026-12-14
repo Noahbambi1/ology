@@ -5,6 +5,7 @@ import {
 } from '@ology/core';
 import { Cabbage, Cloud, Farmer, Goat, Rowboat, Wolf } from './art.js';
 import { sfx } from './sound.js';
+import { EndDeck, UndoBtn, useUndo } from './tools.js';
 
 /**
  * The river crossing, staged. The puzzle is fixed, so one clean crossing cracks it.
@@ -39,6 +40,13 @@ export default function RiverScene({ onResult, onAgain, onDone }: Props) {
   const after = (fn: () => void, n: number) => { pending.current.push(setTimeout(fn, ms(n))); };
 
   const busy = rowing || done !== null;
+  const undo = useUndo<RiverState>();
+  const back = () => {
+    if (rowing || done === 'cracked') return;
+    const prev = undo.pop();
+    if (!prev) return;
+    sfx.tap(); setState(prev); setCargo(null); setGone(null); setDone(null); setCap(null);
+  };
 
   const load = (t: RiverThing) => {
     if (busy || state[t] !== state.farmer) return;
@@ -49,6 +57,7 @@ export default function RiverScene({ onResult, onAgain, onDone }: Props) {
   const row = () => {
     if (busy) return;
     const next = riverCross(state, cargo);
+    undo.push(state);
     sfx.step();
     setRowing(true);
     setState(next);
@@ -117,15 +126,16 @@ export default function RiverScene({ onResult, onAgain, onDone }: Props) {
       </div>
 
       <div className="deck">
-        {done === 'cracked' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
-        ) : done === 'lost' ? (
-          <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">↺</span>again</button>
+        {done ? (
+          <EndDeck done={done} onAgain={onAgain} onDone={onDone} onBack={undo.can ? back : undefined} />
         ) : (
+          <>
+          <UndoBtn onClick={back} disabled={busy || !undo.can} />
           <button className="act big" onClick={row} disabled={busy}>
             <span className="ico" aria-hidden="true">{state.farmer === 0 ? '→' : '←'}</span>
             {cargo ? `row across with the ${cargo}` : 'row across alone'}
           </button>
+          </>
         )}
       </div>
     </>
