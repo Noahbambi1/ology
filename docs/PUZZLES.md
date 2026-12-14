@@ -59,14 +59,18 @@ about people. All are posed cold (ADR-0007).
 | The poisoned wine | the poisoned wine: the king's cellar, at a playable size (sixteen bottles, four mice) | **built** |
 | The two eggs and the hundred floors | the two eggs: a hundred-floor house, fourteen drops | **built** |
 | The hat line (parity) | the hat line: six in a prison yard; you have forgotten the plan | **built** |
+| The pirates and the gold | the pirates and the gold: five on deck, a hundred coins, you are the oldest | **built** |
 
-Planned: the pirates and the gold · sum and product.
+Planned: sum and product.
 
 ## Stage 5 — fiendish
 
-The hundred prisoners and the light bulb · the hundred prisoners and the boxes · the
-three gods ("the hardest logic puzzle ever") · a hundred blue-eyed islanders · the
-knight's tour. All planned.
+| Puzzle | In the game | State |
+|---|---|---|
+| The knight's tour | the knight's tour: a moonlit board, all sixty-four squares | **built** |
+
+Planned: the hundred prisoners and the light bulb · the hundred prisoners and the boxes ·
+the three gods ("the hardest logic puzzle ever") · a hundred blue-eyed islanders.
 
 ## Stage 6 — near impossible
 

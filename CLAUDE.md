@@ -12,7 +12,7 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): twenty worlds so far, grouped by stage.
+apps/game         React client. The doodle game (src/mud): twenty-two worlds so far, grouped by stage.
                   Also the PWA setup and the Capacitor iOS/Android projects (ios/, android/).
                   The earlier plain client (all four cores) lives on at `#workshop`.
 apps/api          the Cloudflare Worker `ology`: serves the built game and answers /api.
@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 101 property tests over the puzzle generators and the dealer
+npm test            # 107 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -143,6 +143,11 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   everyone's word. (`parity.ts` is the older workshop core, where the plan is given.)
   A scene must capture `cracks` when it judges: the prop flips once the shell has counted
   the win.
+- `pirates.ts` / `PiratesScene.tsx` — five pirates, a hundred coins. The crew votes by
+  the perfect-reasoning rule (aye only for strictly more than they would get next round);
+  only 98, 0, 1, 0, 1 wins. A failed or short split keeps its coins for the next try.
+  `knight.ts` / `KnightScene.tsx` — the knight's tour on the full board, any start; dots
+  show legal jumps only, every move can be taken back.
 - **Testers (14 Dec 2026).** `telemetry.ts` sends anonymous play events (launch, open,
   win, loss, crack, leave, sandbox: the device's random id, build and host, never a name
   or typed text) to `POST /api/events`, and `Feedback.tsx` sends notes to
@@ -189,7 +194,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
-    well, tower, seven bridges, cave. Stage 2: castle, nine coins, night bridge, two hourglasses, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens, hundred lockers, twenty-five horses, twelve coins. Stage 4: poisoned wine, two eggs, hat line. A new player lands on the river.
+    well, tower, seven bridges, cave. Stage 2: castle, nine coins, night bridge, two hourglasses, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens, hundred lockers, twenty-five horses, twelve coins. Stage 4: poisoned wine, two eggs, hat line, pirates and the gold. Stage 5: knight's tour. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, type one question,
     hear yes or no (or see it point), walk through a door. One win cracks it. A question
     the dragon cannot answer gets a growl and is not used up. The sandbox is the cave

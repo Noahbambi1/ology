@@ -24,6 +24,8 @@ import Feedback, { Bubble } from './Feedback.js';
 import { setTelemetry, track } from './telemetry.js';
 import EggsScene from './EggsScene.js';
 import WineScene from './WineScene.js';
+import KnightScene, { KnightPiece } from './KnightScene.js';
+import PiratesScene from './PiratesScene.js';
 import HatsScene, { HatsSandbox, Hatter } from './HatsScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
@@ -545,6 +547,63 @@ const YARD: World<HatDeal> = {
   ],
 };
 
+const SHIP: World<null> = {
+  id: 'ship',
+  name: 'the pirates and the gold',
+  stage: 4,
+  need: 1,
+  Face: () => (
+    <span className="fit">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <g stroke="#2f2a24" strokeWidth="3.4" strokeLinejoin="round" strokeLinecap="round">
+          <path d="M12 40 H68 V66 Q68 72 62 72 H18 Q12 72 12 66 Z" fill="#b9814a" />
+          <path d="M12 40 Q12 18 40 18 Q68 18 68 40 Z" fill="#8a5a2b" />
+          <path d="M12 40 H68" /><rect x="34" y="34" width="12" height="14" rx="2" fill="#ffd23f" />
+          <circle cx="26" cy="30" r="5" fill="#ffd23f" /><circle cx="40" cy="26" r="5" fill="#ffd23f" /><circle cx="54" cy="30" r="5" fill="#ffd23f" />
+        </g>
+      </svg>
+    </span>
+  ),
+  deal: () => null,
+  title: () => 'five pirates',
+  pose: () => [
+    'Five pirates have a hundred gold coins to share. The oldest proposes a split, and all five vote on it.',
+    'If at least half say aye, it stands. If not, the proposer goes overboard, and the next oldest proposes to those who are left.',
+    'Every pirate wants three things, in this order: to stay alive, to get as much gold as possible, and to see someone go overboard. Every pirate reasons perfectly, and knows the others do.',
+    'You are the oldest. Keep as much gold as you can.',
+  ],
+  Play: PiratesScene,
+  why: [
+    'Start at the end. With two pirates left, the older one takes all hundred: his own vote is half.',
+    'So with three left, the youngest knows he gets nothing if it comes down to two. One coin buys his vote: 99, 0, 1.',
+    'With four left, the proposer needs one more vote. The second youngest would get nothing in the round of three, so one coin buys him: 99, 0, 1, 0.',
+    'With five, you need two more votes. The two who would get nothing from the round of four each take one coin gladly: 98, 0, 1, 0, 1.',
+    'Offering a pirate what he would get anyway is not enough: for the same gold he would rather watch you go overboard.',
+  ],
+};
+
+const TOUR: World<null> = {
+  id: 'tour',
+  name: 'the knight’s tour',
+  stage: 5,
+  need: 1,
+  Face: () => <span className="fit"><KnightPiece /></span>,
+  deal: () => null,
+  title: () => 'the knight’s tour',
+  pose: () => [
+    'A knight alone on a chessboard.',
+    'It jumps the way a knight does: two squares one way and one to the side.',
+    'Start wherever you like. Visit every one of the sixty-four squares, each exactly once.',
+  ],
+  Play: KnightScene,
+  why: [
+    'A knight in the middle has eight ways out; one in a corner has two. The squares that are hard to reach are the ones that get stranded.',
+    'So visit the awkward squares while you still can. At each jump, go to the square that has the fewest ways onward from it. This is Warnsdorff’s rule, from 1823.',
+    'It keeps the open middle for last, where there is always another way through. Followed with care it almost never fails.',
+    'Euler studied the same question in 1759. There are trillions of tours, and yet a knight that wanders freely almost always traps itself.',
+  ],
+};
+
 // A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
@@ -567,6 +626,8 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   FEAST,
   NEST,
   YARD,
+  SHIP,
+  TOUR,
 ];
 
 /* ---------------------------------------------------------------- progress */

@@ -35,6 +35,8 @@ import { LOCKERS, LOCKERS_WATCHED, lockersAfter, lockersJudge, lockersTouched } 
 import { EGGS_START, EGG_DROPS, EGG_FLOORS, eggDrop, eggsCanDrop, eggsJudge, eggsNeed, eggsSettled, type EggsState } from '../puzzles/eggs.js';
 import { WINE_BOTTLES, WINE_MICE, wineJudge, wineMorning, wineNoSips, wineSign } from '../puzzles/wine.js';
 import { HAT_HABITS, HAT_LINE, HAT_RUN, hatAnswer, hatBackWord, hatDeal, hatJudge, hatView, type HatDeal } from '../puzzles/hatLine.js';
+import { PIRATES, PIRATE_GOLD, piratesBest, piratesFate, piratesJudge, piratesValid } from '../puzzles/pirates.js';
+import { KNIGHT_SIDE, knightGo, knightJumps, knightMoves, knightSolved, knightStuck, knightTour } from '../puzzles/knight.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -1283,5 +1285,83 @@ describe('hat line', () => {
         }
       }
     }
+  });
+});
+
+describe('pirates and the gold', () => {
+  it('five pirates: 98, 0, 1, 0, 1, and it is the only split that wins', () => {
+    expect(piratesFate(1)).toEqual([100]);
+    expect(piratesFate(2)).toEqual([100, 0]);
+    expect(piratesFate(3)).toEqual([99, 0, 1]);
+    expect(piratesFate(4)).toEqual([99, 0, 1, 0]);
+    expect(piratesFate(PIRATES)).toEqual([98, 0, 1, 0, 1]);
+    expect(piratesBest()).toBe(98);
+    const v = piratesJudge([98, 0, 1, 0, 1]);
+    expect(v).toMatchObject({ passed: true, won: true, ayes: [true, false, true, false, true] });
+  });
+
+  it('with ten coins, every split is judged right: the best that passes keeps eight', () => {
+    const gold = 10;
+    let best = -1, winners = 0, all = 0;
+    for (let a = 0; a <= gold; a++) for (let b = 0; a + b <= gold; b++) for (let c = 0; a + b + c <= gold; c++) for (let d = 0; a + b + c + d <= gold; d++) {
+      const split = [a, b, c, d, gold - a - b - c - d];
+      const v = piratesJudge(split, gold);
+      all++;
+      if (v.passed) best = Math.max(best, a);
+      if (v.won) winners++;
+      expect(v.won).toBe(v.passed && a === piratesBest(PIRATES, gold));
+      expect(v.after === null).toBe(v.passed);
+    }
+    expect(all).toBe(1001);
+    expect(best).toBe(8);
+    expect(winners).toBe(1);
+  });
+
+  it('the tempting splits fail or fall short', () => {
+    expect(piratesJudge([100, 0, 0, 0, 0]).passed).toBe(false);
+    expect(piratesJudge([20, 20, 20, 20, 20])).toMatchObject({ passed: true, won: false });
+    expect(piratesJudge([98, 1, 1, 0, 0]).passed).toBe(false);
+    expect(piratesJudge([97, 0, 1, 2, 0])).toMatchObject({ passed: true, won: false });
+    expect(piratesJudge([98, 0, 1, 0, 1]).after).toBeNull();
+    expect(piratesJudge([100, 0, 0, 0, 0]).after).toEqual([99, 0, 1, 0]);
+    expect(piratesValid([50, 50, 0, 0, 1])).toBe(false);
+    expect(piratesJudge([50, 50, 0, 0, 1]).passed).toBe(false);
+    expect(piratesFate(PIRATES).reduce((x, y) => x + y, 0)).toBe(PIRATE_GOLD);
+  });
+});
+
+describe("knight's tour", () => {
+  it('a knight jumps the way a knight does', () => {
+    expect(knightJumps(0).sort((a, b) => a - b)).toEqual([10, 17]);
+    expect(knightJumps(27)).toHaveLength(8);
+    for (let s = 0; s < 64; s++) for (const t of knightJumps(s)) {
+      const dr = Math.abs(Math.floor(s / 8) - Math.floor(t / 8)), dc = Math.abs((s % 8) - (t % 8));
+      expect([dr, dc].sort()).toEqual([1, 2]);
+      expect(knightJumps(t)).toContain(s);
+    }
+  });
+
+  it('every square can start a complete tour, and the game accepts it', () => {
+    for (let start = 0; start < KNIGHT_SIDE * KNIGHT_SIDE; start++) {
+      const tour = knightTour(start);
+      expect(tour, `from ${start}`).not.toBeNull();
+      expect(new Set(tour).size).toBe(64);
+      let path: readonly number[] = [];
+      for (const s of tour!) { expect(knightStuck(path)).toBe(false); path = knightGo(path, s); }
+      expect(knightSolved(path)).toBe(true);
+    }
+  });
+
+  it('no revisits, no other moves, and a careless knight gets stuck', () => {
+    expect(knightMoves([])).toHaveLength(64);
+    let path = knightGo(knightGo([], 0), 17);
+    expect(knightGo(path, 0)).toBe(path);
+    expect(knightGo(path, 18)).toBe(path);
+    expect(knightMoves(path)).not.toContain(0);
+    // Always taking the first jump on offer runs into a dead end long before 64.
+    path = [0];
+    while (knightMoves(path).length > 0) path = knightGo(path, knightMoves(path)[0]);
+    expect(knightSolved(path)).toBe(false);
+    expect(knightStuck(path)).toBe(true);
   });
 });

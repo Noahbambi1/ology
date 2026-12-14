@@ -48,7 +48,10 @@ Ordered roughly by what unblocks what. Nothing here has a date.
 - **Ready for first testers:** own Cloudflare account and address, a feedback button,
   anonymous play stats (`npm run stats -w @ology/api`), a test-build note in the profile.
 
-- **Stage 4 opens:** the poisoned wine, the two eggs, the hat line. Twenty built.
+- **Stage 5 opens** with the knight's tour; the pirates and the gold joins stage 4.
+  Twenty-two built.
+
+- **Stage 4 opens:** the poisoned wine, the two eggs, the hat line.
 
 - **Seven bridges (stage 1) and the hundred lockers (stage 3).** Idle movement for every
   character. Seventeen built.
