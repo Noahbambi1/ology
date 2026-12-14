@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The one window. The game needs nothing from the system beyond being shown.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

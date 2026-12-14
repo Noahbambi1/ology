@@ -704,3 +704,28 @@ export function Crown() {
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ the kitchen */
+
+/** An hourglass. `top` and `bottom` are how full each bulb is, 0 to 1. */
+export function Hourglass({ top, bottom, label, running }: { top: number; bottom: number; label: string; running: boolean }) {
+  const id = `hg${label}`;
+  return (
+    <svg viewBox="0 0 70 112" aria-hidden="true">
+      <defs>
+        <clipPath id={`${id}t`}><rect x="0" y={54 - 40 * top} width="70" height={40 * top} /></clipPath>
+        <clipPath id={`${id}b`}><rect x="0" y={98 - 40 * bottom} width="70" height={40 * bottom} /></clipPath>
+      </defs>
+      <g {...S}>
+        <path d="M13 14 H57 L37 54 H33 Z" fill="#ffffff" strokeWidth="3" />
+        <path d="M33 58 H37 L57 98 H13 Z" fill="#ffffff" strokeWidth="3" />
+        <path d="M13 14 H57 L37 54 H33 Z" fill="#ffb02e" stroke="none" clipPath={`url(#${id}t)`} />
+        <path d="M33 58 H37 L57 98 H13 Z" fill="#ffb02e" stroke="none" clipPath={`url(#${id}b)`} />
+        {running && <path className="grain" d="M35 56 V96" stroke="#ffb02e" strokeWidth="3" strokeDasharray="3 5" />}
+        <path d="M13 14 H57 L37 54 H33 Z M33 58 H37 L57 98 H13 Z" fill="none" strokeWidth="3.2" />
+        <rect x="6" y="4" width="58" height="10" rx="4" fill="#c96f3b" strokeWidth="3" />
+        <rect x="6" y="98" width="58" height="10" rx="4" fill="#c96f3b" strokeWidth="3" />
+      </g>
+    </svg>
+  );
+}

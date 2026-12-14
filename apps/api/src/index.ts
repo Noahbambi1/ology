@@ -16,10 +16,13 @@ import { SYSTEM } from './prompt.js';
 const MAX_TEXT = 240;
 
 // Where the game is allowed to call from when it is not served by this Worker:
-// the GitHub Pages build, the phone apps (Capacitor), and local development.
+// the GitHub Pages build, the phone apps (Capacitor), the desktop app (Tauri), and local
+// development.
 const ORIGINS = [
   /^https:\/\/noahbambi1\.github\.io$/,
   /^capacitor:\/\/localhost$/,
+  /^tauri:\/\/localhost$/,
+  /^https?:\/\/tauri\.localhost$/,
   /^https?:\/\/localhost(:\d+)?$/,
   /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];

@@ -12,11 +12,13 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): twelve worlds so far, grouped by stage.
+apps/game         React client. The doodle game (src/mud): fourteen worlds so far, grouped by stage.
                   Also the PWA setup and the Capacitor iOS/Android projects (ios/, android/).
                   The earlier plain client (all four cores) lives on at `#workshop`.
 apps/api          the Cloudflare Worker `ology`: serves the built game and answers /api.
                   Live at https://ology.noah-9d2.workers.dev (same account as Liveform).
+apps/desktop      the desktop app (Tauri 2) for Steam: one native window on the same web
+                  build, no logic of its own. `npm run bundle -w @ology/desktop`.
 prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
 docs/             design doc + ADRs
 ```
@@ -25,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 75 property tests over the puzzle generators and the dealer
+npm test            # 82 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -72,6 +74,9 @@ Node 22+. Workspaces, so run from the repo root.
   Never show a sign-in button that does nothing. Accounts are Cloudflare only (one Worker + one D1 database, Apple and
   Google sign-in verified in the Worker; no Firebase, no auth service) and wait on Noah
   creating the accounts. Keep the stack simple.
+- **Targets**: Google Play, the App Store and Steam (Noah, 14 Dec 2026). The Worker moves
+  to Noah's personal Cloudflare account once Liveform has moved; until then avoid building
+  more on the current account than needed (no database yet).
 - **Sizes**: the muddy children is three kids. Bigger line-ups belong to later, harder
   stages, normally in a different skin (the island deals four to six).
 
@@ -111,6 +116,9 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   answers, any one cracks it), `ropes.ts` (two uneven one-hour ropes, mark 45 minutes;
   the player can only light ends and wait, and no clock or burn progress is ever shown).
   Scenes: `FlockScene.tsx`, `QueensScene.tsx`, `RopesScene.tsx`.
+- `coins.ts` also holds the general heavy-or-light form (`OddPuzzle`, `weighOdd`,
+  `accuseOdd`): the nine coins is `COINS_NINE`, the twelve is `COINS_TWELVE`, and one
+  `CoinsScene` plays both. `glasses.ts` / `GlassesScene.tsx` — the two hourglasses.
 - `player.ts` / `Profile.tsx` — the guest player. `src/update.ts` — the PWA updater; it
   reloads into a new version only when `document.body.dataset.at` is not `play`.
 - iOS needs deployment target 15 and the UIScene lifecycle (`SceneDelegate` in
@@ -135,7 +143,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
-    well, tower, cave. Stage 2: castle, nine coins, night bridge, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens. A new player lands on the river.
+    well, tower, cave. Stage 2: castle, nine coins, night bridge, two hourglasses, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens, twelve coins. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, type one question,
     hear yes or no (or see it point), walk through a door. One win cracks it. A question
     the dragon cannot answer gets a growl and is not used up. The sandbox is the cave

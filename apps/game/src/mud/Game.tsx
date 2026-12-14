@@ -1,3 +1,4 @@
+import { COINS_NINE, COINS_TWELVE, type OddPuzzle } from '@ology/core';
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import { dealForStreak, dealKnaves, induction, type InductionPuzzle, type KnavesPuzzle } from '@ology/core';
 import Scene from './Scene.js';
@@ -14,10 +15,11 @@ import TorchScene from './TorchScene.js';
 import FlockScene from './FlockScene.js';
 import QueensScene from './QueensScene.js';
 import RopesScene from './RopesScene.js';
+import GlassesScene from './GlassesScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
 import { buzz, loadSave, recordAttempt, recordCrack, setHaptics, storeSave, type Save } from './player.js';
-import { Crown, Dragon, GateKid, Goat, Jug, Sheep, Snail, WobbleDefs } from './art.js';
+import { Crown, Dragon, GateKid, Goat, Hourglass, Jug, Sheep, Snail, WobbleDefs } from './art.js';
 import { ISLE, MUD, type SceneSkin } from './skins.js';
 import { isMuted, setMuted, sfx, unlock } from './sound.js';
 import './mud.css';
@@ -199,13 +201,13 @@ const TEMPLE: World<null> = {
   ],
 };
 
-const VAULT: World<null> = {
+const VAULT: World<OddPuzzle> = {
   id: 'vault',
   name: 'the nine coins',
   stage: 2,
   need: 1,
   Face: () => <span className="fit"><span className="coin big">?</span></span>,
-  deal: () => null,
+  deal: () => COINS_NINE,
   title: () => 'nine coins',
   pose: () => [
     'Nine gold coins. They look the same, but one is a fake, and the fake is a little lighter.',
@@ -308,6 +310,51 @@ const CELLAR: World<null> = {
   ],
 };
 
+const KITCHEN: World<null> = {
+  id: 'kitchen',
+  name: 'the two hourglasses',
+  stage: 2,
+  need: 1,
+  Face: () => <span className="fit glassface"><Hourglass top={0.6} bottom={0.4} label="face" running={false} /></span>,
+  deal: () => null,
+  title: () => 'two hourglasses',
+  pose: () => [
+    'A four-minute hourglass and a seven-minute hourglass. There is no clock.',
+    'You can turn a glass over whenever you like. Turning takes no time.',
+    'Ring the bell exactly nine minutes after you first turn one.',
+  ],
+  Play: GlassesScene,
+  why: [
+    'Start both. When the four runs out, turn it. When the seven runs out, seven minutes have gone and the four has been running again for three: it has one minute left.',
+    'That one minute is the prize. But you also need one more after it, so turn the seven over the moment it runs out.',
+    'When the four runs out it is minute eight, and the seven has let exactly one minute of sand fall. Turn the seven back over: that one minute runs back. Nine.',
+    'A glass that is stopped part-way is a measure of whatever has already fallen. Turning it back gives you that time again.',
+  ],
+};
+
+const MINT: World<OddPuzzle> = {
+  id: 'mint',
+  name: 'the twelve coins',
+  stage: 3,
+  need: 1,
+  Face: () => <span className="fit"><span className="coin big c2">12</span></span>,
+  deal: () => COINS_TWELVE,
+  title: () => 'twelve coins',
+  pose: () => [
+    'Twelve coins. Eleven are true. One is odd: it weighs a little more or a little less than the rest, and you do not know which.',
+    'You have the balance. It shows which side is lighter, or that they are level.',
+    'You may weigh three times.',
+    'Then name the odd coin, and say whether it is heavy or light.',
+  ],
+  Play: CoinsScene,
+  why: [
+    'There are 24 things it could be: twelve coins, each heavy or light. Three weighings have 27 outcomes, so there is just enough room, and none to waste.',
+    'Weigh four against four. Level: the odd one is among the other four, and you now own eight coins you know are true. Tilted: one of four is heavy or one of four is light, eight suspicions.',
+    'The trick from here is to move coins, not just remove them. Swap some suspects across the pans, take some off, and bring true coins on. Then the way the balance changes tells you which group the odd coin was in: it tips the other way (it was one you swapped), goes level (one you took off), or stays (one you left alone).',
+    'Each weighing must split what is left into three nearly equal parts. Any plan that does not, loses to a balance that always falls the worst way.',
+  ],
+};
+
 // A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
@@ -317,11 +364,13 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   CASTLE,
   VAULT,
   BRIDGE,
+  KITCHEN,
   FLOCK,
   inductionWorld(MUD, { stage: 2, sandbox: true }),
   inductionWorld(ISLE, { stage: 3, sandbox: false }),
   CELLAR,
   COURT,
+  MINT,
 ];
 
 /* ---------------------------------------------------------------- progress */

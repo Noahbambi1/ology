@@ -1,34 +1,48 @@
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { COINS_CLASSIC, accuseCoin, coinsAll, coinsCanWeigh, weighCoins, type Tilt } from '@ology/core';
+import { accuseOdd, coinsAll, coinsCanWeigh, suspicionsAll, weighOdd, type OddPuzzle, type Suspicion, type Tilt } from '@ology/core';
 import { buzz } from './player.js';
 import { sfx } from './sound.js';
 
 /**
- * The nine coins, staged. The coins are real things on the table: tap a pan to choose
+ * The coins, staged: nine with a light fake, or twelve with an odd one that may be heavy
+ * or light (the puzzle says which). The coins are real things on the table: tap a pan to choose
  * it, then tap coins to put them on it, or drag a coin anywhere. Tap a coin on a pan to
  * take it off. The pencil lets the player mark coins for themselves (suspect, or ruled
  * out); the game never marks anything. Weigh twice at most, then name the fake. The
  * scale and the verdict come from the core.
  */
 
-const p = COINS_CLASSIC;
 type Pan = 'L' | 'R';
 type Place = Pan | null;
-/** The player's own pencil marks: nothing, a suspect, or ruled out. */
-type Mark = 0 | 1 | 2;
+/** The player's own pencil marks: nothing, a suspect (or: maybe light), maybe heavy, ruled out. */
+type Mark = 0 | 1 | 2 | 3;
 interface Past { left: number[]; right: number[]; tilt: Tilt }
 
-interface Props { puzzle: unknown; cracks: boolean; onResult(won: boolean): void; onAgain(): void; onDone(): void }
+interface Props { puzzle: OddPuzzle; cracks: boolean; onResult(won: boolean): void; onAgain(): void; onDone(): void }
 
-export default function CoinsScene({ onResult, onAgain, onDone }: Props) {
+export default function CoinsScene({ puzzle: p, onResult, onAgain, onDone }: Props) {
+  const either = p.eitherWay;
+  /** The marks a tap cycles through. */
+  const cycle: Mark[] = either ? [0, 1, 2, 3] : [0, 1, 3];
   const [pans, setPans] = useState<Place[]>(() => coinsAll(p).map(() => null));
   const [marks, setMarks] = useState<Mark[]>(() => coinsAll(p).map(() => 0));
   const [target, setTarget] = useState<Pan>('L');
   const [tool, setTool] = useState<'move' | 'mark' | 'name'>('move');
-  const [candidates, setCandidates] = useState<readonly number[]>(() => coinsAll(p));
+  const [suspicions, setSuspicions] = useState<readonly Suspicion[]>(() => suspicionsAll(p));
+  /** Twelve coins: the coin has been named, and now: heavy or light? */
+  const [named, setNamed] = useState<number | null>(null);
   const [past, setPast] = useState<Past[]>([]);
   const [tilt, setTilt] = useState<Tilt | null>(null);
   const [verdict, setVerdict] = useState<{ won: boolean; fake: number; named: number } | null>(null);
+
+  const accuse = (i: number, heavy: boolean) => {
+    const v = accuseOdd(Math.random, suspicions, i, heavy);
+    setVerdict({ won: v.won, fake: v.truth.coin, named: i });
+    setNamed(null);
+    onResult(v.won);
+    if (v.won) { sfx.win(); setCap({ text: either ? `coin ${i + 1}, and ${heavy ? 'heavy' : 'light'}. cracked it!` : 'the fake. cracked it!', good: true }); }
+    else { sfx.lose(); setCap({ text: either ? `no. it was coin ${v.truth.coin + 1}, and ${v.truth.heavy ? 'heavy' : 'light'}` : `no. it was coin ${v.truth.coin + 1}` }); }
+  };
   const [cap, setCap] = useState<{ text: string; good?: boolean } | null>(null);
   const [drag, setDrag] = useState<{ i: number; dx: number; dy: number } | null>(null);
   const grip = useRef<{ i: number; x: number; y: number; moved: boolean } | null>(null);
@@ -51,16 +65,12 @@ export default function CoinsScene({ onResult, onAgain, onDone }: Props) {
     if (justDragged.current) { justDragged.current = false; return; }
     if (done) return;
     if (tool === 'name') {
-      const v = accuseCoin(Math.random, candidates, i);
-      setVerdict({ ...v, named: i });
-      onResult(v.won);
-      if (v.won) { sfx.win(); setCap({ text: 'the fake. cracked it!', good: true }); }
-      else { sfx.lose(); setCap({ text: `no. it was coin ${v.fake + 1}` }); }
+      if (either) { sfx.tap(); setNamed(i); } else accuse(i, false);
       return;
     }
     if (tool === 'mark') {
       sfx.tap(); buzz('tap');
-      setMarks((prev) => prev.map((m, k) => (k === i ? (((m + 1) % 3) as Mark) : m)));
+      setMarks((prev) => prev.map((m, k) => (k === i ? cycle[(cycle.indexOf(m) + 1) % cycle.length] : m)));
       return;
     }
     put(i, pans[i] === null ? target : null);
@@ -98,29 +108,29 @@ export default function CoinsScene({ onResult, onAgain, onDone }: Props) {
 
   const weigh = () => {
     if (done || weighsLeft === 0 || !coinsCanWeigh(left, right)) return;
-    const w = weighCoins(Math.random, candidates, left, right);
+    const w = weighOdd(Math.random, suspicions, left, right);
     sfx.step();
-    setCandidates(w.candidates);
+    setSuspicions(w.suspicions);
     setTilt(w.tilt);
     setPast((prev) => [...prev, { left, right, tilt: w.tilt }]);
   };
 
   const clear = () => { sfx.tap(); setTilt(null); setPans((prev) => prev.map(() => null)); };
 
-  const MARK = ['', ', marked as a suspect', ', marked as ruled out'];
+  const MARK = ['', either ? ', marked as maybe light' : ', marked as a suspect', ', marked as maybe heavy', ', marked as ruled out'];
+  const BADGE = ['', either ? 'L' : '?', 'H', '✕'];
   const coin = (i: number) => {
     const d = drag?.i === i ? drag : null;
     const where = pans[i] === 'L' ? 'on the left pan' : pans[i] === 'R' ? 'on the right pan' : 'on the table';
     const does = tool === 'name' ? 'Tap to name it as the fake' : tool === 'mark' ? 'Tap to change its mark'
       : pans[i] ? 'Tap to take it off' : `Tap to put it on the ${target === 'L' ? 'left' : 'right'} pan`;
     return (
-      <button key={i} className={`coin c${marks[i]}${verdict?.fake === i ? ' fake' : ''}${verdict?.named === i ? ' named' : ''}${d ? ' held' : ''}`}
+      <button key={i} className={`coin c${marks[i]}${verdict?.fake === i ? ' fake' : ''}${verdict?.named === i || named === i ? ' named' : ''}${d ? ' held' : ''}`}
         style={d ? { transform: `translate(${d.dx}px, ${d.dy}px) scale(1.12)` } : undefined}
         onClick={() => tap(i)} onPointerDown={(e) => down(i, e)} onPointerMove={moveP} onPointerUp={up} onPointerCancel={up}
         disabled={done} aria-label={`Coin ${i + 1}, ${where}${MARK[marks[i]]}. ${does}`}>
         {i + 1}
-        {marks[i] === 1 && <em aria-hidden="true">?</em>}
-        {marks[i] === 2 && <em aria-hidden="true">✕</em>}
+        {marks[i] !== 0 && <em aria-hidden="true">{BADGE[marks[i]]}</em>}
       </button>
     );
   };
@@ -136,7 +146,7 @@ export default function CoinsScene({ onResult, onAgain, onDone }: Props) {
 
   return (
     <>
-      <div className={`scene skin-vault tool-${tool}`}>
+      <div className={`scene skin-vault tool-${tool}${p.coins > 9 ? ' many' : ''}`}>
         <div className="log" aria-label="Weighings so far">
           {past.map((w, k) => (
             <p key={k}><b>{w.left.map((c) => c + 1).join(' ')}</b> <i>{arrow(w.tilt, 'L')}</i> <span>⚖</span> <i>{arrow(w.tilt, 'R')}</i> <b>{w.right.map((c) => c + 1).join(' ')}</b></p>
@@ -164,8 +174,8 @@ export default function CoinsScene({ onResult, onAgain, onDone }: Props) {
             </button>
           </div>
         </div>
-        <div className={`cap${cap || tool !== 'move' ? ' on' : ''}${cap ? (cap.good ? ' good' : ' warn') : ''}`} role="status" aria-live="polite">
-          {cap?.text ?? (tool === 'name' ? 'tap the fake' : tool === 'mark' ? 'tap a coin: suspect, ruled out, clear' : '')}
+        <div className={`cap${cap || tool !== 'move' || named !== null ? ' on' : ''}${cap ? (cap.good ? ' good' : ' warn') : ''}`} role="status" aria-live="polite">
+          {cap?.text ?? (named !== null ? `coin ${named + 1}: heavy or light?` : tool === 'name' ? (either ? 'tap the odd coin' : 'tap the fake') : tool === 'mark' ? (either ? 'tap a coin: light?, heavy?, ruled out, clear' : 'tap a coin: suspect, ruled out, clear') : '')}
         </div>
       </div>
       <div className="deck">
@@ -173,13 +183,18 @@ export default function CoinsScene({ onResult, onAgain, onDone }: Props) {
           verdict.won
             ? <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
             : <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">↺</span>again</button>
+        ) : named !== null ? (
+          <>
+            <button className="act hold" onClick={() => accuse(named, true)}><span className="ico" aria-hidden="true">▼</span>heavy</button>
+            <button className="act step" onClick={() => accuse(named, false)}><span className="ico" aria-hidden="true">▲</span>light</button>
+          </>
         ) : (
           <>
             <button className="act hold" onClick={weigh} disabled={naming || weighsLeft === 0 || !coinsCanWeigh(left, right)}>
               <span className="ico" aria-hidden="true">⚖</span>weigh ({weighsLeft} left)
             </button>
             <button className="act step" onClick={() => { sfx.tap(); setTool(naming ? 'move' : 'name'); }} aria-pressed={naming}>
-              <span className="ico" aria-hidden="true">☝</span>{naming ? 'not yet' : 'name the fake'}
+              <span className="ico" aria-hidden="true">☝</span>{naming ? 'not yet' : either ? 'name the odd one' : 'name the fake'}
             </button>
           </>
         )}

@@ -40,6 +40,11 @@ Ordered roughly by what unblocks what. Nothing here has a date.
 - **Three more:** wolves and sheep (stage 2), the burning ropes and the eight queens
   (stage 3). Twelve built.
 
+- **The cave, asked freely.** The question builder is gone: the player types one question
+  in their own words (`ask.ts`, the Worker's `/api/ask`). Then the twelve coins (stage 3)
+  and the two hourglasses (stage 2). Fourteen built. A desktop shell (`apps/desktop`,
+  Tauri 2) for Steam.
+
 - **A game you can install (ADR-0009).** Guest player with a profile, stats, ten
   achievements and settings; vibration; app icon and splash; offline play and
   self-updating as a PWA; Capacitor projects for iOS (runs in the simulator) and Android

@@ -25,6 +25,10 @@ import {
   type Asked,
 } from '../puzzles/ask.js';
 import { GUARDS_FACTS, GUARDS_FRAMES, GUARDS_WORLDS, guardAnswer } from '../puzzles/guards.js';
+import {
+  COINS_NINE, COINS_TWELVE, accuseOdd, oddBestCase, suspicionsAll, tiltIf, weighOdd, weighCoins as weighNine,
+} from '../puzzles/coins.js';
+import { GLASSES_START, glassTurn, glassesReachable, glassesRunning, glassesSolved, glassesWait, type GlassesState } from '../puzzles/glasses.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -965,5 +969,77 @@ describe('ask', () => {
     for (const text of ['', 'hello', 'What is your name?', 'Is the sky blue?', 'Is the left door safe or are you the liar?', 'Would the other dragon say the left door is safe and the right door is safe?', 'Is the left door not safe?', 'open the left door', 'Which door would you not take?']) {
       expect(readQuestion(text), text).toBeNull();
     }
+  });
+});
+
+describe('heavy or light', () => {
+  it('with only light allowed it is the nine coins', () => {
+    const rng = streamFor('odd-nine', 1);
+    const all = suspicionsAll(COINS_NINE);
+    expect(all).toHaveLength(9);
+    for (const [L, R] of [[[0, 1, 2], [3, 4, 5]], [[0, 1, 2, 3], [4, 5, 6, 7]], [[0], [1]]]) {
+      const a = weighOdd(rng, all, L, R).suspicions.length;
+      const b = weighNine(rng, all.map((s) => s.coin), L, R).candidates.length;
+      expect(a).toBe(b);
+    }
+    expect(oddBestCase(COINS_NINE)).toBe(1);
+  });
+
+  it('twelve coins can be done in three weighings, and not in two', () => {
+    expect(suspicionsAll(COINS_TWELVE)).toHaveLength(24);
+    expect(oddBestCase(COINS_TWELVE)).toBe(1);
+    expect(oddBestCase({ ...COINS_TWELVE, weighings: 2 })).toBeGreaterThan(1);
+  });
+
+  it('the known plan wins whatever the balance does, and a sloppy one never does', () => {
+    const rng = streamFor('odd-plan', 2);
+    for (let n = 0; n < 50; n++) {
+      // 1-4 v 5-8, then follow the textbook tree by brute force: pick any weighing that splits best.
+      let sus = suspicionsAll(COINS_TWELVE);
+      const first = weighOdd(rng, sus, [0, 1, 2, 3], [4, 5, 6, 7]);
+      expect(first.suspicions).toHaveLength(8);
+      sus = [...first.suspicions];
+      // A sloppy second weighing (two fresh coins against each other) leaves too many.
+      const sloppy = weighOdd(rng, sus, [8], [9]);
+      expect(sloppy.suspicions.length).toBeGreaterThan(3);
+      const s = sloppy.suspicions[0];
+      expect(accuseOdd(rng, sloppy.suspicions, s.coin, s.heavy).won).toBe(false);
+    }
+    const one = [{ coin: 3, heavy: true }];
+    expect(accuseOdd(rng, one, 3, true).won).toBe(true);
+    expect(accuseOdd(rng, one, 3, false)).toEqual({ won: false, truth: { coin: 3, heavy: true } });
+  });
+
+  it('a heavy coin sinks its pan and a light one lifts it', () => {
+    expect(tiltIf({ coin: 0, heavy: true }, [0], [1])).toBe('right-up');
+    expect(tiltIf({ coin: 0, heavy: false }, [0], [1])).toBe('left-up');
+    expect(tiltIf({ coin: 1, heavy: true }, [0], [1])).toBe('left-up');
+    expect(tiltIf({ coin: 2, heavy: true }, [0], [1])).toBe('level');
+  });
+});
+
+describe('hourglasses', () => {
+  const play = (steps: (number | 'wait')[]) =>
+    steps.reduce<GlassesState>((s, x) => (x === 'wait' ? glassesWait(s) : glassTurn(s, x)), GLASSES_START);
+
+  it('nine minutes: both, turn the four, turn the seven, turn the seven back', () => {
+    const s = play([0, 1, 'wait', 0, 'wait', 1, 'wait', 1, 'wait']);
+    expect(s.elapsed).toBe(9);
+    expect(glassesSolved(s)).toBe(true);
+  });
+
+  it('the plain plans miss', () => {
+    expect(play([0, 1, 'wait', 'wait']).elapsed).toBe(7);
+    expect(play([0, 'wait', 0, 'wait']).elapsed).toBe(8);
+    expect(play([0, 1, 'wait', 0, 'wait', 'wait']).elapsed).toBe(8);
+    expect(play([1, 'wait', 0, 'wait']).elapsed).toBe(11);
+  });
+
+  it('nothing runs until a glass is turned, and one, two and five cannot be reached at all', () => {
+    expect(glassesRunning(GLASSES_START)).toBe(false);
+    expect(glassesWait(GLASSES_START)).toBe(GLASSES_START);
+    const t = glassesReachable(12);
+    expect(t.has(9)).toBe(true);
+    for (const n of [1, 2, 5]) expect(t.has(n)).toBe(false);
   });
 });

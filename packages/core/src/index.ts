@@ -17,6 +17,7 @@ export * from './puzzles/flock.js';
 export * from './puzzles/queens.js';
 export * from './puzzles/ropes.js';
 export * from './puzzles/ask.js';
+export * from './puzzles/glasses.js';
 export * from './puzzles/parity.js';
 
 import { knaves } from './puzzles/knaves.js';

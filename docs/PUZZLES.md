@@ -35,7 +35,7 @@ about people. All are posed cold (ADR-0007).
 | The bridge and the torch (1, 2, 5, 10 in 17) | the night bridge: four animals | **built** |
 | The three doors (Monty Hall) | | planned |
 | Three hats in a row | | planned |
-| The two hourglasses (4 and 7 make 9) | | planned |
+| The two hourglasses (4 and 7 make 9) | the two hourglasses: a kitchen counter | **built** |
 | Missionaries and cannibals | wolves and sheep: a raft for two | **built** |
 | Knights and knaves, four at the gate | | planned |
 
@@ -45,7 +45,7 @@ about people. All are posed cold (ADR-0007).
 |---|---|---|
 | The blue-eyed islanders (four to six) | the island | **built** |
 | The zebra puzzle (Einstein's riddle) | | planned |
-| The twelve coins (three weighings, heavy or light) | | planned |
+| The twelve coins (three weighings, heavy or light) | the twelve coins: the balance again | **built** |
 | Cheryl's birthday | | planned |
 | The hundred lockers | | planned |
 | The twenty-five horses | | planned |
