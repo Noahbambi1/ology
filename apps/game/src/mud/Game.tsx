@@ -11,8 +11,13 @@ import JugsScene from './JugsScene.js';
 import HanoiScene from './HanoiScene.js';
 import CoinsScene from './CoinsScene.js';
 import TorchScene from './TorchScene.js';
+import FlockScene from './FlockScene.js';
+import QueensScene from './QueensScene.js';
+import RopesScene from './RopesScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
-import { Dragon, GateKid, Goat, Jug, Snail, WobbleDefs } from './art.js';
+import Profile, { AVATARS } from './Profile.js';
+import { buzz, loadSave, recordAttempt, recordCrack, setHaptics, storeSave, type Save } from './player.js';
+import { Crown, Dragon, GateKid, Goat, Jug, Sheep, Snail, WobbleDefs } from './art.js';
 import { ISLE, MUD, type SceneSkin } from './skins.js';
 import { isMuted, setMuted, sfx, unlock } from './sound.js';
 import './mud.css';
@@ -238,6 +243,70 @@ const BRIDGE: World<null> = {
   ],
 };
 
+const FLOCK: World<null> = {
+  id: 'flock',
+  name: 'wolves and sheep',
+  stage: 2,
+  need: 1,
+  Face: Sheep,
+  deal: () => null,
+  title: () => 'wolves and sheep',
+  pose: () => [
+    'Three sheep and three wolves need to cross a river.',
+    'The raft carries one or two of them. It cannot cross empty.',
+    'Wherever the wolves outnumber the sheep, on either bank, the sheep get eaten.',
+    'Get all six across.',
+  ],
+  Play: FlockScene,
+  why: [
+    'The wolves can never outnumber the sheep, so the safe positions are few: equal numbers on a bank, or all the sheep together.',
+    'Start by moving wolves, not sheep: two wolves over, one back, two more over, one back. Now all three sheep are on one side with one wolf.',
+    'Two sheep cross, and one sheep and one wolf come back. That backwards-looking trip is the one nobody tries. After it the rest falls out: two sheep over, then ferry the wolves.',
+  ],
+};
+
+const COURT: World<null> = {
+  id: 'court',
+  name: 'the eight queens',
+  stage: 3,
+  need: 1,
+  Face: () => <span className="fit crown"><Crown /></span>,
+  deal: () => null,
+  title: () => 'eight queens',
+  pose: () => [
+    'A chessboard and eight queens.',
+    'A queen takes anything in her row, her column, or on either of her diagonals, however far away.',
+    'Place all eight so that no queen can take another.',
+  ],
+  Play: QueensScene,
+  why: [
+    'There are eight rows and eight queens, so every row holds exactly one. The same goes for columns. That turns it into choosing one column per row.',
+    'Work a row at a time. When a row has no safe square left, the mistake is above you: go back one row and move that queen along.',
+    'There are 92 ways to do it. None of them has a queen in a corner-to-corner line with another, and none is symmetrical enough to guess.',
+  ],
+};
+
+const CELLAR: World<null> = {
+  id: 'cellar',
+  name: 'the burning ropes',
+  stage: 3,
+  need: 1,
+  Face: () => <span className="fit flame" aria-hidden="true"><span className="fl" /></span>,
+  deal: () => null,
+  title: () => 'two ropes',
+  pose: () => [
+    'You have two ropes and a box of matches. There is no clock.',
+    'Each rope takes exactly one hour to burn from end to end. But they burn unevenly: half a rope is not half an hour.',
+    'Ring the bell when exactly 45 minutes have passed.',
+  ],
+  Play: RopesScene,
+  why: [
+    'A rope lit at both ends is gone in half the time, however unevenly it burns: the two flames share the hour between them.',
+    'So light the first rope at both ends and the second at one end. When the first is gone, 30 minutes have passed, and the second has 30 minutes left in it.',
+    'Now light the second rope’s other end. Its 30 minutes become 15. When it goes out: 45.',
+  ],
+};
+
 // A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
@@ -247,8 +316,11 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   CAVE,
   CASTLE,
   BRIDGE,
+  FLOCK,
   inductionWorld(MUD, { stage: 2, sandbox: true }),
   inductionWorld(ISLE, { stage: 3, sandbox: false }),
+  CELLAR,
+  COURT,
 ];
 
 /* ---------------------------------------------------------------- progress */
@@ -289,6 +361,7 @@ const needOf = (w: World) => w.need ?? NEED;
 
 type Screen =
   | { at: 'home' }
+  | { at: 'me' }
   | {
       at: 'play';
       world: number;
@@ -310,6 +383,13 @@ export default function Game() {
   const [screen, setScreen] = useState<Screen>(() =>
     loadProgress().posed.length === 0 ? enter(0, true) : { at: 'home' });
   const [muted, setMutedState] = useState(isMuted);
+  const [save, setSaveState] = useState<Save>(loadSave);
+  const setSave = useCallback((fn: (s: Save) => Save) => {
+    setSaveState((prev) => { const next = fn(prev); storeSave(next); return next; });
+  }, []);
+  useEffect(() => { setHaptics(save.player.haptics); }, [save.player.haptics]);
+  // Lets the updater know when it is safe to swap in a new version (see update.ts).
+  useEffect(() => { document.body.dataset.at = screen.at; }, [screen.at]);
 
   // Browsers keep audio locked until the first touch; any touch will do.
   useEffect(() => {
@@ -351,12 +431,50 @@ export default function Game() {
     </button>
   );
 
+  const Me = AVATARS[save.player.avatar % AVATARS.length];
+
+  /* ------------------------------------------------------------------ profile */
+  if (screen.at === 'me') {
+    return (
+      <div className="mud">
+        <WobbleDefs />
+        <header className="hud">
+          <div className="left">
+            <button className="hbtn" onClick={() => { sfx.tap(); setScreen({ at: 'home' }); }} aria-label="Back to the puzzles">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#2f2a24" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          </div>
+          {sound}
+        </header>
+        <main className="home profile">
+          <Profile
+            save={save}
+            cracked={progress.cracked}
+            total={WORLDS.length}
+            stages={STAGES.map((st) => ({ n: st.n, ids: inStage(st.n).map((w) => w.id) }))}
+            muted={muted}
+            onSave={(next) => setSave(() => next)}
+            onSound={toggleSound}
+            onReset={() => { update(() => ({ cracked: [], posed: [] })); setSave((s) => ({ ...s, stats: { attempts: {}, wins: {}, crackedIn: {}, days: [] } })); }}
+          />
+        </main>
+      </div>
+    );
+  }
+
   /* ------------------------------------------------------------------ home */
   if (screen.at === 'home') {
     return (
       <div className="mud">
         <WobbleDefs />
-        <header className="hud">{sound}</header>
+        <header className="hud">
+          <div className="left">
+            <button className="hbtn who" onClick={() => { sfx.tap(); setScreen({ at: 'me' }); }} aria-label={`Your profile: ${save.player.name}`}>
+              <Me />
+            </button>
+          </div>
+          {sound}
+        </header>
         <main className="home">
           <h1 className="logo">Ology</h1>
           {STAGES.map((st) => {
@@ -407,7 +525,10 @@ export default function Game() {
   const result = (won: boolean) => {
     const next = won ? [...streak, puzzle] : [];
     patch({ streak: next });
-    if (next.length >= needOf(world)) {
+    buzz(won ? 'win' : 'lose');
+    const cracks = next.length >= needOf(world);
+    setSave((s) => { const t = recordAttempt(s, world.id, won); return cracks ? recordCrack(t, world.id) : t; });
+    if (cracks) {
       update((p) => (p.cracked.includes(world.id) ? p : { ...p, cracked: [...p.cracked, world.id] }));
     }
   };

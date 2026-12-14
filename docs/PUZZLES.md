@@ -36,7 +36,7 @@ about people. All are posed cold (ADR-0007).
 | The three doors (Monty Hall) | | planned |
 | Three hats in a row | | planned |
 | The two hourglasses (4 and 7 make 9) | | planned |
-| Missionaries and cannibals | | planned |
+| Missionaries and cannibals | wolves and sheep: a raft for two | **built** |
 | Knights and knaves, four at the gate | | planned |
 
 ## Stage 3 — hard
@@ -49,12 +49,13 @@ about people. All are posed cold (ADR-0007).
 | Cheryl's birthday | | planned |
 | The hundred lockers | | planned |
 | The twenty-five horses | | planned |
-| The eight queens | | planned |
+| The eight queens | the eight queens: a purple board | **built** |
+| The burning ropes (45 minutes, no clock) | the burning ropes: a dark cellar | **built** |
 
 ## Stage 4 — very hard
 
 The hat line (parity) · the pirates and the gold · sum and product · the two eggs and the
-hundred floors · the poisoned wine (a thousand bottles, ten tasters) · the burning ropes.
+hundred floors · the poisoned wine (a thousand bottles, ten tasters).
 All planned. A parity-hats core exists in `packages/core` from the workshop.
 
 ## Stage 5 — fiendish

@@ -13,6 +13,9 @@ export * from './puzzles/jugs.js';
 export * from './puzzles/hanoi.js';
 export * from './puzzles/coins.js';
 export * from './puzzles/torch.js';
+export * from './puzzles/flock.js';
+export * from './puzzles/queens.js';
+export * from './puzzles/ropes.js';
 export * from './puzzles/parity.js';
 
 import { knaves } from './puzzles/knaves.js';

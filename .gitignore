@@ -7,7 +7,5 @@ coverage/
 .env
 .env.*
 !.env.example
-ios/
-android/
 *.tsbuildinfo
 vite.config.ts.timestamp-*

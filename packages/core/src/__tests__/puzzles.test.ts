@@ -21,6 +21,9 @@ import {
 import type { Verb } from '../puzzles/play.js';
 import { KNAVES_HABITS, couldSay, dealKnaves, judgeKnaves } from '../puzzles/knavesPlay.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
+import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
+import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
+import { ROPES_START, ropesBurning, ropesLight, ropesSolved, ropesWait, type RopesState } from '../puzzles/ropes.js';
 import { HANOI_CLASSIC, hanoiCanMove, hanoiMove, hanoiShortest, hanoiSolved, hanoiStart } from '../puzzles/hanoi.js';
 import { COINS_CLASSIC, accuseCoin, coinsAll, coinsCanWeigh, weighCoins } from '../puzzles/coins.js';
 import { TORCH_CLASSIC, torchCross, torchShortest, torchSolved, torchStart } from '../puzzles/torch.js';
@@ -776,5 +779,71 @@ describe('torch', () => {
     const s = torchCross(TORCH_CLASSIC, torchStart(TORCH_CLASSIC), [0, 1]);
     expect(torchCross(TORCH_CLASSIC, s, [2])).toBe(s);
     expect(torchCross(TORCH_CLASSIC, torchStart(TORCH_CLASSIC), [0, 1, 2]).spent).toBe(0);
+  });
+});
+
+describe('flock', () => {
+  it('takes eleven crossings', () => {
+    expect(flockShortest()).toBe(11);
+  });
+
+  it('the known solution works, and the raft never crosses empty or overfull', () => {
+    let s = FLOCK_START;
+    for (const [a, b] of [[0, 2], [0, 1], [0, 2], [0, 1], [2, 0], [1, 1], [2, 0], [0, 1], [0, 2], [0, 1], [0, 2]]) {
+      expect(flockCanCross(s, a, b)).toBe(true);
+      s = flockCross(s, a, b);
+      expect(flockEaten(s)).toBeNull();
+    }
+    expect(flockSolved(s)).toBe(true);
+    expect(flockCanCross(FLOCK_START, 0, 0)).toBe(false);
+    expect(flockCanCross(FLOCK_START, 2, 1)).toBe(false);
+  });
+
+  it('sending two sheep first gets the third eaten', () => {
+    expect(flockEaten(flockCross(FLOCK_START, 2, 0))).toBe(0);
+    expect(flockEaten(flockCross(FLOCK_START, 1, 0))).toBe(0);
+  });
+});
+
+describe('queens', () => {
+  it('has ninety-two answers', () => {
+    expect(queensCount()).toBe(92);
+  });
+
+  it('knows an answer from a near miss', () => {
+    const good = [0, 12, 23, 29, 34, 46, 49, 59];
+    expect(queensSolved(good)).toBe(true);
+    expect(queensSolved(good.slice(1))).toBe(false);
+    const bad = [...good.slice(0, 7), 58];
+    expect(queensSolved(bad)).toBe(false);
+    expect(queensInConflict(bad).length).toBeGreaterThan(0);
+    expect(queensAttack(0, 63)).toBe(true);
+    expect(queensAttack(0, 10)).toBe(false);
+  });
+});
+
+describe('ropes', () => {
+  const play = (steps: (number | 'wait')[]) =>
+    steps.reduce<RopesState>((s, step) => (step === 'wait' ? ropesWait(s) : ropesLight(s, step)), ROPES_START);
+
+  it('both ends of one and one end of the other makes forty-five', () => {
+    const s = play([0, 0, 1, 'wait', 1, 'wait']);
+    expect(s.elapsed).toBe(45);
+    expect(ropesSolved(s)).toBe(true);
+  });
+
+  it('the plainer plans land on thirty, sixty or ninety', () => {
+    expect(play([0, 0, 'wait']).elapsed).toBe(30);
+    expect(play([0, 'wait']).elapsed).toBe(60);
+    expect(play([0, 'wait', 1, 'wait']).elapsed).toBe(120);
+    expect(play([0, 0, 'wait', 1, 1, 'wait']).elapsed).toBe(60);
+    expect(play([0, 0, 1, 1, 'wait']).elapsed).toBe(30);
+  });
+
+  it('waiting with nothing alight changes nothing, and a rope holds two flames at most', () => {
+    expect(ropesBurning(ROPES_START)).toBe(false);
+    expect(ropesWait(ROPES_START)).toBe(ROPES_START);
+    const s = play([0, 0]);
+    expect(ropesLight(s, 0)).toBe(s);
   });
 });

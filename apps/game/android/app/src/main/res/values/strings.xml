@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ology</string>
+    <string name="title_activity_main">Ology</string>
+    <string name="package_name">games.ology.app</string>
+    <string name="custom_url_scheme">games.ology.app</string>
+</resources>

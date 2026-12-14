@@ -37,6 +37,15 @@ Ordered roughly by what unblocks what. Nothing here has a date.
 - **Three more:** the tower of Hanoi and the nine coins (stage 1), the bridge and the
   torch (stage 2). Nine of the catalogue's 39 are built.
 
+- **Three more:** wolves and sheep (stage 2), the burning ropes and the eight queens
+  (stage 3). Twelve built.
+
+- **A game you can install (ADR-0009).** Guest player with a profile, stats, ten
+  achievements and settings; vibration; app icon and splash; offline play and
+  self-updating as a PWA; Capacitor projects for iOS (runs in the simulator) and Android
+  (generated, not yet built: this Mac has no Android SDK). Accounts, cloud save and the
+  stores wait on the decisions listed in ADR-0009.
+
 ## Next — make it feel like a game
 
 Each remaining core gets the same treatment, one at a time (ADR-0007): a posing, a dealer

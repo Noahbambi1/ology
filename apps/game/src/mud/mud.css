@@ -525,6 +525,80 @@
 .mud .burn span { display: block; height: 100%; background: #ffd23f; transition: width .6s; }
 .mud .burn b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px/1 var(--chunk); color: var(--ink); text-shadow: 0 0 4px #fff; }
 
+/* ---------- the player's page ---------- */
+.mud .hbtn.who { padding: 0; overflow: hidden; display: grid; place-items: center; }
+.mud .hbtn.who svg { width: 34px; height: auto; display: block; }
+.mud .profile { gap: 18px; }
+.mud .profile section { width: 100%; max-width: 420px; }
+.mud .me { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mud .face { width: 124px; height: 124px; padding: 14px; background: #fff; border: 3.5px solid var(--ink); border-radius: 50%; box-shadow: 0 6px 0 var(--ink); display: grid; place-items: center; overflow: hidden; }
+.mud .face svg { width: 100%; height: auto; display: block; }
+.mud .face:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+.mud .nameIn { width: 100%; max-width: 280px; padding: 8px 12px; text-align: center; background: #fff; border: 3px solid var(--ink); border-radius: 14px; font: 600 22px/1.2 var(--chunk); color: var(--ink); }
+.mud .guest { margin: 0; font: 400 16px/1.3 var(--hand); color: #8a8170; text-align: center; }
+.mud .tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mud .tally div { padding: 10px 6px 9px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); text-align: center; }
+.mud .tally b { display: block; font: 700 28px/1 var(--chunk); }
+.mud .tally small { font-size: 15px; color: #a89f8a; }
+.mud .tally span { font: 400 15px/1.2 var(--hand); color: #6f6757; }
+.mud .profile h2 { margin: 0 0 8px; font: 600 13px/1 var(--chunk); text-transform: uppercase; letter-spacing: .08em; color: #8a8170; }
+.mud .badges ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.mud .badges li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--paper-2); border: 3px dashed #c9bfa6; border-radius: 14px; color: #a2977f; }
+.mud .badges li.got { background: #fff; border: 3px solid var(--ink); color: var(--ink); }
+.mud .badges i { font: 700 22px/1 var(--chunk); font-style: normal; color: #c9bfa6; }
+.mud .badges li.got i { color: var(--sun); -webkit-text-stroke: 1.5px var(--ink); }
+.mud .badges span { font: 400 15px/1.2 var(--hand); }
+.mud .badges span b { display: block; font: 600 16px/1.2 var(--chunk); }
+.mud .prefs { display: grid; gap: 8px; }
+.mud .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 14px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; font: 400 19px/1.2 var(--hand); text-align: left; }
+.mud .row b { font: 600 15px/1 var(--chunk); text-transform: uppercase; }
+.mud .row.danger { background: #ffc9bf; }
+.mud .row.danger span { flex: 1; }
+.mud .row.danger button { padding: 6px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 10px; font: 600 14px/1 var(--chunk); }
+.mud .ver { margin: 4px 0 0; font: 400 14px/1 var(--hand); color: #a89f8a; text-align: center; }
+
+/* ---------- the flock ---------- */
+.mud .skin-flock { background-color: #fff0d6; }
+.mud .skin-flock .bank { background: #b7e07a; height: 70%; padding-bottom: 8%; }
+.mud .herd { display: grid; grid-template-columns: repeat(2, auto); gap: 2px 4px; justify-items: center; }
+.mud .skin-flock .thing { width: min(60px, 14.5vw); }
+.mud .skin-flock .crew { min-height: 64px; }
+.mud .skin-flock .crew .thing { width: min(58px, 15vw); }
+.mud .fit.crown svg { width: 74px !important; margin: 0 !important; }
+
+/* ---------- the court ---------- */
+.mud .skin-court { background-color: #5b3a8c; --grid: #ffffff10; }
+.mud .board {
+  position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); z-index: 3; width: min(92vw, 62vh, 520px); aspect-ratio: 1;
+  display: grid; grid-template-columns: repeat(8, 1fr); border: 4px solid var(--ink); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 0 var(--ink);
+}
+.mud .sq { padding: 9%; background: #fff7e6; display: grid; place-items: center; }
+.mud .sq.dark { background: #c9a2f0; }
+.mud .sq svg { width: 100%; height: auto; display: block; animation: mud-unmask .3s cubic-bezier(.2, 1.6, .4, 1); }
+.mud .sq.clash { background: #ff8fa0; }
+.mud .sq:disabled { cursor: default; }
+.mud .tray8 { position: absolute; left: 50%; top: 78px; transform: translateX(-50%); display: flex; gap: 3px; z-index: 4; }
+.mud .tray8 i { width: 30px; height: 30px; opacity: .18; }
+.mud .tray8 i.on { opacity: 1; }
+.mud .tray8 svg { width: 100%; height: 100%; display: block; }
+.mud .skin-court .cap { bottom: 2%; }
+
+/* ---------- the cellar ---------- */
+.mud .skin-cellar { background-color: #2b2118; --grid: #ffffff0d; transition: filter 1.2s; }
+.mud .skin-cellar.waiting { filter: brightness(.55); }
+.mud .glow { position: absolute; inset: 0; background: radial-gradient(70% 50% at 50% 50%, #ffb02e38, transparent 75%); }
+.mud .ropes { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 3; display: grid; gap: 70px; padding: 0 18px; max-width: 620px; margin: 0 auto; }
+.mud .ropeRow { position: relative; height: 64px; display: flex; align-items: center; justify-content: space-between; transition: opacity .8s; }
+.mud .ropeRow.ash { opacity: .18; }
+.mud .cord { position: absolute; left: 44px; right: 44px; top: 12px; width: calc(100% - 88px); height: 40px; }
+.mud .end { position: relative; z-index: 2; width: 58px; height: 64px; border: 3px dashed #ffffff70; border-radius: 16px; display: grid; place-items: end center; padding-bottom: 6px; }
+.mud .end.lit { border-color: transparent; }
+.mud .end:disabled { cursor: default; }
+.mud .ropeRow.ash .end { border-color: transparent; }
+.mud .fl { display: block; width: 26px; height: 38px; background: #ffb02e; border: 3px solid var(--ink); border-radius: 50% 50% 50% 50% / 68% 68% 34% 34%; opacity: 0; transform: scale(.3); transform-origin: 50% 100%; transition: .25s; }
+.mud .end.lit .fl { opacity: 1; transform: none; animation: mud-flick .5s ease-in-out infinite alternate; box-shadow: 0 0 22px #ffb02e; }
+.mud .fit.flame .fl { opacity: 1; transform: scale(1.5); }
+
 /* ---------- caption ---------- */
 .mud .cap {
   position: absolute; left: 50%; bottom: 5.5%; z-index: 6; max-width: 88%;

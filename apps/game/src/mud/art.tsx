@@ -675,3 +675,32 @@ export function Lamp() {
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ the flock */
+
+export function Sheep() {
+  return (
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M28 66 V76 M52 66 V76" strokeWidth="4" />
+        <path d="M18 54 Q6 50 12 38 Q8 26 22 24 Q26 12 40 16 Q54 12 58 24 Q72 26 68 38 Q74 50 62 54 Q58 68 40 66 Q22 68 18 54 Z" fill="#fff" strokeWidth="3.2" />
+        <path d="M28 30 Q40 22 52 30 Q54 46 46 54 Q40 58 34 54 Q26 46 28 30 Z" fill="#4a4452" strokeWidth="3" />
+        <circle cx="35" cy="38" r="3.6" fill="#fff" stroke="none" /><circle cx="45" cy="38" r="3.6" fill="#fff" stroke="none" />
+        <circle cx="35.5" cy="38.5" r="1.6" fill={INK} stroke="none" /><circle cx="45.5" cy="38.5" r="1.6" fill={INK} stroke="none" />
+        <path d="M24 32 L16 30 M56 32 L64 30" strokeWidth="4" stroke="#4a4452" />
+      </g>
+    </svg>
+  );
+}
+
+export function Crown() {
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <g {...S}>
+        <path d="M6 32 L4 12 L13 20 L20 6 L27 20 L36 12 L34 32 Z" fill="#ffd23f" strokeWidth="3" />
+        <path d="M6 32 H34" strokeWidth="4" />
+        <circle cx="20" cy="6" r="3" fill="#ff5d73" strokeWidth="2" />
+      </g>
+    </svg>
+  );
+}

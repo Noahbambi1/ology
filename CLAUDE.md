@@ -12,7 +12,8 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): nine worlds so far, grouped by stage.
+apps/game         React client. The doodle game (src/mud): twelve worlds so far, grouped by stage.
+                  Also the PWA setup and the Capacitor iOS/Android projects (ios/, android/).
                   The earlier plain client (all four cores) lives on at `#workshop`.
 prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
 docs/             design doc + ADRs
@@ -22,11 +23,16 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 60 property tests over the puzzle generators and the dealer
+npm test            # 68 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
 open prototypes/mud/index.html    # single file, no build
+
+# phone apps (from apps/game, after `npm run build` at the root)
+LANG=en_US.UTF-8 npx cap sync       # copy the web build into ios/ and android/
+npx cap open ios                    # Xcode; or xcodebuild -workspace ios/App/App.xcworkspace -scheme App
+npx cap open android                # needs Android Studio / an SDK, not installed on this Mac
 ```
 
 Node 22+. Workspaces, so run from the repo root.
@@ -57,6 +63,10 @@ Node 22+. Workspaces, so run from the repo root.
 - **Each puzzle gets its own look, in the mythology it is famous for**, and the style
   should evolve from puzzle to puzzle. Not every puzzle is about people (the two guards
   are dragons in a cave). Still chunky, bright and hand-drawn throughout.
+- **Guest first** (ADR-0009). A player exists from first launch with no sign-in; the
+  profile, stats and achievements live on the device (`player.ts`, `Profile.tsx`).
+  Never show a sign-in button that does nothing. Accounts (Firebase with Apple and Google
+  sign-in, then Game Center / Play Games) wait on Noah creating the accounts.
 - **Sizes**: the muddy children is three kids. Bigger line-ups belong to later, harder
   stages, normally in a different skin (the island deals four to six).
 
@@ -90,6 +100,14 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   `coins.ts` — nine coins, two weighings; like the guards, the fake is never fixed: each
   weighing falls the way that keeps the most suspects, so one win is a proof.
   Scenes: `HanoiScene.tsx`, `CoinsScene.tsx`, `TorchScene.tsx`.
+- `flock.ts` (three sheep, three wolves, a raft for two), `queens.ts` (eight queens, 92
+  answers, any one cracks it), `ropes.ts` (two uneven one-hour ropes, mark 45 minutes;
+  the player can only light ends and wait, and no clock or burn progress is ever shown).
+  Scenes: `FlockScene.tsx`, `QueensScene.tsx`, `RopesScene.tsx`.
+- `player.ts` / `Profile.tsx` — the guest player. `src/update.ts` — the PWA updater; it
+  reloads into a new version only when `document.body.dataset.at` is not `play`.
+- iOS needs deployment target 15 and the UIScene lifecycle (`SceneDelegate` in
+  `AppDelegate.swift`); without it the app exits at launch on iOS 27.
 - `packages/core/src/puzzles/guards.ts` — the two guards. Nothing is dealt: the world is
   only narrowed by what the player's one question pins down, and if a losing world is
   still possible when they pick a door, that is the world (`chooseDoor`). So luck never
@@ -102,7 +120,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
-    well, tower, nine coins, cave. Stage 2: castle, night bridge, mud. Stage 3: island. A new player lands on the river.
+    well, tower, nine coins, cave. Stage 2: castle, night bridge, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, build one question
     from two tappable halves, hear yes or no, walk through a door. The sandbox is the
     cave with the lights on: swap liar and gold, ask anything.
