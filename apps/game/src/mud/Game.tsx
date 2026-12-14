@@ -911,6 +911,8 @@ type Screen =
       attempt: number;
       sandbox: boolean;
       posing: boolean;
+      /** The explanation, shown once: straight after the win that first cracks the puzzle. */
+      why?: boolean;
     };
 
 const enter = (world: number, posing: boolean): Screen => ({
@@ -933,6 +935,7 @@ export default function Game() {
   useEffect(() => { track('launch'); }, []);
   const playing = screen.at === 'play' ? WORLDS[screen.world].id : null;
   const visit = useRef({ tries: 0 });
+  const fresh = useRef<string | null>(null);   // the puzzle cracked for the first time on this visit
   useEffect(() => {
     if (!playing) return;
     const began = Date.now();
@@ -1089,7 +1092,7 @@ export default function Game() {
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14 5 L7 12 L14 19" fill="none" stroke="#2f2a24" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           </div>
-          <h1 className="chip">stage {st.n} · {st.name}</h1>
+          <h1 className="chip stagechip">stage {st.n} · {st.name}</h1>
           <div className="right">{fbBtn}{sound}</div>
         </header>
         <main className="home onestage">
@@ -1134,7 +1137,7 @@ export default function Game() {
     const tries = (save.stats.attempts[world.id] ?? 0) + 1;
     visit.current.tries++;
     track(won ? 'win' : 'loss', world.id, tries);
-    if (cracks && !progress.cracked.includes(world.id)) track('crack', world.id, tries);
+    if (cracks && !progress.cracked.includes(world.id)) { track('crack', world.id, tries); fresh.current = world.id; }
     setSave((s) => { const t = recordAttempt(s, world.id, won); return cracks ? recordCrack(t, world.id) : t; });
     if (cracks) {
       update((p) => (p.cracked.includes(world.id) ? p : { ...p, cracked: [...p.cracked, world.id] }));
@@ -1200,7 +1203,7 @@ export default function Game() {
           cracks={streak.length === needOf(world) - 1}
           onResult={result}
           onAgain={again}
-          onDone={() => setScreen({ at: 'stage', n: world.stage })}
+          onDone={() => { if (fresh.current === world.id && world.why.length > 0) { fresh.current = null; patch({ why: true }); } else setScreen({ at: 'stage', n: world.stage }); }}
         />
       )}
       {fx && !screen.sandbox && <Burst key={fx.id} kind={fx.kind} />}
@@ -1211,10 +1214,22 @@ export default function Game() {
       {screen.posing && (
         <div className="pose" role="dialog" aria-modal="true" aria-label="The puzzle">
           <div className="sheet">
+            {progress.posed.length === 0 && progress.cracked.length === 0 && (
+              <p className="hello">Welcome to Ology, an early test. {WORLDS.length} famous logic puzzles and no hints: the thinking is yours. If anything is broken or unclear, tap the speech bubble and say so.</p>
+            )}
             {world.pose(puzzle).map((line, i) => <p key={i}>{line}</p>)}
             {needOf(world) > 1 && <p className="rule">Get it right {needOf(world)} times in a row.</p>}
             <button className="act big" onClick={closePose} autoFocus>ok</button>
             <button className="fblink" onClick={() => { sfx.tap(); patch({ posing: false }); setFb({ puzzle: { id: world.id, name: world.name } }); }}>something wrong or unclear? tell the maker</button>
+          </div>
+        </div>
+      )}
+      {screen.why && (
+        <div className="pose" role="dialog" aria-modal="true" aria-label="Why it works">
+          <div className="sheet whysheet">
+            <h2>why it works</h2>
+            {world.why.map((line, i) => <p key={i}>{line}</p>)}
+            <button className="act big" onClick={() => { sfx.tap(); setScreen({ at: 'stage', n: world.stage }); }} autoFocus>ok</button>
           </div>
         </div>
       )}
