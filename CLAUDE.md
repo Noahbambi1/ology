@@ -189,8 +189,13 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   boards moved into `Parlour.tsx` (a lantern garden, a doorstep with a clipboard, an
   airmail telegram, a ring of soldiers with a spear that counts, Hamilton's wooden board
   with a cord, wooden peg boards; `PegScene` there also plays stage 5's English board).
-  `BatchA.tsx` now holds only the shared bits (`Cap`, `useLater`, `Glyph`). Stages 4 to 6
-  still hold lean scenes in `BatchB.tsx` with `Glyph` faces.
+  `BatchA.tsx` now holds only the shared bits (`Cap`, `useLater`, `Glyph`). Stage 4 is
+  done: chomp, Langford's pairs, five queens and the coconuts moved into `Knotty.tsx` (a
+  chocolate bar on foil with a drawn mouse, blocks on a shelf with an arc joining each
+  pair, a framed board with drawn crowns, a beach at night with sailors, monkey and pile).
+  Stages 5 and 6 still hold lean scenes in `BatchB.tsx` with `Glyph` faces (Reve, the
+  code, the cornered queen; the bus, the spinning table). Short class names such as `.sun`
+  and `.open` are already taken globally: prefix a new scene's classes.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage
   must not shut a tester out.

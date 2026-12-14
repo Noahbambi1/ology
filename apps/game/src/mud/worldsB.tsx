@@ -1,6 +1,7 @@
 import { PEG_ENGLISH, PEG_TRIANGLE, type PegBoard } from '@ology/core';
 import { Glyph } from './BatchA.js';
-import { BusScene, ChompScene, CoconutScene, CodeScene, GuardScene, LangfordScene, ReveScene, TableScene, WythoffScene } from './BatchB.js';
+import { BusScene, CodeScene, ReveScene, TableScene, WythoffScene } from './BatchB.js';
+import { ChompFace, ChompScene, CoconutFace, CoconutScene, GuardFace, GuardScene, LangfordFace, LangfordScene } from './Knotty.js';
 import { CrossFace, IcosianFace, IcosianScene, PegScene, TriangleFace } from './Parlour.js';
 import type { World } from './Game.js';
 
@@ -41,7 +42,7 @@ export const ICOSIAN: World<null> = {
 
 export const CHOMP: World<null> = {
   id: 'chomp', name: 'chomp', stage: 4, need: 1,
-  Face: () => <Glyph>🍫</Glyph>, deal: () => null, title: () => 'chomp',
+  Face: ChompFace, deal: () => null, title: () => 'chomp',
   pose: () => [
     'A bar of chocolate, four rows of six squares. The top-left square is poisoned.',
     'You and the mouse take turns. A bite is any square, together with every square below it and to its right.',
@@ -59,7 +60,7 @@ export const CHOMP: World<null> = {
 
 export const LANGFORD: World<null> = {
   id: 'langford', name: 'Langford’s pairs', stage: 4, need: 1,
-  Face: () => <Glyph>3·3</Glyph>, deal: () => null, title: () => 'Langford’s pairs',
+  Face: LangfordFace, deal: () => null, title: () => 'Langford’s pairs',
   pose: () => [
     'Two each of the numbers 1 to 7, to be set out in a row of fourteen.',
     'Between the two 1s there must be exactly one other number. Between the two 2s, exactly two. And so on, up to seven between the two 7s.',
@@ -75,7 +76,7 @@ export const LANGFORD: World<null> = {
 
 export const GUARD: World<null> = {
   id: 'guard', name: 'five queens', stage: 4, need: 1,
-  Face: () => <Glyph>♛5</Glyph>, deal: () => null, title: () => 'five queens',
+  Face: GuardFace, deal: () => null, title: () => 'five queens',
   pose: () => [
     'A chessboard and five queens.',
     'Place them so that every one of the sixty-four squares has a queen on it or is attacked by one.',
@@ -91,7 +92,7 @@ export const GUARD: World<null> = {
 
 export const COCONUTS: World<null> = {
   id: 'coconuts', name: 'the monkey and the coconuts', stage: 4, need: 1,
-  Face: () => <Glyph>🥥</Glyph>, deal: () => null, title: () => 'the coconuts',
+  Face: CoconutFace, deal: () => null, title: () => 'the coconuts',
   pose: () => [
     'Five sailors and a monkey are shipwrecked with a pile of coconuts, to be shared in the morning.',
     'In the night one sailor wakes. He gives one coconut to the monkey, finds the rest divides exactly by five, hides his fifth and puts the others back.',

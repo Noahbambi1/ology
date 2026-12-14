@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
-  CHOMP_COLS, CHOMP_ROWS, CHOMP_START, CODE_COLOURS, CODE_LEN, CODE_LIMIT, GUARD_QUEENS, LANGFORD_N, LANGFORD_START,
-  REVE_LIMIT, REVE_START, TABLE_START, TABLE_TURNS, WYTHOFF_START,
-  busJudge, chompBite, chompOnlyPoison, chompReply, codeAll, codeReply, coconutJudge, coconutNight,   langfordLift, langfordPlace, langfordSolved, queensCover, reveMove, reveSolved, tableAfter, tableFeel,
+  CODE_COLOURS, CODE_LEN, CODE_LIMIT, REVE_LIMIT, REVE_START, TABLE_START, TABLE_TURNS, WYTHOFF_START,
+  busJudge, codeAll, codeReply, reveMove, reveSolved, tableAfter, tableFeel,
   wythoffMoves, wythoffReply,
-  type Bar, type Code, type Pegs, type Reach, type Row, type TableSet,
+  type Code, type Pegs, type Reach, type TableSet,
 } from '@ology/core';
 import { Cap, useLater, type Props } from './BatchA.js';
 import { sfx } from './sound.js';
@@ -146,155 +145,6 @@ export function WythoffScene({ onResult, onAgain, onDone }: Props<unknown>) {
         <Cap text={said} out={done} />
       </div>
       <div className="deck">{done ? <EndDeck done={done} onAgain={onAgain} onDone={onDone} /> : <Again onAgain={onAgain} off={busy} />}</div>
-    </>
-  );
-}
-
-// ---------- chomp ----------
-
-export function ChompScene({ onResult, onAgain, onDone }: Props<unknown>) {
-  const [bar, setBar] = useState<Bar>(CHOMP_START);
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState('you bite first');
-  const [done, setDone] = useState<End>(null);
-  const later = useLater();
-  const bite = (r: number, c: number) => {
-    if (busy || done || c >= bar[r]) return;
-    if (r === 0 && c === 0) {
-      if (!chompOnlyPoison(bar)) return sfx.stay();
-      sfx.lose(); onResult(false); setBar([0, 0, 0, 0]); setSaid('only the poisoned square was left for you'); return setDone('lost');
-    }
-    sfx.pop();
-    const mine = chompBite(bar, r, c);
-    setBar(mine); setBusy(true); setSaid('');
-    later(() => {
-      const reply = chompReply(mine);
-      setBusy(false);
-      if (!reply) { sfx.win(); onResult(true); setSaid('the mouse is left with the poison. cracked it!'); return setDone('cracked'); }
-      sfx.step();
-      const theirs = chompBite(mine, reply[0], reply[1]);
-      setBar(theirs);
-      setSaid(chompOnlyPoison(theirs) ? 'the mouse leaves you the poisoned square' : 'the mouse takes a bite');
-    }, 800);
-  };
-  return (
-    <>
-      <div className="scene skin-chomp">
-        <div className="xowl" aria-hidden="true">🐭</div>
-        <div className="xbar" style={{ gridTemplateColumns: `repeat(${CHOMP_COLS}, 1fr)` }} role="group" aria-label="The bar of chocolate">
-          {Array.from({ length: CHOMP_ROWS * CHOMP_COLS }, (_, i) => {
-            const r = Math.floor(i / CHOMP_COLS), c = i % CHOMP_COLS, here = c < bar[r];
-            return <button key={i} className={`xchoc${here ? '' : ' gone'}${r === 0 && c === 0 ? ' poison' : ''}`} disabled={!here || busy || done !== null} onClick={() => bite(r, c)}
-              aria-label={`Row ${r + 1}, column ${c + 1}: ${here ? (r === 0 && c === 0 ? 'the poisoned square' : 'chocolate') : 'eaten'}`}>{r === 0 && c === 0 && here ? '☠' : ''}</button>;
-          })}
-        </div>
-        <Cap text={said} out={done} />
-      </div>
-      <div className="deck">{done ? <EndDeck done={done} onAgain={onAgain} onDone={onDone} /> : <Again onAgain={onAgain} off={busy || bar === CHOMP_START} />}</div>
-    </>
-  );
-}
-
-// ---------- Langford's pairs ----------
-
-export function LangfordScene({ onResult, onDone }: Props<unknown>) {
-  const [row, setRow] = useState<Row>(LANGFORD_START);
-  const [k, setK] = useState<number | null>(null);
-  const won = langfordSolved(row);
-  const place = (i: number) => {
-    if (won) return;
-    if (row[i] !== null) { sfx.tap(); const v = row[i] as number; setRow(langfordLift(row, v)); return setK(v); }
-    if (k === null) return sfx.stay();
-    const next = langfordPlace(row, k, i);
-    if (next === row) return sfx.stay();
-    sfx.pop(); setRow(next); setK(null);
-    if (langfordSolved(next)) { sfx.win(); onResult(true); }
-  };
-  const cap = won ? 'every pair fits. cracked it!' : k !== null ? `where does the left ${k} go?` : row.every((v) => v === null) ? 'pick a number' : '';
-  return (
-    <>
-      <div className="scene skin-langford">
-        <div className="xslots" role="group" aria-label="Fourteen places in a row">
-          {row.map((v, i) => <button key={i} className={`xslot${v ? ' full' : ''}`} style={v ? { background: HUES[(v - 1) % 6] } : undefined} onClick={() => place(i)} disabled={won} aria-label={`Place ${i + 1}: ${v ?? 'empty'}`}>{v}</button>)}
-        </div>
-        {!won && (
-          <div className="xtray" role="group" aria-label="Pairs still to place">
-            {Array.from({ length: LANGFORD_N }, (_, i) => i + 1).map((v) => <button key={v} className={k === v ? 'sel' : ''} style={{ background: HUES[(v - 1) % 6] }} disabled={row.includes(v)} onClick={() => { sfx.tap(); setK(k === v ? null : v); }} aria-pressed={k === v} aria-label={`The two ${v}s`}>{v}<small>{v}</small></button>)}
-          </div>
-        )}
-        <Cap text={cap} out={won ? 'cracked' : null} />
-      </div>
-      <div className="deck">
-        {won ? <Done onDone={onDone} /> : <button className="act hold" onClick={() => { sfx.stay(); setRow(LANGFORD_START); setK(null); }} disabled={row.every((v) => v === null)}><span className="ico" aria-hidden="true">↺</span>clear the row</button>}
-      </div>
-    </>
-  );
-}
-
-// ---------- five queens ----------
-
-export function GuardScene({ onResult, onDone }: Props<unknown>) {
-  const [qs, setQs] = useState<number[]>([]);
-  const cover = queensCover(qs), free = cover.filter((c) => !c).length, won = free === 0;
-  const tap = (i: number) => {
-    if (won) return;
-    if (qs.includes(i)) { sfx.tap(); return setQs(qs.filter((q) => q !== i)); }
-    if (qs.length >= GUARD_QUEENS) return sfx.stay();
-    sfx.pop();
-    const next = [...qs, i];
-    setQs(next);
-    if (queensCover(next).every(Boolean)) { sfx.win(); onResult(true); }
-  };
-  const cap = won ? 'not a square unguarded. cracked it!' : qs.length === 0 ? 'tap a square to put a queen on it' : qs.length === GUARD_QUEENS ? `${free} ${free === 1 ? 'square is' : 'squares are'} still safe from them` : '';
-  return (
-    <>
-      <div className="scene skin-guard">
-        <div className="xcount" role="status"><b>{GUARD_QUEENS - qs.length}</b> {GUARD_QUEENS - qs.length === 1 ? 'queen' : 'queens'} in hand</div>
-        <div className="xchess" role="group" aria-label="The chessboard">
-          {cover.map((hit, i) => <button key={i} className={`xsq${(Math.floor(i / 8) + i) % 2 ? ' dark' : ''}${hit ? ' hit' : ''}`} onClick={() => tap(i)} disabled={won}
-            aria-label={`Row ${Math.floor(i / 8) + 1}, column ${(i % 8) + 1}: ${qs.includes(i) ? 'a queen' : hit ? 'guarded' : 'not guarded'}`}>{qs.includes(i) ? '♛' : ''}</button>)}
-        </div>
-        <Cap text={cap} out={won ? 'cracked' : null} />
-      </div>
-      <div className="deck">
-        {won ? <Done onDone={onDone} /> : <button className="act hold" onClick={() => { sfx.stay(); setQs([]); }} disabled={!qs.length}><span className="ico" aria-hidden="true">↺</span>clear the board</button>}
-      </div>
-    </>
-  );
-}
-
-// ---------- the monkey and the coconuts ----------
-
-const NTH = ['first', 'second', 'third', 'fourth', 'fifth'];
-export function CoconutScene({ cracks, onResult, onDone }: Props<unknown>) {
-  const [typed, setTyped] = useState('');
-  const [out, setOut] = useState<{ won: boolean; cracked: boolean; n: number } | null>(null);
-  const n = /^\d{1,6}$/.test(typed) ? Number(typed) : 0;
-  const count = () => {
-    const v = coconutJudge(n);
-    onResult(v.won); if (v.won) sfx.win(); else sfx.lose();
-    setOut({ won: v.won, cracked: v.won && cracks, n });
-  };
-  const night = out ? coconutNight(out.n) : null;
-  const cap = !out || !night ? '' : out.won ? 'the smallest pile there is. cracked it!' : night.stuck < 0 ? 'that pile works. so does a smaller one'
-    : night.stuck === 5 ? `in the morning ${night.found[5]} are left, and that will not share by five` : `the ${NTH[night.stuck]} sailor finds ${night.found[night.stuck]}: one for the monkey, and the rest will not share by five`;
-  return (
-    <>
-      <div className="scene skin-coconut">
-        <div className="xowl" aria-hidden="true">🐒</div>
-        <div className="xnight" aria-hidden={!night}>
-          {[0, 1, 2, 3, 4, 5].map((i) => {
-            const f = night && i < night.found.length ? night.found[i] : null, bad = night && night.stuck === i;
-            return <span key={i} className={`${f === null ? 'none' : ''}${bad ? ' bad' : ''}`}><small>{i < 5 ? `${i + 1}` : '☀'}</small><b>{f ?? ''}</b></span>;
-          })}
-        </div>
-        <label className="xpile">the pile<input inputMode="numeric" value={typed} placeholder="?" disabled={out?.won} aria-label="How many coconuts in the pile"
-          onChange={(e) => { setTyped(e.target.value.replace(/\D/g, '').slice(0, 6)); if (!out?.won) setOut(null); }} /></label>
-        <Cap text={cap} out={out} />
-      </div>
-      <div className="deck">
-        {out?.won ? <Done onDone={onDone} /> : <button className="act big step" onClick={count} disabled={n < 1 || out !== null}><span className="ico" aria-hidden="true">🥥</span>{n < 1 ? 'how many?' : `${n} coconuts`}</button>}
-      </div>
     </>
   );
 }
