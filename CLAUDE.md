@@ -34,6 +34,8 @@ npm run build
 open prototypes/mud/index.html    # single file, no build
 
 npm run deploy      # build, then publish the Worker (game + /api) to Cloudflare
+npm run stats -w @ology/api      # what testers did and said (reads the live database)
+npm run migrate -w @ology/api    # apply apps/api/migrations to the live database
 
 # phone apps (from apps/game, after `npm run build` at the root)
 LANG=en_US.UTF-8 npx cap sync       # copy the web build into ios/ and android/
@@ -141,6 +143,14 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   everyone's word. (`parity.ts` is the older workshop core, where the plan is given.)
   A scene must capture `cracks` when it judges: the prop flips once the shell has counted
   the win.
+- **Testers (14 Dec 2026).** `telemetry.ts` sends anonymous play events (launch, open,
+  win, loss, crack, leave, sandbox: the device's random id, build and host, never a name
+  or typed text) to `POST /api/events`, and `Feedback.tsx` sends notes to
+  `POST /api/feedback`; both land in the D1 database `ology` (`apps/api/migrations`).
+  Sharing can be turned off in the profile. Feedback opens from the speech bubble on home
+  and stage screens, the round pill after any result, the posing sheet, and the profile's
+  test-build note. Local development reports as host `dev`, which the stats leave out.
+  No sign-in, greeting page or tutorial: Noah's first test is the game as it is.
 - **CSS names are global** (one `mud.css`): scope a new scene's classes under its
   `.skin-…`, and give keyframes a new name. An unscoped `.board` once broke the mud sign,
   and reused keyframe names (`mud-hop`, `mud-turn`, `mud-bob`) silently replaced others.

@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --profile personal",
-    "types": "wrangler types"
+    "types": "wrangler types",
+    "migrate": "wrangler d1 migrations apply ology --remote --profile personal",
+    "stats": "node stats.mjs"
   },
   "dependencies": {
     "@ology/core": "*"

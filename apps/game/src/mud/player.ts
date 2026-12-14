@@ -5,7 +5,8 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
  * The player. Guest-first: a profile exists from the first launch, on this device, with
  * no sign-in. Signing in (Apple, Google, Game Center, Play Games) will later attach this
  * same save to an account and sync it; see docs/PLATFORM.md. Until then `CloudSave` has
- * no implementation and nothing leaves the device.
+ * no implementation and the save stays on the device. (Anonymous play events are sent
+ * while `share` is on: see telemetry.ts.)
  */
 
 export interface Player {
@@ -16,6 +17,8 @@ export interface Player {
   readonly avatar: number;
   readonly since: string;
   readonly haptics: boolean;
+  /** Share anonymous play stats with the maker. On for testers; the profile turns it off. */
+  readonly share: boolean;
 }
 
 export interface Stats {
@@ -50,7 +53,7 @@ function fresh(): Save {
   const pickN = Math.floor(Math.random() * NAMES.length);
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `g-${Date.now()}-${Math.random()}`;
   return {
-    player: { id, name: NAMES[pickN], avatar: pickN, since: today(), haptics: true },
+    player: { id, name: NAMES[pickN], avatar: pickN, since: today(), haptics: true, share: true },
     stats: { attempts: {}, wins: {}, crackedIn: {}, days: [] },
   };
 }

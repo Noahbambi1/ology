@@ -45,6 +45,9 @@ Ordered roughly by what unblocks what. Nothing here has a date.
   and the two hourglasses (stage 2). Fourteen built. A desktop shell (`apps/desktop`,
   Tauri 2) for Steam.
 
+- **Ready for first testers:** own Cloudflare account and address, a feedback button,
+  anonymous play stats (`npm run stats -w @ology/api`), a test-build note in the profile.
+
 - **Stage 4 opens:** the poisoned wine, the two eggs, the hat line. Twenty built.
 
 - **Seven bridges (stage 1) and the hundred lockers (stage 3).** Idle movement for every

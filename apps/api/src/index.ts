@@ -11,6 +11,11 @@ import { SYSTEM } from './prompt.js';
  *   read. Whatever comes back is parsed by the core before it is sent on, so the only
  *   thing this endpoint can ever return is a well-formed question. It never knows or
  *   says what the answer is: the game works that out on the device.
+ *
+ * POST /api/events { player, build, host, events: [{ kind, puzzle?, n?, ms? }] }
+ *   Anonymous play events from testers: what was opened, won, lost, cracked, left.
+ * POST /api/feedback { player, build, host, puzzle?, feel?, text }
+ *   A note from a tester. `player` is the random id made on the device, nothing more.
  */
 
 const MAX_TEXT = 240;
@@ -109,11 +114,65 @@ async function ask(req: Request, env: Env, ctx: ExecutionContext): Promise<Respo
   return json(req, result);
 }
 
+const KINDS = new Set(['launch', 'open', 'win', 'loss', 'crack', 'leave', 'sandbox']);
+const HOSTS = new Set(['web', 'pages', 'ios', 'android', 'desktop', 'dev']);
+const FEELS = new Set(['too easy', 'just right', 'too hard', 'confusing', 'broken', 'love it', 'idea']);
+const ID = /^[A-Za-z0-9-]{1,64}$/;
+const PUZZLE = /^[a-z0-9-]{1,32}$/;
+const BUILD = /^[a-z0-9 .-]{1,24}$/;
+const whole = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), max) : null);
+
+/** Who is writing: the same three fields on every tester call. Null if any is off. */
+function sender(body: unknown): { player: string; build: string; host: string } | null {
+  const b = body as { player?: unknown; build?: unknown; host?: unknown } | null;
+  if (typeof b?.player !== 'string' || !ID.test(b.player)) return null;
+  if (typeof b.build !== 'string' || !BUILD.test(b.build)) return null;
+  if (typeof b.host !== 'string' || !HOSTS.has(b.host)) return null;
+  return { player: b.player, build: b.build, host: b.host };
+}
+
+async function events(req: Request, env: Env): Promise<Response> {
+  let body: unknown;
+  try { body = await req.json(); } catch { return json(req, { error: 'bad-request' }, 400); }
+  const from = sender(body);
+  const list = (body as { events?: unknown } | null)?.events;
+  if (!from || !Array.isArray(list) || list.length === 0 || list.length > 40) return json(req, { error: 'bad-request' }, 400);
+  if (!(await env.EVENTS.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' })).success) return json(req, { error: 'slow-down' }, 429);
+
+  const add = env.DB.prepare('INSERT INTO events (player, build, host, kind, puzzle, n, ms) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  const rows = [];
+  for (const e of list as { kind?: unknown; puzzle?: unknown; n?: unknown; ms?: unknown }[]) {
+    if (typeof e?.kind !== 'string' || !KINDS.has(e.kind)) continue;
+    const puzzle = typeof e.puzzle === 'string' && PUZZLE.test(e.puzzle) ? e.puzzle : null;
+    rows.push(add.bind(from.player, from.build, from.host, e.kind, puzzle, whole(e.n, 100000), whole(e.ms, 86400000)));
+  }
+  if (rows.length > 0) await env.DB.batch(rows);
+  return json(req, { ok: true, kept: rows.length });
+}
+
+async function feedback(req: Request, env: Env): Promise<Response> {
+  let body: unknown;
+  try { body = await req.json(); } catch { return json(req, { error: 'bad-request' }, 400); }
+  const from = sender(body);
+  const b = body as { puzzle?: unknown; feel?: unknown; text?: unknown } | null;
+  if (!from) return json(req, { error: 'bad-request' }, 400);
+  const feel = typeof b?.feel === 'string' && FEELS.has(b.feel) ? b.feel : null;
+  const text = typeof b?.text === 'string' ? b.text.normalize('NFKC').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 2000) : '';
+  if (!feel && text.length === 0) return json(req, { error: 'empty' }, 400);
+  if (!(await env.NOTES.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' })).success) return json(req, { error: 'slow-down' }, 429);
+  const puzzle = typeof b?.puzzle === 'string' && PUZZLE.test(b.puzzle) ? b.puzzle : null;
+  await env.DB.prepare('INSERT INTO feedback (player, build, host, puzzle, feel, text) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(from.player, from.build, from.host, puzzle, feel, text).run();
+  return json(req, { ok: true });
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     if (pathname === '/api/ask' && req.method === 'POST') return ask(req, env, ctx);
+    if (pathname === '/api/events' && req.method === 'POST') return events(req, env);
+    if (pathname === '/api/feedback' && req.method === 'POST') return feedback(req, env);
     if (pathname === '/api/health') return json(req, { ok: true });
     return json(req, { error: 'not-found' }, 404);
   },

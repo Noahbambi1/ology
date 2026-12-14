@@ -1,5 +1,5 @@
 import { COINS_NINE, COINS_TWELVE, HAT_LINE, HAT_RUN, hatDeal, type HatDeal, type OddPuzzle } from '@ology/core';
-import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { dealForStreak, dealKnaves, induction, type InductionPuzzle, type KnavesPuzzle } from '@ology/core';
 import Scene from './Scene.js';
 import Sandbox from './Sandbox.js';
@@ -20,6 +20,8 @@ import GlassesScene from './GlassesScene.js';
 import HorsesScene from './HorsesScene.js';
 import BridgesScene from './BridgesScene.js';
 import LockersScene from './LockersScene.js';
+import Feedback, { Bubble } from './Feedback.js';
+import { setTelemetry, track } from './telemetry.js';
 import EggsScene from './EggsScene.js';
 import WineScene from './WineScene.js';
 import HatsScene, { HatsSandbox, Hatter } from './HatsScene.js';
@@ -639,6 +641,20 @@ export default function Game() {
     setSaveState((prev) => { const next = fn(prev); storeSave(next); return next; });
   }, []);
   useEffect(() => { setHaptics(save.player.haptics); }, [save.player.haptics]);
+  // Anonymous play stats for the maker (telemetry.ts). Set before the effects below run.
+  setTelemetry(save.player.id, save.player.share);
+  useEffect(() => { track('launch'); }, []);
+  const playing = screen.at === 'play' ? WORLDS[screen.world].id : null;
+  const visit = useRef({ tries: 0 });
+  useEffect(() => {
+    if (!playing) return;
+    const began = Date.now();
+    visit.current = { tries: 0 };
+    track('open', playing);
+    return () => track('leave', playing, visit.current.tries, Date.now() - began);
+  }, [playing]);
+  /** The feedback sheet: about one puzzle, or about the game. */
+  const [fb, setFb] = useState<{ puzzle?: { id: string; name: string } } | null>(null);
   // Lets the updater know when it is safe to swap in a new version (see update.ts).
   useEffect(() => { document.body.dataset.at = screen.at; }, [screen.at]);
 
@@ -685,6 +701,10 @@ export default function Game() {
   const [fx, setFx] = useState<{ id: number; kind: 'win' | 'crack' | 'lose' } | null>(null);
   useEffect(() => { if (screen.at !== 'play') setFx(null); }, [screen.at]);
   const Me = AVATARS[save.player.avatar % AVATARS.length];
+  const fbSheet = fb && <Feedback puzzle={fb.puzzle} onClose={() => setFb(null)} />;
+  const fbBtn = (
+    <button className="hbtn" onClick={() => { sfx.tap(); setFb({}); }} aria-label="Send feedback"><Bubble /></button>
+  );
 
   /* ------------------------------------------------------------------ profile */
   if (screen.at === 'me') {
@@ -708,9 +728,11 @@ export default function Game() {
             muted={muted}
             onSave={(next) => setSave(() => next)}
             onSound={toggleSound}
+            onFeedback={() => { sfx.tap(); setFb({}); }}
             onReset={() => { update(() => ({ cracked: [], posed: [] })); setSave((s) => ({ ...s, stats: { attempts: {}, wins: {}, crackedIn: {}, days: [] } })); }}
           />
         </main>
+        {fbSheet}
       </div>
     );
   }
@@ -726,7 +748,7 @@ export default function Game() {
               <Me />
             </button>
           </div>
-          {sound}
+          <div className="right">{fbBtn}{sound}</div>
         </header>
         <main className="home">
           <h1 className="logo">Ology</h1>
@@ -758,6 +780,7 @@ export default function Game() {
             })}
           </div>
         </main>
+        {fbSheet}
       </div>
     );
   }
@@ -780,7 +803,7 @@ export default function Game() {
             </button>
           </div>
           <h1 className="chip">stage {st.n} · {st.name}</h1>
-          {sound}
+          <div className="right">{fbBtn}{sound}</div>
         </header>
         <main className="home onestage">
           <p className="stally">
@@ -804,6 +827,7 @@ export default function Game() {
           {coming.length > 0 && <p className="soon">on the way: {coming.join(' · ')}</p>}
           <Codex progress={progress} stage={st.n} />
         </main>
+        {fbSheet}
       </div>
     );
   }
@@ -820,6 +844,10 @@ export default function Game() {
     patch({ streak: next });
     buzz(won ? 'win' : 'lose');
     const cracks = next.length >= needOf(world);
+    const tries = (save.stats.attempts[world.id] ?? 0) + 1;
+    visit.current.tries++;
+    track(won ? 'win' : 'loss', world.id, tries);
+    if (cracks && !progress.cracked.includes(world.id)) track('crack', world.id, tries);
     setSave((s) => { const t = recordAttempt(s, world.id, won); return cracks ? recordCrack(t, world.id) : t; });
     if (cracks) {
       update((p) => (p.cracked.includes(world.id) ? p : { ...p, cracked: [...p.cracked, world.id] }));
@@ -854,7 +882,7 @@ export default function Game() {
           {world.Sandbox && (
             <button
               className={`hbtn${screen.sandbox ? ' on' : ''}`}
-              onClick={() => { sfx.tap(); patch({ sandbox: !screen.sandbox, attempt: screen.attempt + 1 }); }}
+              onClick={() => { sfx.tap(); if (!screen.sandbox) track('sandbox', world.id); patch({ sandbox: !screen.sandbox, attempt: screen.attempt + 1 }); }}
               aria-label={screen.sandbox ? 'Back to the puzzle' : 'Open the sandbox'}
               aria-pressed={screen.sandbox}
             >
@@ -881,6 +909,9 @@ export default function Game() {
         />
       )}
       {fx && !screen.sandbox && <Burst key={fx.id} kind={fx.kind} />}
+      {fx && !screen.sandbox && !screen.posing && (
+        <button className="fbpill" onClick={() => { sfx.tap(); setFb({ puzzle: { id: world.id, name: world.name } }); }} aria-label={`Send feedback about ${world.name}`}><Bubble /></button>
+      )}
 
       {screen.posing && (
         <div className="pose" role="dialog" aria-modal="true" aria-label="The puzzle">
@@ -888,9 +919,11 @@ export default function Game() {
             {world.pose(puzzle).map((line, i) => <p key={i}>{line}</p>)}
             {needOf(world) > 1 && <p className="rule">Get it right {needOf(world)} times in a row.</p>}
             <button className="act big" onClick={closePose} autoFocus>ok</button>
+            <button className="fblink" onClick={() => { sfx.tap(); patch({ posing: false }); setFb({ puzzle: { id: world.id, name: world.name } }); }}>something wrong or unclear? tell the maker</button>
           </div>
         </div>
       )}
+      {fbSheet}
     </div>
   );
 }

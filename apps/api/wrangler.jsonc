@@ -22,8 +22,14 @@
   "vars": {
     "ASK_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   },
-  // Questions that need the model, per connection.
+  // What testers do and say (migrations/): play events and feedback. No accounts yet.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ology", "database_id": "06018768-42f4-4b48-9726-77abcc8286b0", "migrations_dir": "migrations" }
+  ],
+  // Per connection: questions that need the model, batches of play events, feedback notes.
   "ratelimits": [
-    { "name": "ASKS", "namespace_id": "2001", "simple": { "limit": 20, "period": 60 } }
+    { "name": "ASKS", "namespace_id": "2001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "EVENTS", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
+    { "name": "NOTES", "namespace_id": "2003", "simple": { "limit": 6, "period": 60 } }
   ]
 }

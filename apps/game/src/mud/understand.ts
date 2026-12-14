@@ -1,4 +1,5 @@
 import { parseFormal, readQuestion, type Asked } from '@ology/core';
+import { API } from './telemetry.js';
 
 /**
  * Turns the words the player typed into a question the cave can answer.
@@ -9,10 +10,6 @@ import { parseFormal, readQuestion, type Asked } from '@ology/core';
  * whether the player lives, are worked out on the device by the core.
  */
 
-// Served by the Worker itself the call is same-origin. Everywhere else (GitHub Pages, the
-// phone apps, local development) it calls out, and the Worker allows those origins.
-const WORKER = 'https://ology.liveformstudios.com';
-const API = typeof location !== 'undefined' && location.origin === WORKER ? '' : WORKER;
 
 export type Understood =
   | { readonly ok: true; readonly q: Asked }

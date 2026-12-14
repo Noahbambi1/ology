@@ -23,7 +23,9 @@ on 14 Dec 2026: one provider, simple stack. When accounts are added:
 
 - *(Built 14 Dec 2026: the Worker `ology` is in the Liveform Studios Cloudflare account (Noah's own, since the move on 14 Dec 2026), serves
   the game at https://ology.liveformstudios.com and has one endpoint, `/api/ask`, which
-  translates typed questions for the cave with Workers AI. No database yet.)*
+  translates typed questions for the cave with Workers AI. The D1 database `ology` exists
+  since the first tester build, holding only anonymous play events and feedback notes;
+  the `players` and `saves` tables below are still to come.)*
 - **One Worker** serves the built web app as static assets and answers a small JSON API
   under `/api`. One deploy, one domain, no CORS. It replaces GitHub Pages as the host.
 - **One D1 database** (SQLite). Two tables: `players` (id, name, avatar, apple_sub,

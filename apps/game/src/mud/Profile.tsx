@@ -17,9 +17,10 @@ interface Props {
   onSave(next: Save): void;
   onSound(): void;
   onReset(): void;
+  onFeedback(): void;
 }
 
-export default function Profile({ save, cracked, total, stages, muted, onSave, onSound, onReset }: Props) {
+export default function Profile({ save, cracked, total, stages, muted, onSave, onSound, onReset, onFeedback }: Props) {
   const [sure, setSure] = useState(false);
   const { player, stats } = save;
   const list = achievements(save, cracked, stages);
@@ -39,6 +40,13 @@ export default function Profile({ save, cracked, total, stages, muted, onSave, o
           onBlur={(e) => { if (!e.target.value.trim()) set({ name: 'Player' }); }}
         />
         <p className="guest">Playing as a guest. Your progress is saved on this {isNative() ? 'phone' : 'device'}.</p>
+      </section>
+
+      <section className="testnote" aria-label="About this test build">
+        <h2>this is a test build</h2>
+        <p>Thank you for trying it. Tell the maker what was fun, what was confusing and what broke.</p>
+        <button className="act hold" onClick={onFeedback}>send feedback</button>
+        <p className="fine">Your progress lives only on this {isNative() ? 'phone' : 'device and browser'}: clearing {isNative() ? 'the app' : 'browser data'} or changing {isNative() ? 'phone' : 'device'} starts it over.</p>
       </section>
 
       <section className="tally" aria-label="Your numbers">
@@ -63,6 +71,7 @@ export default function Profile({ save, cracked, total, stages, muted, onSave, o
         <h2>settings</h2>
         <button className="row" onClick={onSound} aria-pressed={!muted}><span>Sound</span><b>{muted ? 'off' : 'on'}</b></button>
         <button className="row" onClick={() => set({ haptics: !player.haptics })} aria-pressed={player.haptics}><span>Vibration</span><b>{player.haptics ? 'on' : 'off'}</b></button>
+        <button className="row" onClick={() => set({ share: !player.share })} aria-pressed={player.share}><span>Share anonymous play stats<small>which puzzles you open, win, lose and leave. No name, nothing you type.</small></span><b>{player.share ? 'on' : 'off'}</b></button>
         {sure ? (
           <div className="row danger">
             <span>Erase everything you have cracked?</span>
