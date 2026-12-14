@@ -61,6 +61,15 @@
 .mud .dot.solved { background: var(--sun); }
 .mud .dot.here { transform: scale(1.3); box-shadow: 0 2px 0 var(--ink); }
 .mud .dot:disabled { opacity: .35; cursor: default; }
+.mud .snd {
+  position: absolute; top: -2px; right: 12px; width: 40px; height: 36px; pointer-events: auto;
+  display: grid; place-items: center; background: #fff;
+  border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink);
+  transform: rotate(2deg); transition: transform .08s, box-shadow .08s;
+}
+.mud .snd:active { transform: rotate(2deg) translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.mud .snd.off { background: var(--paper-2); }
+@media (max-width: 420px) { .mud .snd { right: 8px; width: 36px; height: 32px; } }
 
 /* ---------- thought bubbles ---------- */
 .mud .think {

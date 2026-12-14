@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { playLadderRound, type InductionPuzzle, type LadderVerb } from '@ology/core';
 import { Cloud, KidBack, KidFront, KidMini, MudFace } from './art.js';
+import { sfx } from './sound.js';
 
 /**
  * One level of the muddy children, staged. See ADR-0006.
@@ -130,20 +131,25 @@ export default function MudScene({ puzzle: p, isLast, onWin, onNext, onRetry }: 
         answer.current = (v) => { answer.current = null; set({ asking: false }); res(v); };
         set({ asking: true });
       });
-    const pop = (which: 'clean' | 'mud') =>
+    const pop = (which: 'clean' | 'mud') => {
+      sfx.pop();
       set(which === 'clean'
         ? { popped: 'clean', clean: 'gone', mud: 'alive' }
         : { popped: 'mud', mud: 'gone', clean: 'alive' });
+    };
     const hop = (who: readonly number[]) => {
       set({ hopping: who });
       later(() => set({ hopping: [] }), 580);
     };
     const stepOut = (who: readonly number[], lead: number) => {
       who.forEach((m, q) =>
-        later(() => { if (!cancelled) setS((prev) => ({ ...prev, fwd: [...prev.fwd, m] })); }, lead + q * 90));
+        later(() => {
+          sfx.step(true);
+          setS((prev) => ({ ...prev, fwd: [...prev.fwd, m] }));
+        }, lead + q * 90));
     };
     const finish = (won: boolean) => {
-      if (won) onWinRef.current();
+      if (won) { onWinRef.current(); sfx.win(); } else sfx.lose();
       set({ done: won ? 'won' : 'lost' });
     };
 
@@ -153,15 +159,18 @@ export default function MudScene({ puzzle: p, isLast, onWin, onNext, onRetry }: 
       setS(START);
       await beat(60);
       set({ entered: true });
+      for (let k = 0; k < p.n; k++) later(() => sfx.enter(k), k * 90);
       await beat(p.n * 90 + 380);
 
       // The sign goes up where everyone can see everyone see it.
       set({ sign: true });
+      later(() => sfx.sign(), 180);
       cap('at least one of you is muddy');
       await beat(1450);
 
       // The two of you that are still possible.
       set({ think: true });
+      sfx.think();
       await beat(850);
 
       if (p.seen === 0) {
@@ -183,6 +192,7 @@ export default function MudScene({ puzzle: p, isLast, onWin, onNext, onRetry }: 
         const { movers, outcome } = playLadderRound(p, round, verb);
 
         if (verb === 'step') {
+          sfx.step();
           set({ fwd: [0] });
           await beat(560);
           if (outcome.kind === 'won') {
@@ -206,6 +216,7 @@ export default function MudScene({ puzzle: p, isLast, onWin, onNext, onRetry }: 
         }
 
         // Staying put — and so does everyone, unless this is their round.
+        sfx.stay();
         hop([0, ...others.filter((q) => !movers.includes(q))]);
         stepOut(movers, 130);
         await beat(930);
@@ -355,11 +366,11 @@ export default function MudScene({ puzzle: p, isLast, onWin, onNext, onRetry }: 
             </button>
           </>
         ) : s.done === 'won' ? (
-          <button className="act big" onClick={onNext}>
+          <button className="act big" onClick={() => { sfx.tap(); onNext(); }}>
             <span className="ico" aria-hidden="true">{isLast ? '★' : '▸'}</span>{isLast ? 'start over' : 'next'}
           </button>
         ) : (
-          <button className="act big" onClick={onRetry}>
+          <button className="act big" onClick={() => { sfx.tap(); onRetry(); }}>
             <span className="ico" aria-hidden="true">↺</span>try again
           </button>
         )}

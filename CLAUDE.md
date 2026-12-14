@@ -83,12 +83,16 @@ The muddy children is in the real app, to the ADR-0006 standard:
 - `apps/game/src/mud/` — `MudScene` stages one level (timing and staging only; it asks
   the core who moves and whether the player was right), `MudGame` holds the ladder,
   level dots and saved progress, `art.tsx` is the doodle kids, `mud.css` the world.
+- `apps/game/src/mud/sound.ts` — all sound is synthesised in code (no audio files). A
+  stay is a low falling thump, a step a bright rising slide; they must never be
+  confusable by ear. Audio stays locked until the first touch, so intro sounds before
+  that are dropped. Mute button top-right, remembered on the device.
 - **Art rule:** hair is never brown and stays on top of the head. Mud is the only brown
   on the page. Nothing else may be brown.
 - **Layout rule:** `place()` stacks the scene up from the ground — kids, thought bubbles
   on the player's head, the `≥1` sign on a planted post. Nothing floats.
 
-**Next, in order:** sound (a stay should sound different from a step); a second skin of
+**Next, in order:** a second skin of
 this core (blue-eyed islanders) so the Codex merge can fire; then rebuild `knaves` to the
 same standard, starting from its own n=1 ladder. See `docs/ROADMAP.md`.
 

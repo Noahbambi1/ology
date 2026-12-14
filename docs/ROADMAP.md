@@ -33,7 +33,8 @@ document, and the gap is mostly motion and presentation rather than logic.
       playing one round of itself, not by explaining.
 - [ ] **A real Codex screen.** Entries, merge state, and the structures named. Currently
       the merge is a one-off card on the result screen and is not revisitable.
-- [ ] **Sound.** Sparse and diegetic. A pass should sound different from a declaration.
+- [x] **Sound.** Sparse and diegetic, synthesised in code. Done for the muddy children;
+      each rebuilt core adds its own to the same module.
 
 ## Then — content depth
 
