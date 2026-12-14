@@ -180,7 +180,12 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   desktop size, then rebuild what is bare. Stage 1 is done: the three lean ones (frogs and
   toads, four cards, last stone) moved out of `BatchA.tsx` into `Warmups.tsx` with their
   own scenes (a pond with hopping, a card table with real flips, a drawn crow on a wall)
-  and drawn card faces. Stages 2 to 6 still hold lean scenes with `Glyph` faces.
+  and drawn card faces. Stage 2 is done too: Portia's caskets, nim, the three jugs, the
+  magic square and the four knights moved into `Tricky.tsx` (Belmont with chests that
+  open, the fox's matches on a table, jugs on a bar that tip and fill, a turtle's shell,
+  a framed board with knights that land). A new scene's static children sit under the
+  paper grid overlay unless lifted (`position: relative; z-index: 2`). Stages 3 to 6
+  still hold lean scenes with `Glyph` faces.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage
   must not shut a tester out.

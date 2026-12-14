@@ -1,5 +1,6 @@
 import { CASKETS_RUN, JOSEPHUS_RUN, WASON_RUN, casketsDeal, censusDeal, josephusDeal, wasonDeal, type CasketsDeal, type CensusDeal, type JosephusDeal, type WasonDeal } from '@ology/core';
-import { CasketsScene, CensusScene, DecantScene, Glyph, GuariniScene, JosephusScene, LightsScene, LoshuScene, NimScene, SendScene, portiaSays } from './BatchA.js';
+import { CensusScene, Glyph, JosephusScene, LightsScene, SendScene } from './BatchA.js';
+import { CasketFace, CasketsScene, DecantScene, GuariniScene, JugsFace, KnightsFace, LoshuFace, LoshuScene, NimFace, NimScene, portiaSays } from './Tricky.js';
 import { CardsFace, FrogsScene, PondFace, StonesFace, TakeScene, WasonScene, wasonRule } from './Warmups.js';
 import type { World } from './Game.js';
 
@@ -44,7 +45,7 @@ export const PEBBLES: World<null> = {
 
 export const NIMW: World<null> = {
   id: 'nim', name: 'nim', stage: 2, need: 1,
-  Face: () => <Glyph>|||</Glyph>, deal: () => null, title: () => 'nim',
+  Face: NimFace, deal: () => null, title: () => 'nim',
   pose: () => [
     'Three rows of matches: three, four and five.',
     'You and the fox take turns. On your turn, take as many as you like, but all from one row.',
@@ -61,9 +62,9 @@ export const NIMW: World<null> = {
 
 export const LOSHU: World<null> = {
   id: 'loshu', name: 'the magic square', stage: 2, need: 1,
-  Face: () => <Glyph>▦</Glyph>, deal: () => null, title: () => 'the magic square',
+  Face: LoshuFace, deal: () => null, title: () => 'the magic square',
   pose: () => [
-    'A square of nine boxes. Put in the numbers 1 to 9, each once.',
+    'A turtle comes out of the river with nine plates on its shell, three by three. Put the numbers 1 to 9 on them, each once.',
     'Every row, every column and both diagonals must add up to the same total.',
   ],
   Play: LoshuScene,
@@ -94,7 +95,7 @@ export const CARDS: World<WasonDeal> = {
 
 export const TAVERN: World<null> = {
   id: 'tavern', name: 'the three jugs', stage: 2, need: 1,
-  Face: () => <Glyph>8·5·3</Glyph>, deal: () => null, title: () => 'three jugs',
+  Face: JugsFace, deal: () => null, title: () => 'three jugs',
   pose: () => [
     'An eight-pint jug full of ale, and two empty jugs that hold five pints and three. None has any marks.',
     'Share the ale equally: four pints and four. You can only pour one jug into another until the first is empty or the second is full.',
@@ -111,7 +112,7 @@ export const TAVERN: World<null> = {
 
 export const GUARINI: World<null> = {
   id: 'guarini', name: 'the four knights', stage: 2, need: 1,
-  Face: () => <Glyph>♞♘</Glyph>, deal: () => null, title: () => 'four knights',
+  Face: KnightsFace, deal: () => null, title: () => 'four knights',
   pose: () => [
     'A tiny board, three squares by three. Two white knights in the top corners, two black knights in the bottom corners.',
     'Make them change places: white at the bottom, black at the top. They move as knights do, one at a time, in any order, never two on a square.',
@@ -145,7 +146,7 @@ export const LAMPS: World<null> = {
 
 export const CASKETS: World<CasketsDeal> = {
   id: 'caskets', name: 'Portia’s caskets', stage: 2, need: CASKETS_RUN,
-  Face: () => <Glyph>⚱</Glyph>, deal: (streak) => casketsDeal(Math.random, streak), title: () => 'three caskets',
+  Face: CasketFace, deal: (streak) => casketsDeal(Math.random, streak), title: () => 'three caskets',
   pose: (d) => [
     'Three caskets: gold, silver and lead. Portia’s portrait is in one of them.',
     'Each lid carries an inscription about where the portrait is.',
