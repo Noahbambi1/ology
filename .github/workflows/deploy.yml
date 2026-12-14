@@ -14,12 +14,11 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  web:
+  # Build and deploy are separate jobs, as GitHub recommends: deploying in the same job as
+  # the upload sometimes fails to find the artifact it has just uploaded.
+  build:
     if: vars.DEPLOY_PAGES == 'true'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,5 +34,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/game/dist
+  web:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
