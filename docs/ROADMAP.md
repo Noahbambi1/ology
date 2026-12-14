@@ -30,6 +30,10 @@ Ordered roughly by what unblocks what. Nothing here has a date.
   wins (`guards.ts`). Knights and knaves is now level 2 and opens after it. Home cards
   show stage and level.
 
+- **Stages are difficulty (ADR-0008).** Home screen grouped into six stages; a stage opens
+  at 80% of the one before. Full catalogue in `PUZZLES.md`. Two more stage 1 puzzles
+  built: the river (wolf, goat, cabbage) and the well (water jugs).
+
 ## Next — make it feel like a game
 
 Each remaining core gets the same treatment, one at a time (ADR-0007): a posing, a dealer

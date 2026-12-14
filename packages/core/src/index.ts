@@ -8,6 +8,8 @@ export * from './puzzles/induction.js';
 export * from './puzzles/play.js';
 export * from './puzzles/knavesPlay.js';
 export * from './puzzles/guards.js';
+export * from './puzzles/river.js';
+export * from './puzzles/jugs.js';
 export * from './puzzles/parity.js';
 
 import { knaves } from './puzzles/knaves.js';

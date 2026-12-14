@@ -6,7 +6,10 @@ import KnavesScene from './KnavesScene.js';
 import KnavesSandbox from './KnavesSandbox.js';
 import GuardsScene from './GuardsScene.js';
 import GuardsSandbox from './GuardsSandbox.js';
-import { Dragon, GateKid, WobbleDefs } from './art.js';
+import RiverScene from './RiverScene.js';
+import JugsScene from './JugsScene.js';
+import { ON_THE_WAY, STAGES } from './catalogue.js';
+import { Dragon, GateKid, Goat, Jug, WobbleDefs } from './art.js';
 import { ISLE, MUD, type SceneSkin } from './skins.js';
 import { isMuted, setMuted, sfx, unlock } from './sound.js';
 import './mud.css';
@@ -35,12 +38,12 @@ interface PlayProps<P> {
 interface World<P = unknown> {
   readonly id: string;
   readonly name: string;
-  /** Where it sits in the arc, e.g. "1 · 2" for stage 1, level 2 (docs/GAME-DESIGN.md). */
-  readonly level: string;
+  /** Difficulty tier, 1 (easiest) to 6. Nothing else: any kind of puzzle can be in any stage. */
+  readonly stage: number;
+  /** Wins in a row to crack it. Dealt puzzles take 3; a fixed puzzle is solved once. */
+  readonly need?: number;
   /** The picture on its home card. */
   readonly Face: ComponentType;
-  /** The world that must be cracked before this one opens. */
-  readonly after?: string;
   deal(streak: readonly P[]): P;
   title(puzzle: P): string;
   /** The puzzle, as it is told. */
@@ -52,13 +55,12 @@ interface World<P = unknown> {
   readonly why: readonly string[];
 }
 
-function inductionWorld(skin: SceneSkin, opts: { level: string; sandbox: boolean; after?: string }): World<InductionPuzzle> {
+function inductionWorld(skin: SceneSkin, opts: { stage: number; sandbox: boolean }): World<InductionPuzzle> {
   return {
     id: skin.id,
-    level: opts.level,
+    stage: opts.stage,
     name: skin.name,
     Face: () => <skin.Front who={1} marked />,
-    after: opts.after,
     deal(streak) {
       const [lo, hi] = skin.crowd;
       const n = lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -76,7 +78,7 @@ function inductionWorld(skin: SceneSkin, opts: { level: string; sandbox: boolean
 const CAVE: World<null> = {
   id: 'cave',
   name: 'the cave',
-  level: '1 · 1',
+  stage: 1,
   Face: () => <Dragon side={0} told={null} />,
   deal: () => null,
   title: () => 'two dragons',
@@ -100,8 +102,7 @@ const CAVE: World<null> = {
 const CASTLE: World<KnavesPuzzle> = {
   id: 'castle',
   name: 'the castle',
-  level: '1 · 2',
-  after: 'cave',
+  stage: 2,
   Face: () => <GateKid who={0} nature="knight" />,
   deal: (streak) => dealKnaves(Math.random, 3, streak),
   title: () => 'three at the gate',
@@ -121,13 +122,58 @@ const CASTLE: World<KnavesPuzzle> = {
   ],
 };
 
-// Order is the order of the arc. Stage 1 is deduction: the two guards, then knights and
-// knaves. Stage 3 is common knowledge and its rematch.
+const RIVER: World<null> = {
+  id: 'river',
+  name: 'the river',
+  stage: 1,
+  need: 1,
+  Face: Goat,
+  deal: () => null,
+  title: () => 'the crossing',
+  pose: () => [
+    'A farmer has to get a wolf, a goat and a cabbage across a river.',
+    'The boat holds the farmer and one other thing.',
+    'Left alone together, the wolf eats the goat. Left alone together, the goat eats the cabbage.',
+    'Get all three across.',
+  ],
+  Play: RiverScene,
+  why: [
+    'The goat is the trouble: it cannot be left with either of the others. So it goes first.',
+    'The move nobody tries is bringing something back. Take the wolf over, and bring the goat back with you.',
+    'Then the cabbage goes over to the wolf, and the last trip fetches the goat.',
+  ],
+};
+
+const JUGS: World<null> = {
+  id: 'well',
+  name: 'the well',
+  stage: 1,
+  need: 1,
+  Face: () => <span className="fit"><Jug size={3} level={0.66} /></span>,
+  deal: () => null,
+  title: () => 'two jugs',
+  pose: () => [
+    'You have two jugs and a well. One jug holds exactly 3. The other holds exactly 5. Neither has any marks.',
+    'You can fill a jug at the well, empty one on the ground, or pour one into the other until it runs out or the other is full.',
+    'Measure out exactly 4.',
+    'The well is low: you get 8 moves.',
+  ],
+  Play: JugsScene,
+  why: [
+    'Fill the 5 and pour it into the 3: what is left in the 5 is exactly 2. The jugs measure differences, not just their own sizes.',
+    'Empty the 3 and move the 2 into it. Now the 3 has room for exactly 1.',
+    'Fill the 5 again and top up the 3. One leaves the 5, and 4 stays behind.',
+  ],
+};
+
+// A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
+  RIVER,
+  JUGS,
   CAVE,
   CASTLE,
-  inductionWorld(MUD, { level: '3 · 1', sandbox: true }),
-  inductionWorld(ISLE, { level: '3 · 2', sandbox: false, after: 'mud' }),
+  inductionWorld(MUD, { stage: 2, sandbox: true }),
+  inductionWorld(ISLE, { stage: 3, sandbox: false }),
 ];
 
 /* ---------------------------------------------------------------- progress */
@@ -155,7 +201,16 @@ function saveProgress(p: Progress) {
 }
 
 const cracked = (p: Progress, id: string) => p.cracked.includes(id);
-const open = (p: Progress, w: World) => !w.after || cracked(p, w.after);
+const inStage = (n: number) => WORLDS.filter((w) => w.stage === n);
+/** A stage opens when most of the one before it is cracked: 80%, rounded down, at least one. */
+const stageOpen = (p: Progress, n: number): boolean => {
+  if (n <= 1) return true;
+  const prev = inStage(n - 1);
+  if (prev.length === 0) return stageOpen(p, n - 1);
+  const need = Math.max(1, Math.floor(prev.length * 0.8));
+  return stageOpen(p, n - 1) && prev.filter((w) => cracked(p, w.id)).length >= need;
+};
+const needOf = (w: World) => w.need ?? NEED;
 
 type Screen =
   | { at: 'home' }
@@ -229,28 +284,39 @@ export default function Game() {
         <header className="hud">{sound}</header>
         <main className="home">
           <h1 className="logo">Ology</h1>
-          <div className="cards">
-            {WORLDS.map((w, i) => {
-              const isOpen = open(progress, w);
-              const isCracked = cracked(progress, w.id);
-              return (
-                <button
-                  key={w.id}
-                  className={`card${isOpen ? '' : ' locked'}${isCracked ? ' done' : ''}`}
-                  disabled={!isOpen}
-                  onClick={() => { sfx.tap(); setScreen(enter(i, !progress.posed.includes(w.id))); }}
-                  aria-label={isOpen ? `${w.name}${isCracked ? ', cracked' : ''}` : 'Locked'}
-                >
-                  <span className="pic">
-                    {isOpen ? <w.Face /> : <span className="q">?</span>}
-                  </span>
-                  <span className="lvl">level {w.level}</span>
-                  <span className="name">{isOpen ? w.name : '? ? ?'}</span>
-                  <span className={`medal${isCracked ? ' on' : ''}`} aria-hidden="true">{isCracked ? '★ cracked' : isOpen ? 'unsolved' : 'locked'}</span>
-                </button>
-              );
-            })}
-          </div>
+          {STAGES.map((st) => {
+            const worlds = inStage(st.n);
+            const isOpen = stageOpen(progress, st.n);
+            const coming = ON_THE_WAY[st.n] ?? [];
+            return (
+              <section key={st.n} className={`stage${isOpen ? '' : ' shut'}`} aria-label={`Stage ${st.n}, ${st.name}`}>
+                <h2><b>stage {st.n}</b> {st.name}{!isOpen && <i> · locked</i>}</h2>
+                <div className="cards">
+                  {worlds.map((w) => {
+                    const isCracked = cracked(progress, w.id);
+                    return (
+                      <button
+                        key={w.id}
+                        className={`card${isOpen ? '' : ' locked'}${isCracked ? ' done' : ''}`}
+                        disabled={!isOpen}
+                        onClick={() => { sfx.tap(); setScreen(enter(WORLDS.indexOf(w), !progress.posed.includes(w.id))); }}
+                        aria-label={isOpen ? `${w.name}${isCracked ? ', cracked' : ''}` : 'Locked'}
+                      >
+                        <span className="pic">
+                          {isOpen ? <w.Face /> : <span className="q">?</span>}
+                        </span>
+                        <span className="name">{isOpen ? w.name : '? ? ?'}</span>
+                        <span className={`medal${isCracked ? ' on' : ''}`} aria-hidden="true">{isCracked ? '★ cracked' : isOpen ? 'unsolved' : 'locked'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {coming.length > 0 && (
+                  <p className="soon">{worlds.length > 0 ? 'on the way: ' : 'not built yet: '}{coming.join(' · ')}</p>
+                )}
+              </section>
+            );
+          })}
           <Codex progress={progress} />
         </main>
       </div>
@@ -266,7 +332,7 @@ export default function Game() {
   const result = (won: boolean) => {
     const next = won ? [...streak, puzzle] : [];
     patch({ streak: next });
-    if (next.length >= NEED) {
+    if (next.length >= needOf(world)) {
       update((p) => (p.cracked.includes(world.id) ? p : { ...p, cracked: [...p.cracked, world.id] }));
     }
   };
@@ -291,8 +357,8 @@ export default function Game() {
         </div>
         <h1 className="chip">{screen.sandbox ? 'sandbox' : world.title(puzzle)}</h1>
         {!screen.sandbox && (
-          <div className="run" role="img" aria-label={`${streak.length} of ${NEED} in a row`}>
-            {Array.from({ length: NEED }, (_, i) => <i key={i} className={i < streak.length ? 'on' : ''} />)}
+          <div className="run" role="img" aria-label={`${streak.length} of ${needOf(world)} in a row`} hidden={needOf(world) === 1}>
+            {Array.from({ length: needOf(world) }, (_, i) => <i key={i} className={i < streak.length ? 'on' : ''} />)}
           </div>
         )}
         <div className="right">
@@ -319,7 +385,7 @@ export default function Game() {
         <world.Play
           key={`${world.id}:${screen.attempt}`}
           puzzle={puzzle}
-          cracks={streak.length === NEED - 1}
+          cracks={streak.length === needOf(world) - 1}
           onResult={result}
           onAgain={again}
           onDone={() => setScreen({ at: 'home' })}
@@ -330,7 +396,7 @@ export default function Game() {
         <div className="pose" role="dialog" aria-modal="true" aria-label="The puzzle">
           <div className="sheet">
             {world.pose(puzzle).map((line, i) => <p key={i}>{line}</p>)}
-            <p className="rule">Get it right {NEED} times in a row.</p>
+            {needOf(world) > 1 && <p className="rule">Get it right {needOf(world)} times in a row.</p>}
             <button className="act big" onClick={closePose} autoFocus>ok</button>
           </div>
         </div>

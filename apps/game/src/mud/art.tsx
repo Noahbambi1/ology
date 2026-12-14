@@ -492,3 +492,116 @@ export function Torch({ style }: { style: React.CSSProperties }) {
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ the river */
+
+const S = { stroke: INK, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+
+export function Wolf() {
+  return (
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M14 70 Q8 40 26 34 L22 12 L38 26 Q44 24 50 26 L64 10 L60 34 Q76 44 66 70 Z" fill="#8f98a8" strokeWidth="3.2" />
+        <path d="M30 70 Q28 52 42 50 Q56 52 54 70 Z" fill="#e9edf2" strokeWidth="2.6" />
+        <path d="M32 44 L40 46 M56 44 L48 46" strokeWidth="2.6" />
+        <circle cx="35" cy="49" r="2.6" fill={INK} stroke="none" />
+        <circle cx="51" cy="49" r="2.6" fill={INK} stroke="none" />
+        <path d="M39 58 H47 L43 63 Z" fill={INK} strokeWidth="2" />
+        <path d="M36 66 l3 4 l3 -4 M44 66 l3 4 l3 -4" fill="#fff" strokeWidth="2" />
+      </g>
+    </svg>
+  );
+}
+
+export function Goat() {
+  return (
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M28 26 Q18 10 8 14 Q18 16 22 30 M52 26 Q62 10 72 14 Q62 16 58 30" fill="none" strokeWidth="4" />
+        <path d="M22 34 L8 38 L22 42 M58 34 L72 38 L58 42" fill="#fff" strokeWidth="2.8" />
+        <path d="M22 28 Q40 16 58 28 Q62 52 50 66 Q40 72 30 66 Q18 52 22 28 Z" fill="#fff" strokeWidth="3.2" />
+        <circle cx="32" cy="40" r="2.8" fill={INK} stroke="none" />
+        <circle cx="48" cy="40" r="2.8" fill={INK} stroke="none" />
+        <path d="M33 56 Q40 62 47 56 Q40 50 33 56 Z" fill="#ffb6c1" strokeWidth="2.4" />
+        <path d="M36 68 Q40 80 44 68" fill="#fff" strokeWidth="2.6" />
+      </g>
+    </svg>
+  );
+}
+
+export function Cabbage() {
+  return (
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M10 46 Q4 22 28 24 Q40 8 54 22 Q78 22 70 48 Q70 72 40 72 Q10 72 10 46 Z" fill="#7fd05a" strokeWidth="3.2" />
+        <path d="M40 72 Q36 50 40 30 M40 56 Q26 50 20 38 M40 52 Q54 48 60 36 M40 44 Q32 38 30 30 M40 42 Q48 36 50 30" fill="none" strokeWidth="2.4" />
+      </g>
+    </svg>
+  );
+}
+
+export function Farmer() {
+  return (
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M22 78 Q20 54 40 54 Q60 54 58 78 Z" fill="#3d8fd4" strokeWidth="3.2" />
+        <circle cx="40" cy="38" r="17" fill={SKIN} strokeWidth="3.2" />
+        <path d="M10 26 H70 M22 26 Q24 6 40 6 Q56 6 58 26 Z" fill="#f2c14e" strokeWidth="3.2" />
+        <circle cx="34" cy="38" r="2.4" fill={INK} stroke="none" />
+        <circle cx="46" cy="38" r="2.4" fill={INK} stroke="none" />
+        <path d="M34 45 Q40 50 46 45" fill="none" strokeWidth="2.6" />
+      </g>
+    </svg>
+  );
+}
+
+export function Rowboat() {
+  return (
+    <svg viewBox="0 0 160 50" preserveAspectRatio="none" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M4 8 H156 Q150 44 124 46 H36 Q10 44 4 8 Z" fill="#b9814a" strokeWidth="3.4" />
+        <path d="M12 22 H148" strokeWidth="2.4" fill="none" />
+      </g>
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ the well */
+
+/** A plain jug with no marks on it. `level` is how full, 0 to 1. */
+export function Jug({ size, level }: { size: number; level: number }) {
+  const h = 26 + size * 16;          // taller jugs hold more
+  const top = 118 - h;
+  const water = h * level;
+  return (
+    <svg viewBox="0 0 80 124" aria-hidden="true">
+      <defs>
+        <clipPath id={`jug${size}`}><path d={`M14 ${top} H66 V110 Q66 118 58 118 H22 Q14 118 14 110 Z`} /></clipPath>
+      </defs>
+      <g filter="url(#wob)" {...S}>
+        <path d={`M14 ${top} H66 V110 Q66 118 58 118 H22 Q14 118 14 110 Z`} fill="#ffffffaa" strokeWidth="3.4" />
+        <rect x="10" y={118 - water} width="60" height={water + 2} fill="#4db6f0" stroke="none" clipPath={`url(#jug${size})`} style={{ transition: 'y .45s, height .45s' }} />
+        <path d={`M14 ${top} H66 V110 Q66 118 58 118 H22 Q14 118 14 110 Z`} fill="none" strokeWidth="3.4" />
+        <path d={`M10 ${top} H70`} strokeWidth="4" />
+        <path d={`M66 ${top + 10} Q80 ${top + 12} 78 ${top + 26} Q76 ${top + 36} 66 ${top + 34}`} fill="none" strokeWidth="3.4" />
+      </g>
+    </svg>
+  );
+}
+
+export function Well() {
+  return (
+    <svg viewBox="0 0 120 130" aria-hidden="true">
+      <g filter="url(#wob)" {...S}>
+        <path d="M24 60 V22 M96 60 V22" strokeWidth="5" />
+        <path d="M8 26 L60 4 L112 26 Z" fill="#e8544a" strokeWidth="3.4" />
+        <path d="M24 34 H96" strokeWidth="3" />
+        <path d="M60 34 V52" strokeWidth="2.6" />
+        <path d="M52 52 H68 L66 66 H54 Z" fill="#b9814a" strokeWidth="2.8" />
+        <path d="M12 64 H108 V118 Q108 126 100 126 H20 Q12 126 12 118 Z" fill="#b8b3c4" strokeWidth="3.4" />
+        <ellipse cx="60" cy="64" rx="48" ry="9" fill="#4db6f0" strokeWidth="3.2" />
+        <path d="M12 86 H108 M12 106 H108 M40 64 V86 M80 64 V86 M26 86 V106 M60 86 V106 M94 86 V106 M40 106 V126 M80 106 V126" strokeWidth="2.2" fill="none" opacity=".5" />
+      </g>
+    </svg>
+  );
+}

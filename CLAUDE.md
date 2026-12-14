@@ -12,7 +12,7 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): cave, castle, muddy children, islanders.
+apps/game         React client. The doodle game (src/mud): six worlds so far, grouped by stage.
                   The earlier plain client (all four cores) lives on at `#workshop`.
 prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
 docs/             design doc + ADRs
@@ -22,7 +22,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 46 property tests over the puzzle generators and the dealer
+npm test            # 52 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -49,9 +49,11 @@ Node 22+. Workspaces, so run from the repo root.
   hints, no bubbles, no explaining captions, no n=1 on-ramp. Consequences, never reasons.
   Fresh deal every attempt; three in a row cracks it. A sandbox for thinking on the first
   meeting with a core. The explanation comes last, in the Codex. (ADR-0007)
-- **The arc is the six stages** in `docs/GAME-DESIGN.md`. Each world carries a level,
-  "stage · level". Stage 1 (deduction): level 1 the two guards, level 2 knights and
-  knaves. Stage 3 (common knowledge): muddy children, then the islanders.
+- **A stage is a difficulty tier and nothing else** (ADR-0008). Stage 1 is easiest, stage
+  6 near impossible; each holds many puzzles of any kind. No themes per stage, no level
+  numbers. `docs/PUZZLES.md` is the catalogue of every famous puzzle and its stage; keep
+  it and `apps/game/src/mud/catalogue.ts` in step when building one. Noah has had to
+  correct this several times: do not reintroduce themed stages.
 - **Each puzzle gets its own look, in the mythology it is famous for**, and the style
   should evolve from puzzle to puzzle. Not every puzzle is about people (the two guards
   are dragons in a cave). Still chunky, bright and hand-drawn throughout.
@@ -82,6 +84,8 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   `dealForStreak` (fresh deals; a completed run of three always holds two earned steps of
   different lengths, which is tested to defeat every fixed habit), `sandboxRound`.
   Exhaustively tested for every line-up of up to seven.
+- `packages/core/src/puzzles/river.ts`, `jugs.ts` — fixed puzzles (wolf/goat/cabbage; a 3
+  and a 5 make 4 within 8 moves). Solved once to crack. `RiverScene.tsx`, `JugsScene.tsx`.
 - `packages/core/src/puzzles/guards.ts` — the two guards. Nothing is dealt: the world is
   only narrowed by what the player's one question pins down, and if a losing world is
   still possible when they pick a door, that is the world (`chooseDoor`). So luck never
@@ -93,8 +97,8 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   - `Game.tsx` — shell: home cards, the posing sheet, the run of three, cracking,
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
-    Order: cave, castle (opens after the cave), mud, island (opens after mud). A new
-    player lands on the posing of the first one.
+    Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
+    well, cave. Stage 2: castle, mud. Stage 3: island. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, build one question
     from two tappable halves, hear yes or no, walk through a door. The sandbox is the
     cave with the lights on: swap liar and gold, ask anything.
@@ -114,10 +118,8 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
 - **Layout rule:** `place()` stacks the scene up from the ground. Nothing floats.
 - **Sound:** synthesised in code. A stay must never be confusable by ear with a step.
 
-**Next:** Noah to play the cave and the castle and judge them. Then `seating` or `crossing`, the same
-way: a posing, an unbeatable dealer verified in the core first, consequences only, a
-sandbox. A second skin of `knaves` (four people) is the castle's harder rematch. See
-`docs/ROADMAP.md`.
+**Next:** keep building from `docs/PUZZLES.md`, a few per session, stage 1 first, each
+with its own look. See `docs/ROADMAP.md`.
 
 The previous moody version is in git history if a comparison is ever useful.
 

@@ -47,9 +47,10 @@ Node 22 or newer.
 The game is a doodle world. Each puzzle is posed once in plain words, the way it would
 be told to a person, and then played cold: no hints, a fresh line-up every attempt, and
 three right in a row to crack it
-([ADR-0007](docs/decisions/0007-posed-cold.md)). Four worlds exist: **the cave** (the two guards, as dragons: one lies, one cannot), **the castle** (knights and knaves, three at the gate), the
-**muddy children** (three kids) and, once that is cracked, the **blue-eyed islanders**
-(four to six). All but the islanders have a sandbox to think in. The other cores are correct but still plain,
+([ADR-0007](docs/decisions/0007-posed-cold.md)). Puzzles are grouped into six stages by difficulty alone, easiest first
+([the catalogue](docs/PUZZLES.md)). Six are built: the river crossing, the water jugs and
+the two guards in stage 1; knights and knaves and the muddy children in stage 2; the
+blue-eyed islanders in stage 3. The other cores are correct but still plain,
 and live at `/#workshop` until each is rebuilt the same way.
 
 Four logic cores, each with multiple skins, across four stages of ten levels.

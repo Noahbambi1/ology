@@ -82,6 +82,10 @@ reproducible.
 
 ## The arc
 
+> **Superseded by [ADR-0008](decisions/0008-stages-are-difficulty.md):** a stage is a
+> difficulty tier only. See [PUZZLES.md](PUZZLES.md) for which puzzle is in which stage.
+> The table below is kept as a map of what kinds of reasoning exist, not as the stages.
+
 Six stages are designed. Stages 1–4 teach machinery that works. Stages 5–6 are where it
 bends, then breaks.
 

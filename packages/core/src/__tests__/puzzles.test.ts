@@ -21,6 +21,8 @@ import {
 import type { Verb } from '../puzzles/play.js';
 import { KNAVES_HABITS, couldSay, dealKnaves, judgeKnaves } from '../puzzles/knavesPlay.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
+import { RIVER_START, RIVER_THINGS, riverCanTake, riverCross, riverEaten, riverShortest, riverSolved } from '../puzzles/river.js';
+import { JUGS_CLASSIC, JUGS_MOVES, jugsApply, jugsShortest, jugsSolved, type JugsState } from '../puzzles/jugs.js';
 import {
   GUARDS_FACTS, GUARDS_FRAMES, GUARDS_WORLDS, chooseDoor, guardAnswer, hearAnswer, settlesDoor,
   worldsAfter, type GuardsQuestion, type Side,
@@ -617,5 +619,65 @@ describe('guards', () => {
         expect(wins).toHaveLength(settlesDoor(q) ? 1 : 0);
       }
     }
+  });
+});
+
+describe('river', () => {
+  it('takes seven crossings, and the goat must go first', () => {
+    expect(riverShortest()).toBe(7);
+    for (const cargo of [null, 'wolf', 'cabbage'] as const) {
+      expect(riverEaten(riverCross(RIVER_START, cargo))).not.toBeNull();
+    }
+    expect(riverEaten(riverCross(RIVER_START, 'goat'))).toBeNull();
+  });
+
+  it('only carries what is on the farmer\'s bank, and never loses anything', () => {
+    const far = riverCross(RIVER_START, 'goat');
+    expect(riverCanTake(far, 'wolf')).toBe(false);
+    expect(riverCross(far, 'wolf')).toBe(far);
+    for (const t of RIVER_THINGS) expect([0, 1]).toContain(riverCross(RIVER_START, t)[t]);
+  });
+
+  it('the known solution works', () => {
+    let s = RIVER_START;
+    for (const cargo of ['goat', null, 'wolf', 'goat', 'cabbage', null, 'goat'] as const) {
+      s = riverCross(s, cargo);
+      expect(riverEaten(s)).toBeNull();
+    }
+    expect(riverSolved(s)).toBe(true);
+  });
+});
+
+describe('jugs', () => {
+  it('a 3 and a 5 make 4 in six moves, within the allowance', () => {
+    expect(jugsShortest(JUGS_CLASSIC)).toBe(6);
+    expect(JUGS_CLASSIC.moves).toBeGreaterThanOrEqual(6);
+  });
+
+  it('never creates or loses water except at the well and the ground', () => {
+    const states: JugsState[] = [];
+    for (let a = 0; a <= 3; a++) for (let b = 0; b <= 5; b++) states.push([a, b]);
+    for (const s of states) {
+      for (const m of JUGS_MOVES) {
+        const t = jugsApply(JUGS_CLASSIC, s, m);
+        expect(t[0]).toBeGreaterThanOrEqual(0);
+        expect(t[0]).toBeLessThanOrEqual(3);
+        expect(t[1]).toBeLessThanOrEqual(5);
+        if (m.do === 'pour') expect(t[0] + t[1]).toBe(s[0] + s[1]);
+      }
+    }
+  });
+
+  it('pressing buttons at random almost never gets there in time', () => {
+    const rng = streamFor('jugs-random', 1);
+    let wins = 0;
+    for (let i = 0; i < 2000; i++) {
+      let s: JugsState = [0, 0];
+      for (let k = 0; k < JUGS_CLASSIC.moves && !jugsSolved(JUGS_CLASSIC, s); k++) {
+        s = jugsApply(JUGS_CLASSIC, s, JUGS_MOVES[Math.floor(rng() * JUGS_MOVES.length)]);
+      }
+      if (jugsSolved(JUGS_CLASSIC, s)) wins++;
+    }
+    expect(wins / 2000).toBeLessThan(0.02);
   });
 });

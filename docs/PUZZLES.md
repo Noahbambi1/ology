@@ -1,0 +1,75 @@
+# The puzzles, by stage
+
+A **stage is a difficulty tier and nothing else.** Stage 1 is the easiest; stage 6 is the
+near impossible. Every stage holds many puzzles, of any kind: a river crossing, a liar
+puzzle and a weighing puzzle can all sit in the same stage if they are about as hard as
+each other. Themes do not define stages. (ADR-0008.)
+
+A harder version of a puzzle is a different puzzle in a later stage, usually in its own
+look: three muddy children in stage 2, the blue-eyed islanders in stage 3, a hundred of
+them in stage 5.
+
+Each puzzle gets its own setting, in the mythology it is famous for, and they are not all
+about people. All are posed cold (ADR-0007).
+
+`apps/game/src/mud/catalogue.ts` holds the not-yet-built list the home screen shows.
+
+## Stage 1 — warm-ups
+
+| Puzzle | World | Status |
+|---|---|---|
+| Wolf, goat and cabbage | the river | **built** |
+| The water jugs (3 and 5 make 4) | the well | **built** |
+| The two guards (one lies, one cannot) | the cave: two dragons | **built** |
+| The tower of Hanoi | | planned |
+| The nine coins (one light, two weighings) | | planned |
+| The bridges of Königsberg | | planned |
+| Fox, geese and corn (the crossing with a different trap) | | planned |
+
+## Stage 2 — tricky
+
+| Puzzle | World | Status |
+|---|---|---|
+| Knights and knaves (three at the gate) | the castle | **built** |
+| The muddy children (three) | mud | **built** |
+| The bridge and the torch | | planned |
+| The three doors (Monty Hall) | | planned |
+| Three hats in a row | | planned |
+| The two hourglasses (4 and 7 make 9) | | planned |
+| Missionaries and cannibals | | planned |
+| Knights and knaves, four at the gate | | planned |
+
+## Stage 3 — hard
+
+| Puzzle | World | Status |
+|---|---|---|
+| The blue-eyed islanders (four to six) | the island | **built** |
+| The zebra puzzle (Einstein's riddle) | | planned |
+| The twelve coins (three weighings, heavy or light) | | planned |
+| Cheryl's birthday | | planned |
+| The hundred lockers | | planned |
+| The twenty-five horses | | planned |
+| The eight queens | | planned |
+
+## Stage 4 — very hard
+
+The hat line (parity) · the pirates and the gold · sum and product · the two eggs and the
+hundred floors · the poisoned wine (a thousand bottles, ten tasters) · the burning ropes.
+All planned. A parity-hats core exists in `packages/core` from the workshop.
+
+## Stage 5 — fiendish
+
+The hundred prisoners and the light bulb · the hundred prisoners and the boxes · the
+three gods ("the hardest logic puzzle ever") · a hundred blue-eyed islanders · the
+knight's tour. All planned.
+
+## Stage 6 — near impossible
+
+The unexpected hanging · Newcomb's box · Sleeping Beauty · the two envelopes · the
+barber. These have no agreed answer, or the question itself breaks; how they are judged
+is still open (see `GAME-DESIGN.md`). All planned.
+
+## Unlocking
+
+A stage opens when 80% of the built puzzles in the stage before it are cracked (rounded
+down, at least one). Within an open stage, any order.
