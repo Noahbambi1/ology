@@ -10,8 +10,14 @@ Ordered roughly by what unblocks what. Nothing here has a date.
 - Codex merge reveal when a second skin of a core is solved.
 - Pictographic claim grammar for `knaves`.
 - Game design document and five architecture decision records.
+- The muddy children rebuilt to the ADR-0006 standard inside the app: a twelve-level
+  authored ladder in the core (`ladder.ts`, exhaustively tested) and a doodle scene in
+  `apps/game/src/mud`. The app boots into it; the plain client moved to `#workshop`.
 
 ## Next — make it feel like a game
+
+Each remaining core gets the Mud treatment, one at a time (ADR-0006): its own n=1 ladder
+verified in the core first, then a scene. Order: `knaves`, `grid`, `parity`.
 
 The current client is correct and plain. It is not yet the thing described in the design
 document, and the gap is mostly motion and presentation rather than logic.

@@ -34,7 +34,7 @@ thousands of generated puzzles in CI. See
 
 ```bash
 npm install
-npm run dev        # the game at http://localhost:5173
+npm run dev        # the game at http://localhost:5173 (the old plain client is at /#workshop)
 npm test           # property tests for every puzzle generator
 npm run build      # typecheck + production build
 npm run typecheck
@@ -43,6 +43,11 @@ npm run typecheck
 Node 22 or newer.
 
 ## Current state
+
+The game boots into the **muddy children**: twelve hand-authored levels in a doodle
+world, the first core rebuilt to the standard in
+[ADR-0006](docs/decisions/0006-mud-sets-the-standard.md). The other cores are correct
+but still plain, and live at `/#workshop` until each is rebuilt the same way.
 
 Four logic cores, each with multiple skins, across four stages of ten levels.
 

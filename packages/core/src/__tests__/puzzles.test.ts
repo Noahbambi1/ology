@@ -16,6 +16,10 @@ import { induction, correctAction } from '../puzzles/induction.js';
 import type { InductionAction } from '../puzzles/induction.js';
 import { parityLine } from '../puzzles/parity.js';
 import {
+  MUD_LADDER, authoredInduction, ladderRule, playLadderRound,
+} from '../puzzles/ladder.js';
+import type { LadderVerb } from '../puzzles/ladder.js';
+import {
   STAGES, LEVELS_PER_STAGE, LEVELS_TO_UNLOCK,
   isStageUnlocked, levelKey, planFor, solvedInStage,
 } from '../progression.js';
@@ -360,5 +364,98 @@ describe('buildLevel', () => {
     for (const [kindId, skins] of skinsByKind) {
       expect(skins.size, `${kindId} only ever appears in one skin`).toBeGreaterThan(1);
     }
+  });
+});
+
+describe('ladder', () => {
+  /** Play a fixed script of verbs; returns the final outcome and how many rounds ran. */
+  const play = (p: ReturnType<typeof authoredInduction>, verbAt: (round: number) => LadderVerb) => {
+    for (let r = 1; r <= p.roundLimit + 2; r++) {
+      const { outcome } = playLadderRound(p, r, verbAt(r));
+      if (outcome.kind !== 'continue') return { outcome, rounds: r };
+    }
+    throw new Error('level never ended');
+  };
+
+  /** Every configuration up to seven participants: the rule must hold for all of them. */
+  const everyPuzzle = () => {
+    const out: ReturnType<typeof authoredInduction>[] = [];
+    for (let n = 1; n <= 7; n++) {
+      for (let mask = 1; mask < 1 << n; mask++) {
+        out.push(authoredInduction(n, Array.from({ length: n }, (_, i) => i).filter((i) => mask & (1 << i))));
+      }
+    }
+    return out;
+  };
+
+  it('has twelve levels that start alone and never shrink', () => {
+    expect(MUD_LADDER).toHaveLength(12);
+    expect(MUD_LADDER[0].puzzle.n).toBe(1);
+    for (let i = 1; i < MUD_LADDER.length; i++) {
+      expect(MUD_LADDER[i].puzzle.n).toBeGreaterThanOrEqual(MUD_LADDER[i - 1].puzzle.n);
+    }
+  });
+
+  it('agrees with the induction core on every authored level', () => {
+    for (const { puzzle: p } of MUD_LADDER) {
+      const canon = induction.solve(p);
+      expect(induction.verify(p, canon)).toBe(true);
+      // The core passes actRound - 1 times; the ladder stays put once per face seen.
+      expect(canon.actions.filter((a) => a === 'pass')).toHaveLength(p.seen);
+    }
+  });
+
+  it('the unstated rule wins every configuration, in exactly the predicted round', () => {
+    for (const p of everyPuzzle()) {
+      const { outcome, rounds } = play(p, (r) => ladderRule(p, r));
+      expect(outcome.kind).toBe('won');
+      if (outcome.kind !== 'won') continue;
+      expect(outcome.how).toBe(p.states[0] ? 'stepped' : 'resolved');
+      expect(rounds).toBe(p.states[0] ? p.seen + 1 : p.seen);
+    }
+  });
+
+  it('every single deviation from the rule loses', () => {
+    for (const p of everyPuzzle()) {
+      const winRounds = p.states[0] ? p.seen + 1 : p.seen;
+      for (let dev = 1; dev <= winRounds; dev++) {
+        const flip = (v: LadderVerb): LadderVerb => (v === 'stay' ? 'step' : 'stay');
+        const { outcome } = play(p, (r) => (r === dev ? flip(ladderRule(p, r)) : ladderRule(p, r)));
+        expect(outcome.kind).toBe('lost');
+      }
+    }
+  });
+
+  it('silence rules out the clean world exactly once, on the round the faces would have gone', () => {
+    for (const p of everyPuzzle()) {
+      if (!p.states[0]) continue;
+      let ruled = 0;
+      for (let r = 1; r <= p.seen; r++) {
+        const { outcome, movers } = playLadderRound(p, r, 'stay');
+        expect(movers).toHaveLength(0);
+        expect(outcome.kind).toBe('continue');
+        if (outcome.kind === 'continue' && outcome.ruledOut) {
+          ruled++;
+          expect(r).toBe(p.seen);
+        }
+      }
+      expect(ruled).toBe(p.seen > 0 ? 1 : 0);
+    }
+  });
+
+  it('only marked participants ever move, and all of them together', () => {
+    for (const p of everyPuzzle()) {
+      for (let r = 1; r <= p.k; r++) {
+        const { movers } = playLadderRound(p, r, ladderRule(p, r));
+        for (const m of movers) expect(p.states[m]).toBe(true);
+        if (movers.length) expect(movers).toHaveLength(p.k - (p.states[0] ? 1 : 0));
+      }
+    }
+  });
+
+  it('rejects impossible setups', () => {
+    expect(() => authoredInduction(3, [])).toThrow();
+    expect(() => authoredInduction(3, [3])).toThrow();
+    expect(() => authoredInduction(3, [1, 1])).toThrow();
   });
 });

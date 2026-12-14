@@ -11,8 +11,9 @@ presentation and teaching, and it was earned the hard way.
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-prototypes/mud    one puzzle built properly. The reference for how everything should feel.
-apps/game         React client. Logic is correct; presentation is superseded by the prototype.
+apps/game         React client. Boots into the muddy children (src/mud), built to ADR-0006.
+                  The earlier plain client (all four cores) lives on at `#workshop`.
+prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
 docs/             design doc + ADRs
 ```
 
@@ -20,8 +21,9 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 30 property tests over the puzzle generators
-npm run dev         # apps/game at :5173
+npm test            # 37 property tests over the puzzle generators and the Mud ladder
+npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
+                    # with `npm run build -w @ology/core` after changing it)
 npm run build
 open prototypes/mud/index.html    # single file, no build
 ```
@@ -73,19 +75,22 @@ more kids.
 
 ## Current state and the immediate next task
 
-`prototypes/mud/index.html` is the doodle restyle (v3). The two faults from v2 are fixed:
+The muddy children is in the real app, to the ADR-0006 standard:
 
-- **Mud no longer reads as hair.** Hair is never brown (black, yellow, orange), comes in
-  four styles, and stays on top of the head. Mud is the only brown on the page: a
-  forehead splat with drips and speckles. Keep it that way — nothing else may be brown.
-- **No dead paper.** `place()` stacks the scene up from the ground: kids (sized to the
-  screen), the two thought bubbles sitting on the player's head, and the `≥1` sign on a
-  post planted behind the line (beside the row on wide screens, above the bubbles on
-  phones). It re-runs on resize.
+- `packages/core/src/puzzles/ladder.ts` — the twelve authored levels (`MUD_LADDER`) and
+  `playLadderRound`, the two-verb round judge. Tested exhaustively for every line-up of
+  up to seven kids: the unstated rule always wins, every single deviation loses.
+- `apps/game/src/mud/` — `MudScene` stages one level (timing and staging only; it asks
+  the core who moves and whether the player was right), `MudGame` holds the ladder,
+  level dots and saved progress, `art.tsx` is the doodle kids, `mud.css` the world.
+- **Art rule:** hair is never brown and stays on top of the head. Mud is the only brown
+  on the page. Nothing else may be brown.
+- **Layout rule:** `place()` stacks the scene up from the ground — kids, thought bubbles
+  on the player's head, the `≥1` sign on a planted post. Nothing floats.
 
-**Next:** the prototype is still a single HTML file outside the app. Rebuild the muddy
-children inside `apps/game` to this standard, driven by `packages/core` (`induction`),
-and retire the old plain view. Then flowing navigation (see `docs/ROADMAP.md`).
+**Next, in order:** sound (a stay should sound different from a step); a second skin of
+this core (blue-eyed islanders) so the Codex merge can fire; then rebuild `knaves` to the
+same standard, starting from its own n=1 ladder. See `docs/ROADMAP.md`.
 
 The previous moody version is in git history if a comparison is ever useful.
 
