@@ -48,6 +48,10 @@ Ordered roughly by what unblocks what. Nothing here has a date.
 - **Ready for first testers:** own Cloudflare account and address, a feedback button,
   anonymous play stats (`npm run stats -w @ology/api`), a test-build note in the profile.
 
+- **Goal: 100 puzzles, then polish** (14 Dec 2026). Batch A adds twelve lean ones: frogs
+  and toads, four cards, last stone, caskets, nim, three jugs, magic square, four knights,
+  Josephus, census taker, send more money, lights out. Forty built.
+
 - The house in one stroke (1), the zebra puzzle (3), sum and product (4), the prisoners
   and the boxes (5). Twenty-eight built.
 

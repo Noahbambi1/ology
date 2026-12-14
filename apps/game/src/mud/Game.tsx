@@ -27,6 +27,7 @@ import WineScene from './WineScene.js';
 import KnightScene, { KnightPiece } from './KnightScene.js';
 import PiratesScene from './PiratesScene.js';
 import BirthdayScene from './BirthdayScene.js';
+import { CARDS, CASKETS, CENSUS, GUARINI, LAMPS, LOSHU, NIMW, PEBBLES, POND, RING, TAVERN, TELEGRAM } from './worldsA.js';
 import HouseScene, { HouseFace } from './HouseScene.js';
 import ZebraScene from './ZebraScene.js';
 import SumScene from './SumScene.js';
@@ -62,7 +63,7 @@ interface PlayProps<P> {
 }
 
 /** Everything the shell needs to know about a world. It knows nothing about its puzzle. */
-interface World<P = unknown> {
+export interface World<P = unknown> {
   readonly id: string;
   readonly name: string;
   /** Difficulty tier, 1 (easiest) to 6. Nothing else: any kind of puzzle can be in any stage. */
@@ -784,6 +785,9 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   JUGS,
   TEMPLE,
   HOUSE,
+  POND,
+  CARDS,
+  PEBBLES,
   TOWN,
   CAVE,
   CASTLE,
@@ -791,6 +795,11 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   BRIDGE,
   KITCHEN,
   FLOCK,
+  CASKETS,
+  NIMW,
+  TAVERN,
+  LOSHU,
+  GUARINI,
   SPIRE,
   inductionWorld(MUD, { stage: 2, sandbox: true }),
   inductionWorld(ISLE, { stage: 3, sandbox: false }),
@@ -800,6 +809,10 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   DERBY,
   MINT,
   PARTY,
+  RING,
+  CENSUS,
+  TELEGRAM,
+  LAMPS,
   STREET,
   FEAST,
   NEST,
@@ -817,6 +830,8 @@ interface Progress {
   readonly cracked: readonly string[];
   /** Worlds whose posing has been read at least once. */
   readonly posed: readonly string[];
+  /** The highest stage that has ever been open. A stage never locks again when puzzles are added below it. */
+  readonly top?: number;
 }
 const EMPTY: Progress = { cracked: [], posed: [] };
 
@@ -825,7 +840,7 @@ function loadProgress(): Progress {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Progress> | null;
     const ids = (v: unknown) =>
       Array.isArray(v) ? v.filter((x): x is string => WORLDS.some((w) => w.id === x)) : [];
-    return raw ? { cracked: ids(raw.cracked), posed: ids(raw.posed) } : EMPTY;
+    return raw ? withTop({ cracked: ids(raw.cracked), posed: ids(raw.posed), top: typeof raw.top === 'number' ? raw.top : 1 }) : EMPTY;
   } catch {
     return EMPTY;
   }
@@ -838,7 +853,9 @@ const cracked = (p: Progress, id: string) => p.cracked.includes(id);
 const inStage = (n: number) => WORLDS.filter((w) => w.stage === n);
 /** A stage opens when most of the one before it is cracked: 80%, rounded down, at least one. */
 const stageOpen = (p: Progress, n: number): boolean => {
-  if (n <= 1) return true;
+  if (n <= 1 || n <= (p.top ?? 1)) return true;
+  // Anyone who has already played in this stage or a later one has been let in before.
+  if (WORLDS.some((w) => w.stage >= n && (p.posed.includes(w.id) || p.cracked.includes(w.id)))) return true;
   const prev = inStage(n - 1);
   if (prev.length === 0) return stageOpen(p, n - 1);
   const need = Math.max(1, Math.floor(prev.length * 0.8));
@@ -850,6 +867,12 @@ const stageLacks = (p: Progress, n: number): number => {
   if (n <= 1 || prev.length === 0) return 0;
   return Math.max(0, Math.max(1, Math.floor(prev.length * 0.8)) - prev.filter((w) => cracked(p, w.id)).length);
 };
+/** Record the highest stage now open, so it stays open. */
+function withTop(p: Progress): Progress {
+  let top = p.top ?? 1;
+  while (top < 6 && stageOpen(p, top + 1)) top++;
+  return top === (p.top ?? 1) ? p : { ...p, top };
+}
 const needOf = (w: World) => w.need ?? NEED;
 
 type Screen =
@@ -911,7 +934,7 @@ export default function Game() {
 
   const update = useCallback((fn: (p: Progress) => Progress) => {
     setProgress((prev) => {
-      const next = fn(prev);
+      const next = withTop(fn(prev));
       saveProgress(next);
       return next;
     });

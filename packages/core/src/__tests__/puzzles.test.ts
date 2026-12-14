@@ -43,6 +43,7 @@ import { HOUSE_LINES, houseGo, houseMoves, houseSolved, houseStuck } from '../pu
 import { zebraCount, zebraDeal, zebraJudge } from '../puzzles/zebra.js';
 import { productPairs, spJudge, spSolutions, spValid, sumSplits } from '../puzzles/sumProduct.js';
 import { BOX_COUNT, BOX_OPENS, boxesHiding, boxesOpen, boxesOver, boxesReveal, boxesStart, boxesWon, type BoxRoom } from '../puzzles/boxes.js';
+import * as A from '../puzzles/batchA.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -1550,6 +1551,158 @@ describe('the prisoners and the boxes', () => {
       };
       walk(boxesStart(me), true);
       expect(wins).toBe(1);
+    }
+  });
+});
+
+describe('batch A', () => {
+  const rngOf = (seed: number) => { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+  /** Fewest moves from start to a solved state, by breadth-first search. */
+  const fewest = <S,>(start: S, next: (s: S) => S[], solved: (s: S) => boolean): number => {
+    const seen = new Set([JSON.stringify(start)]); let layer = [start];
+    for (let d = 0; layer.length; d++) {
+      if (layer.some(solved)) return d;
+      const nl: S[] = [];
+      for (const s of layer) for (const t of next(s)) { const k = JSON.stringify(t); if (!seen.has(k)) { seen.add(k); nl.push(t); } }
+      layer = nl;
+    }
+    return -1;
+  };
+
+  it('frogs and toads: fifteen hops, and a wrong hop can leave everyone stuck', () => {
+    expect(fewest(A.FROGS_START, (s) => s.map((_, i) => A.frogsHop(s, i)).filter((t) => t !== s), A.frogsSolved)).toBe(15);
+    expect(A.frogsStuck(['F', 'F', null, 'F', 'T', 'T', 'T'].map((x) => x as A.Pad))).toBe(false);
+    expect(A.frogsStuck(['F', null, 'F', 'F', 'T', 'T', 'T'].map((x) => x as A.Pad))).toBe(false);
+    expect(A.frogsStuck([null, 'F', 'F', 'T', 'F', 'T', 'T'].map((x) => x as A.Pad))).toBe(true);
+    expect(A.frogsLanding(A.FROGS_START, 0)).toBe(-1);
+    expect(A.frogsLanding(A.FROGS_START, 2)).toBe(3);
+  });
+
+  it('the last stone: you win only by leaving a multiple of four every time', () => {
+    const wins = (n: number, clean: boolean): void => {
+      for (let take = 1; take <= Math.min(A.TAKE_MAX, n); take++) {
+        const left = n - take, ok = clean && left % 4 === 0;
+        if (left === 0) { expect(ok).toBe(true); continue; }
+        const reply = A.takeReply(left);
+        expect(reply).toBeGreaterThanOrEqual(1); expect(reply).toBeLessThanOrEqual(Math.min(A.TAKE_MAX, left));
+        if (left - reply === 0) expect(ok).toBe(false); else wins(left - reply, ok);
+      }
+    };
+    wins(A.TAKE_START, true);
+  });
+
+  it('nim: you win only by leaving the heaps balanced every time', () => {
+    const xor = (h: readonly number[]) => h.reduce((a, b) => a ^ b, 0);
+    let won = 0;
+    const play = (h: number[], clean: boolean): void => {
+      for (let i = 0; i < h.length; i++) for (let take = 1; take <= h[i]; take++) {
+        const mine = h.map((v, k) => (k === i ? v - take : v)), ok = clean && xor(mine) === 0;
+        if (mine.every((v) => v === 0)) { expect(ok).toBe(true); won++; continue; }
+        const [heap, n] = A.nimReply(mine);
+        expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(mine[heap]);
+        const theirs = mine.map((v, k) => (k === heap ? v - n : v));
+        if (theirs.every((v) => v === 0)) expect(ok).toBe(false); else play(theirs, ok);
+      }
+    };
+    play([...A.NIM_START], true);
+    expect(won).toBeGreaterThan(0);
+  });
+
+  it('the magic square: eight answers, all with fifteen in every line', () => {
+    let n = 0;
+    const fill = (g: (number | null)[], used: number) => {
+      const i = g.indexOf(null);
+      if (i < 0) { const v = A.loshuJudge(g); if (v.won) { n++; expect(A.loshuSums(g)[0]).toBe(15); expect(g[4]).toBe(5); } return; }
+      for (let d = 1; d <= 9; d++) if (!(used & (1 << d))) { g[i] = d; fill(g, used | (1 << d)); g[i] = null; }
+    };
+    fill(Array(9).fill(null), 0);
+    expect(n).toBe(8);
+    expect(A.loshuJudge([1, 2, 3, 4, 5, 6, 7, 8, 9])).toMatchObject({ won: false, full: true });
+    expect(A.loshuJudge([5, 5, 5, 5, 5, 5, 5, 5, 5]).won).toBe(false);
+  });
+
+  it('the four cards: exactly two cards are needed, never the ones the habit picks', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = rngOf(seed); const run: A.WasonDeal[] = [];
+      while (run.length < A.WASON_RUN) run.push(A.wasonDeal(rng, run));
+      expect(new Set(run.map((d) => d.ifSide)).size).toBe(2);
+      for (const d of run) {
+        const need = d.cards.map((_, i) => A.wasonNeeded(d, i));
+        expect(need.filter(Boolean)).toHaveLength(2);
+        expect(A.wasonJudge(d, need).won).toBe(true);
+        // The famous mistake: the card showing P and the card showing Q.
+        const habit = d.cards.map((c) => (c.side === d.ifSide ? c.val === d.p : c.val === d.q));
+        const v = A.wasonJudge(d, habit);
+        expect(v.won).toBe(false); expect(v.missed).toHaveLength(1); expect(v.needless).toHaveLength(1);
+        // The card left alone turns out to break the rule: it shows not-Q and hides P.
+        expect(v.backs[v.missed[0]]).toBe(d.p);
+        expect(A.wasonJudge(d, [true, true, true, true]).won).toBe(false);
+      }
+    }
+  });
+
+  it('three jugs, Guarini and lights out can be done, in the famous number of moves', () => {
+    const pours = (s: readonly number[]) => [0, 1, 2].flatMap((f) => [0, 1, 2].map((t) => A.decantPour(s, f, t))).filter((t) => t !== s);
+    expect(fewest(A.DECANT_START, pours, A.decantSolved)).toBe(7);
+    expect(A.DECANT_LIMIT).toBeGreaterThanOrEqual(7);
+    const jumps = (b: readonly A.Knightly[]) => b.flatMap((_, f) => A.guariniJumps(f).map((t) => A.guariniMove(b, f, t))).filter((t) => t !== b);
+    expect(fewest(A.GUARINI_START, jumps, A.guariniSolved)).toBe(A.GUARINI_LIMIT);
+    expect(A.guariniJumps(4)).toEqual([]);
+    let best = 99;
+    for (let top = 0; top < 32; top++) {
+      let g: boolean[] = Array(25).fill(true), n = 0;
+      for (let c = 0; c < 5; c++) if (top & (1 << c)) { g = A.lightsPress(g, c); n++; }
+      for (let i = 5; i < 25; i++) if (g[i - 5]) { g = A.lightsPress(g, i); n++; }
+      if (A.lightsSolved(g)) best = Math.min(best, n);
+    }
+    expect(best).toBe(15);
+  });
+
+  it("Portia's caskets: one casket fits, a different one each time in a run", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = rngOf(seed); const run: A.CasketsDeal[] = [];
+      while (run.length < A.CASKETS_RUN) run.push(A.casketsDeal(rng, run));
+      for (const d of run) expect(A.casketsFits(d)).toEqual([d.answer]);
+      expect(new Set(run.map((d) => d.answer)).size).toBe(3);
+    }
+  });
+
+  it('the census taker: 36 and 72, eldest or youngest, each with one answer', () => {
+    expect(A.censusSolve(36, 'eldest')).toEqual([2, 2, 9]);
+    expect(A.censusSolve(36, 'youngest')).toEqual([1, 6, 6]);
+    expect(A.censusSolve(72, 'eldest')).toEqual([3, 3, 8]);
+    expect(A.censusSolve(72, 'youngest')).toEqual([2, 6, 6]);
+    const d = A.censusDeal(rngOf(3));
+    expect(A.censusJudge(d, [...d.answer].reverse())).toEqual({ won: true, breaks: 0 });
+    const e: A.CensusDeal = { product: 36, clue: 'eldest', answer: [2, 2, 9] };
+    expect(A.censusJudge(e, [2, 3, 5]).breaks).toBe(1);
+    expect(A.censusJudge(e, [3, 3, 4]).breaks).toBe(2);
+    expect(A.censusJudge(e, [1, 6, 6]).breaks).toBe(3);
+    expect(A.censusDeal(rngOf(5), d)).not.toEqual(d);
+  });
+
+  it('SEND + MORE = MONEY has one answer', () => {
+    expect(A.sendJudge({ S: 9, E: 5, N: 6, D: 7, M: 1, O: 0, R: 8, Y: 2 })).toMatchObject({ won: true, send: 9567, more: 1085, money: 10652 });
+    expect(A.sendJudge({ S: 9, E: 5, N: 6, D: 7, M: 1, O: 0, R: 8 }).won).toBe(false);
+    expect(A.sendJudge({ S: 9, E: 5, N: 6, D: 7, M: 1, O: 0, R: 8, Y: 9 }).clash).toBe(true);
+    let n = 0;
+    const go = (i: number, m: Record<string, number>, used: number) => {
+      if (i === 8) { if (A.sendJudge(m).won) n++; return; }
+      for (let d = 0; d <= 9; d++) if (!(used & (1 << d))) { m[A.SEND_LETTERS[i]] = d; go(i + 1, m, used | (1 << d)); }
+      delete m[A.SEND_LETTERS[i]];
+    };
+    go(0, {}, 0);
+    expect(n).toBe(1);
+  });
+
+  it('Josephus: the famous forty-one, and runs that never repeat', () => {
+    expect(A.josephusSurvivor({ n: 41, k: 3 })).toBe(31);
+    expect(A.josephusOrder({ n: 7, k: 3 })).toEqual([3, 6, 2, 7, 5, 1, 4]);
+    for (let seed = 1; seed <= 100; seed++) {
+      const rng = rngOf(seed); const run: A.JosephusDeal[] = [];
+      while (run.length < A.JOSEPHUS_RUN) run.push(A.josephusDeal(rng, run));
+      expect(new Set(run.map((d) => A.josephusSurvivor(d))).size).toBe(3);
+      expect(new Set(run.map((d) => d.k)).size).toBe(2);
     }
   });
 });

@@ -25,6 +25,9 @@ about people. All are posed cold (ADR-0007).
 | The house in one stroke (the house of Santa Claus) | the house in one stroke: crayon on paper, drag from corner to corner | **built** |
 | The bridges of Königsberg | the seven bridges: a town map; the king builds an eighth, then you walk them all | **built** |
 | Fox, geese and corn (the crossing with a different trap) | | planned |
+| Frogs and toads | frogs and toads: seven stones on a pond | **built** |
+| The Wason selection task | the four cards: a fresh rule each time, turn only the cards you must | **built** |
+| The 21 game | the last stone: twenty-one stones against a crow that never slips | **built** |
 
 ## Stage 2 — tricky
 
@@ -39,6 +42,11 @@ about people. All are posed cold (ADR-0007).
 | The two hourglasses (4 and 7 make 9) | the two hourglasses: a kitchen counter | **built** |
 | Missionaries and cannibals | wolves and sheep: a raft for two | **built** |
 | Knights and knaves, four at the gate | | planned |
+| Portia's caskets (Smullyan) | Portia's caskets: three lids, a fresh set each time | **built** |
+| Nim | nim: three, four and five matches against a fox | **built** |
+| The three jugs (8, 5, 3) | the three jugs: share the ale in eight pours | **built** |
+| The Lo Shu magic square | the magic square: totals appear as lines fill | **built** |
+| Guarini's knights | the four knights: swap them in sixteen moves | **built** |
 
 ## Stage 3 — hard
 
@@ -52,6 +60,10 @@ about people. All are posed cold (ADR-0007).
 | The twenty-five horses | the twenty-five horses: a racecourse | **built** |
 | The eight queens | the eight queens: a purple board | **built** |
 | The burning ropes (45 minutes, no clock) | the burning ropes: a dark cellar | **built** |
+| The Josephus problem | Josephus: a fresh ring each time, choose your seat | **built** |
+| The census taker (three daughters) | the census taker: 36 or 72, eldest or youngest | **built** |
+| SEND + MORE = MONEY | send more money: a telegram, a digit for every letter | **built** |
+| Lights Out | lights out: twenty-five lamps, all lit | **built** |
 
 ## Stage 4 — very hard
 
