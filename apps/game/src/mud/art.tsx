@@ -768,3 +768,25 @@ export function HorseHead({ coat }: { coat: string }) {
     </svg>
   );
 }
+
+/** The zebra, head on: the same head as the horse, striped, with a dark muzzle and a mane tuft. */
+export function ZebraHead() {
+  return (
+    <svg viewBox="0 0 60 60" aria-hidden="true">
+      <defs><clipPath id="zebra-head"><path d="M14 14 Q30 4 46 14 L42 44 Q40 56 30 56 Q20 56 18 44 Z" /></clipPath></defs>
+      <g {...S} strokeWidth="3">
+        <path d="M14 14 L18 2 L26 12 M46 14 L42 2 L34 12" fill="#fffdf4" />
+        <path d="M14 14 Q30 4 46 14 L42 44 Q40 56 30 56 Q20 56 18 44 Z" fill="#fffdf4" />
+        <g clipPath="url(#zebra-head)" stroke="#2f2a24" strokeWidth="3.4" fill="none">
+          <path d="M10 18 Q18 19 23 15 M50 18 Q42 19 37 15 M12 32 Q18 31 22 34 M48 32 Q42 31 38 34 M14 40 Q19 38 23 40 M46 40 Q41 38 37 40 M30 12 V20" />
+          <path d="M20 44 Q30 39 40 44 L40 58 H20 Z" fill="#2f2a24" />
+        </g>
+        <path d="M14 14 Q30 4 46 14 L42 44 Q40 56 30 56 Q20 56 18 44 Z" fill="none" />
+        <path d="M26 3 L30 9 L34 3" fill="none" strokeWidth="4" />
+        <circle cx="22" cy="26" r="2.6" fill="#2f2a24" stroke="none" />
+        <circle cx="38" cy="26" r="2.6" fill="#2f2a24" stroke="none" />
+        <path d="M26 49 v2 M34 49 v2" stroke="#fffdf4" strokeWidth="2.6" />
+      </g>
+    </svg>
+  );
+}

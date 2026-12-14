@@ -38,7 +38,7 @@ import HatsScene, { HatsSandbox, Hatter } from './HatsScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
 import { buzz, loadSave, recordAttempt, recordCrack, setHaptics, storeSave, type Save } from './player.js';
-import { Crown, Dragon, GateKid, Goat, HorseHead, Hourglass, Jug, Sheep, Snail, WobbleDefs } from './art.js';
+import { Crown, Dragon, GateKid, Goat, HorseHead, ZebraHead, Hourglass, Jug, Sheep, Snail, WobbleDefs } from './art.js';
 import { ISLE, MUD, type SceneSkin } from './skins.js';
 import { isMuted, setMuted, sfx, unlock } from './sound.js';
 import './mud.css';
@@ -700,7 +700,7 @@ const STREET: World<ZebraDeal> = {
   name: 'the zebra puzzle',
   stage: 3,
   need: 1,
-  Face: () => <span className="fit glyph" aria-hidden="true">🦓</span>,
+  Face: () => <span className="fit nagface"><ZebraHead /></span>,
   deal: () => zebraDeal(Math.random),
   title: () => 'four houses',
   pose: () => [
