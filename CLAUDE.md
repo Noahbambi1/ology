@@ -12,7 +12,7 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): twenty-four worlds so far, grouped by stage.
+apps/game         React client. The doodle game (src/mud): twenty-eight worlds so far, grouped by stage.
                   Also the PWA setup and the Capacitor iOS/Android projects (ios/, android/).
                   The earlier plain client (all four cores) lives on at `#workshop`.
 apps/api          the Cloudflare Worker `ology`: serves the built game and answers /api.
@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 113 property tests over the puzzle generators and the dealer
+npm test            # 120 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -155,6 +155,18 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   player is one wizard and gives the answer a perfect reasoner gives: red, blue, or
   "I can't know". `wizardDeal` stands them in all three places per run and beats every
   habit in `WIZARD_HABITS`. Sandbox: the line from the side, with everyone's answer.
+- `house.ts` / `HouseScene.tsx` — the house in one stroke (stage 1): eight lines, drawn
+  by dragging or tapping corners; only the two bottom corners work as a start.
+  `zebra.ts` / `ZebraScene.tsx` — the zebra puzzle at four houses, three kinds. A fresh
+  street each time with one answer; clues are pictures (+ same house, ⇄ next door,
+  ▸ directly left of, a number), explained in the posing. A wrong street shows the clues
+  it breaks. `sumProduct.ts` / `SumScene.tsx` — sum and product (4 and 13); the scratch
+  pad lists every way to make a number as a sum and as a product, and a wrong pair is
+  told which of the four lines it breaks. `boxes.ts` / `BoxesScene.tsx` — the prisoners
+  and the boxes at ten boxes, five looks. The player is the last in on a night the plan
+  works (no loop longer than five); each box shows whatever hides their number longest,
+  so only following the loop from their own lid wins.
+- **Emoji are used as glyphs** in the zebra puzzle (pets, drinks); everything else is drawn.
 - **Testers (14 Dec 2026).** `telemetry.ts` sends anonymous play events (launch, open,
   win, loss, crack, leave, sandbox: the device's random id, build and host, never a name
   or typed text) to `POST /api/events`, and `Feedback.tsx` sends notes to
@@ -201,7 +213,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
-    well, tower, seven bridges, cave. Stage 2: castle, nine coins, night bridge, two hourglasses, wolves and sheep, three hats in a row, mud. Stage 3: island, burning ropes, eight queens, hundred lockers, twenty-five horses, twelve coins, Cheryl's birthday. Stage 4: poisoned wine, two eggs, hat line, pirates and the gold. Stage 5: knight's tour. A new player lands on the river.
+    well, tower, house in one stroke, seven bridges, cave. Stage 2: castle, nine coins, night bridge, two hourglasses, wolves and sheep, three hats in a row, mud. Stage 3: island, burning ropes, eight queens, hundred lockers, twenty-five horses, twelve coins, Cheryl's birthday, zebra puzzle. Stage 4: poisoned wine, two eggs, hat line, pirates and the gold, sum and product. Stage 5: knight's tour, prisoners and the boxes. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, type one question,
     hear yes or no (or see it point), walk through a door. One win cracks it. A question
     the dragon cannot answer gets a growl and is not used up. The sandbox is the cave

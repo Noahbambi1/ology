@@ -48,6 +48,9 @@ Ordered roughly by what unblocks what. Nothing here has a date.
 - **Ready for first testers:** own Cloudflare account and address, a feedback button,
   anonymous play stats (`npm run stats -w @ology/api`), a test-build note in the profile.
 
+- The house in one stroke (1), the zebra puzzle (3), sum and product (4), the prisoners
+  and the boxes (5). Twenty-eight built.
+
 - Cheryl's birthday (stage 3) and three hats in a row (stage 2). Twenty-four built.
 
 - **Stage 5 opens** with the knight's tour; the pirates and the gold joins stage 4.

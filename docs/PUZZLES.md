@@ -22,6 +22,7 @@ about people. All are posed cold (ADR-0007).
 | The water jugs (3 and 5 make 4) | the well | **built** |
 | The two guards (one lies, one cannot) | the cave: two dragons | **built** |
 | The tower of Hanoi (four discs, 20 moves) | the tower: a temple at sunset | **built** |
+| The house in one stroke (the house of Santa Claus) | the house in one stroke: crayon on paper, drag from corner to corner | **built** |
 | The bridges of Königsberg | the seven bridges: a town map; the king builds an eighth, then you walk them all | **built** |
 | Fox, geese and corn (the crossing with a different trap) | | planned |
 
@@ -44,7 +45,7 @@ about people. All are posed cold (ADR-0007).
 | Puzzle | World | Status |
 |---|---|---|
 | The blue-eyed islanders (four to six) | the island | **built** |
-| The zebra puzzle (Einstein's riddle) | | planned |
+| The zebra puzzle (Einstein's riddle) | the zebra puzzle: a fresh street of four houses, picture clues | **built** |
 | The twelve coins (three weighings, heavy or light) | the twelve coins: the balance again | **built** |
 | Cheryl's birthday | Cheryl's birthday: ten fresh dates each time, strike them out yourself | **built** |
 | The hundred lockers | the hundred lockers: a school hall | **built** |
@@ -60,17 +61,17 @@ about people. All are posed cold (ADR-0007).
 | The two eggs and the hundred floors | the two eggs: a hundred-floor house, fourteen drops | **built** |
 | The hat line (parity) | the hat line: six in a prison yard; you have forgotten the plan | **built** |
 | The pirates and the gold | the pirates and the gold: five on deck, a hundred coins, you are the oldest | **built** |
-
-Planned: sum and product.
+| Sum and product (the impossible puzzle) | sum and product: a blackboard, a scratch pad that takes numbers apart | **built** |
 
 ## Stage 5 — fiendish
 
 | Puzzle | In the game | State |
 |---|---|---|
 | The knight's tour | the knight's tour: a moonlit board, all sixty-four squares | **built** |
+| The hundred prisoners and the boxes | the prisoners and the boxes: ten boxes, five looks; you are the last in and have forgotten the plan | **built** |
 
-Planned: the hundred prisoners and the light bulb · the hundred prisoners and the boxes ·
-the three gods ("the hardest logic puzzle ever") · a hundred blue-eyed islanders.
+Planned: the hundred prisoners and the light bulb · the three gods ("the hardest logic
+puzzle ever") · a hundred blue-eyed islanders.
 
 ## Stage 6 — near impossible
 

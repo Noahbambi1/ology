@@ -1,4 +1,4 @@
-import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, HAT_LINE, HAT_RUN, WIZARDS, WIZARD_RUN, birthdayDeal, hatDeal, wizardDeal, type BirthdayDeal, type HatDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
+import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, BOX_COUNT, zebraDeal, type ZebraDeal, HAT_LINE, HAT_RUN, WIZARDS, WIZARD_RUN, birthdayDeal, hatDeal, wizardDeal, type BirthdayDeal, type HatDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { dealForStreak, dealKnaves, induction, type InductionPuzzle, type KnavesPuzzle } from '@ology/core';
 import Scene from './Scene.js';
@@ -27,6 +27,10 @@ import WineScene from './WineScene.js';
 import KnightScene, { KnightPiece } from './KnightScene.js';
 import PiratesScene from './PiratesScene.js';
 import BirthdayScene from './BirthdayScene.js';
+import HouseScene, { HouseFace } from './HouseScene.js';
+import ZebraScene from './ZebraScene.js';
+import SumScene from './SumScene.js';
+import BoxesScene, { type BoxesDeal } from './BoxesScene.js';
 import WizardsScene, { Wizard, WizardsSandbox } from './WizardsScene.js';
 import HatsScene, { HatsSandbox, Hatter } from './HatsScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
@@ -667,11 +671,119 @@ const SPIRE: World<WizardDeal> = {
   ],
 };
 
+const HOUSE: World<null> = {
+  id: 'house',
+  name: 'the house in one stroke',
+  stage: 1,
+  need: 1,
+  Face: () => <span className="fit"><HouseFace /></span>,
+  deal: () => null,
+  title: () => 'one stroke',
+  pose: () => [
+    'A house: a square, its two diagonals, and a roof. Eight lines.',
+    'Draw all of it in one stroke. Your finger never leaves the paper, and no line is drawn twice.',
+  ],
+  Play: HouseScene,
+  why: [
+    'Count the lines that meet at each corner. The roof’s peak has two. The top corners have four each. The bottom corners have three each.',
+    'Every time the crayon passes through a corner it uses two lines there: one in, one out. So a corner you only pass through needs an even number.',
+    'An odd corner is left with one line over. That can only be the first line of the drawing or the last.',
+    'The house has exactly two odd corners, the bottom two. Start at one and you will finish at the other. Start anywhere else and you are stuck before the end.',
+    'This is the same counting that settles the seven bridges of Königsberg.',
+  ],
+};
+
+const STREET: World<ZebraDeal> = {
+  id: 'street',
+  name: 'the zebra puzzle',
+  stage: 3,
+  need: 1,
+  Face: () => <span className="fit glyph" aria-hidden="true">🦓</span>,
+  deal: () => zebraDeal(Math.random),
+  title: () => 'four houses',
+  pose: () => [
+    'Four houses in a row, each a different colour. In each lives a different pet, and each household has its own drink.',
+    'The clues on the board are all true. Read them like this:',
+    'A + B: the same house. A ⇄ B: next door to each other, either way round. A ▸ B: A is the house directly to the left of B. A number: that house, counting from the left.',
+    'Fill in all four houses.',
+  ],
+  Play: ZebraScene,
+  why: [
+    'No single clue says much. The numbered clue pins one thing down, and every other clue has to be hung from it.',
+    'Look for the clue with the fewest places it can still go. A “directly left of” pair fits a row of four in only three ways, and fewer once one house is taken.',
+    'When a clue has two places left, try one and follow it. If another clue breaks, it was the other place: a contradiction is as good as a fact.',
+    'Each thing you place closes doors for the rest. That is why a handful of clues is enough for twelve answers.',
+    'The famous version has five houses, five kinds of thing and fifteen clues, and never mentions the zebra at all.',
+  ],
+};
+
+const CHALK: World<null> = {
+  id: 'chalk',
+  name: 'sum and product',
+  stage: 4,
+  need: 1,
+  Face: () => <span className="fit glyph" aria-hidden="true">+×</span>,
+  deal: () => null,
+  title: () => 'sum and product',
+  pose: () => [
+    'I have picked two different whole numbers, both greater than 1. Together they add up to no more than 100.',
+    'I whisper their sum to Sam, and their product to Pat.',
+    'Pat: “I don’t know the numbers.”',
+    'Sam: “I knew you didn’t.”',
+    'Pat: “Then now I know them.”',
+    'Sam: “Then so do I.”',
+    'What are the two numbers?',
+  ],
+  Play: SumScene,
+  why: [
+    'Pat doesn’t know: so the product can be split in more than one way. Two primes are out, for a start.',
+    'Sam knew that already. So however Sam’s sum splits in two, the product never gives the game away. That rules out any sum that could be two primes, which leaves very few: 11, 17, 23, 27, 29, 35, 37, 41, 47, 53.',
+    'Pat can make that same list. Pat now knows, so only one way of splitting the product gives a sum on the list.',
+    'Sam can work out which pairs let Pat do that. Sam now knows too, so the sum has exactly one such pair. Of the ten sums, only 17 does: 4 and 13.',
+    'Nobody ever says a number. Four remarks about who knows what are enough.',
+  ],
+};
+
+const GAOL: World<BoxesDeal> = {
+  id: 'gaol',
+  name: 'the prisoners and the boxes',
+  stage: 5,
+  need: 1,
+  Face: () => (
+    <span className="fit">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <g stroke="#2f2a24" strokeWidth="3.4" strokeLinejoin="round" strokeLinecap="round">
+          <path d="M12 34 H68 V68 H12 Z" fill="#c98f55" /><path d="M8 22 H72 V34 H8 Z" fill="#e0a868" />
+          <path d="M12 46 H68 M12 57 H68" stroke="#2f2a2444" />
+          <text x="40" y="60" textAnchor="middle" fontSize="24" fontWeight="700" fill="#2f2a24" stroke="none">7</text>
+        </g>
+      </svg>
+    </span>
+  ),
+  deal: () => ({ me: 1 + Math.floor(Math.random() * BOX_COUNT) }),
+  title: () => 'ten boxes',
+  pose: (d) => [
+    'Ten prisoners, numbered one to ten. In a room stand ten boxes, numbered on the lid. Inside each is one prisoner’s number, shuffled by the warden.',
+    'One at a time, each prisoner goes in alone and may open five boxes. Everything is then put back as it was, and nobody can pass on a word. If every one of the ten finds their own number, all go free. If even one fails, none do.',
+    'Guessing frees them about one night in a thousand. The prisoners agreed on a plan that frees them more than one night in three.',
+    `Tonight is one of those nights: the nine before you each found their number. You are number ${d.me}, the last one in, and you have forgotten the plan.`,
+  ],
+  Play: BoxesScene,
+  why: [
+    'The plan: open the box with your own number on the lid. Then open the box whose number you just found. Keep going.',
+    'The boxes point to one another in loops. Starting at your own lid puts you on the loop that must come back round to your own number: the box that holds it is the last one before the loop closes.',
+    'So you find your number within five boxes exactly when your loop is no longer than five. And if no loop in the room is longer than five, every prisoner succeeds together.',
+    'That is the trick. The plan does not improve any one prisoner’s chance, which stays at a half. It makes them all win or lose on the same nights.',
+    'With ten boxes, no long loop happens about 35 nights in 100. In the famous version, a hundred prisoners opening fifty boxes each, it is still 31 in 100, where guessing would need a number with thirty noughts.',
+  ],
+};
+
 // A stage is a difficulty tier. Within a stage the order is easiest first.
 const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
   RIVER,
   JUGS,
   TEMPLE,
+  HOUSE,
   TOWN,
   CAVE,
   CASTLE,
@@ -688,11 +800,14 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   DERBY,
   MINT,
   PARTY,
+  STREET,
   FEAST,
   NEST,
   YARD,
   SHIP,
+  CHALK,
   TOUR,
+  GAOL,
 ];
 
 /* ---------------------------------------------------------------- progress */

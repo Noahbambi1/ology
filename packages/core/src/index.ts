@@ -28,6 +28,10 @@ export * from './puzzles/pirates.js';
 export * from './puzzles/knight.js';
 export * from './puzzles/birthday.js';
 export * from './puzzles/wizards.js';
+export * from './puzzles/house.js';
+export * from './puzzles/zebra.js';
+export * from './puzzles/sumProduct.js';
+export * from './puzzles/boxes.js';
 export * from './puzzles/parity.js';
 
 import { knaves } from './puzzles/knaves.js';

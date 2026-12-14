@@ -39,6 +39,10 @@ import { PIRATES, PIRATE_GOLD, piratesBest, piratesFate, piratesJudge, piratesVa
 import { KNIGHT_SIDE, knightGo, knightJumps, knightMoves, knightSolved, knightStuck, knightTour } from '../puzzles/knight.js';
 import { BIRTHDAY_DATES, BIRTHDAY_RUN, birthdayDeal, birthdayJudge, birthdaySolve, birthdaySteps, type BirthdayDeal } from '../puzzles/birthday.js';
 import { WIZARD_HABITS, WIZARD_RUN, wizardDeal, wizardJudge, wizardSays, wizardView, wizardsSay, type WizardDeal } from '../puzzles/wizards.js';
+import { HOUSE_LINES, houseGo, houseMoves, houseSolved, houseStuck } from '../puzzles/house.js';
+import { zebraCount, zebraDeal, zebraJudge } from '../puzzles/zebra.js';
+import { productPairs, spJudge, spSolutions, spValid, sumSplits } from '../puzzles/sumProduct.js';
+import { BOX_COUNT, BOX_OPENS, boxesHiding, boxesOpen, boxesOver, boxesReveal, boxesStart, boxesWon, type BoxRoom } from '../puzzles/boxes.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -1446,6 +1450,106 @@ describe('three wizards', () => {
           expect(right, `${name}/${fallback} (seed ${seed})`).toBe(false);
         }
       }
+    }
+  });
+});
+
+describe('the house in one stroke', () => {
+  const tours = (path: number[]): number => (houseSolved(path) ? 1 : houseMoves(path).reduce((n, c) => n + tours([...path, c]), 0));
+
+  it('can be drawn only from the two bottom corners', () => {
+    expect([0, 1, 2, 3, 4].map((c) => tours([c]) > 0)).toEqual([true, true, false, false, false]);
+    expect(tours([0])).toBe(44);
+    expect(tours([0]) + tours([1])).toBe(88);
+  });
+
+  it('never draws a line twice, and knows when the pencil is stuck', () => {
+    const win = [0, 1, 2, 3, 0, 2, 4, 3, 1];
+    let path: readonly number[] = [];
+    for (const c of win) path = houseGo(path, c);
+    expect(path).toEqual(win);
+    expect(houseSolved(path)).toBe(true);
+    expect(houseStuck(path)).toBe(false);
+    expect(houseGo([0, 1], 0)).toEqual([0, 1]);   // back along a drawn line
+    expect(houseGo([0], 4)).toEqual([0]);          // no such line
+    expect(houseStuck([4, 2, 3, 4])).toBe(true);
+    expect(HOUSE_LINES).toHaveLength(8);
+  });
+});
+
+describe('the zebra puzzle', () => {
+  const rngOf = (seed: number) => { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+
+  it('every street has one answer, one numbered clue, and no other clue that could be dropped', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const deal = zebraDeal(rngOf(seed));
+      expect(zebraCount(deal.clues)).toBe(1);
+      expect(deal.clues.length).toBeGreaterThanOrEqual(6);
+      expect(deal.clues.length).toBeLessThanOrEqual(9);
+      deal.clues.forEach((c, i) => { if (c.t !== 'at') expect(zebraCount(deal.clues.filter((__, k) => k !== i))).toBe(2); });
+      expect(deal.clues.filter((c) => c.t === 'at')).toHaveLength(1);
+      const grid = deal.sol.map((row) => [0, 1, 2, 3].map((pos) => row.indexOf(pos)));
+      expect(zebraJudge(deal, grid)).toEqual({ won: true, full: true, broken: [] });
+      const wrong = grid.map((row, k) => (k === 1 ? [row[1], row[0], row[2], row[3]] : row));
+      const v = zebraJudge(deal, wrong);
+      expect(v.won).toBe(false);
+      expect(v.broken.length).toBeGreaterThan(0);
+      expect(zebraJudge(deal, grid.map((row, k) => (k === 0 ? [null, ...row.slice(1)] : row))).full).toBe(false);
+    }
+  });
+});
+
+describe('sum and product', () => {
+  it('only 4 and 13 fit all four lines', () => {
+    expect(spSolutions()).toEqual([[4, 13]]);
+    expect(spJudge(4, 13)).toEqual({ won: true, breaks: 0 });
+    expect(spJudge(13, 4).won).toBe(true);
+  });
+
+  it('a wrong answer is told the first line it breaks', () => {
+    expect(spJudge(2, 3).breaks).toBe(1);   // 6 is only 2 x 3: Pat would know
+    expect(spJudge(3, 4).breaks).toBe(2);   // 7 could be 2 + 5, and then Pat would know
+    expect(spJudge(5, 6).breaks).toBe(3);   // 30 still leaves Pat two ways
+    expect(spJudge(2, 9).breaks).toBe(4);   // 11 still leaves Sam several
+    expect(sumSplits(7)).toEqual([[2, 5], [3, 4]]);
+    expect(productPairs(12)).toEqual([[2, 6], [3, 4]]);
+    expect(productPairs(4)).toEqual([]);
+    expect(spValid(4, 13)).toBe(true);
+    expect(spValid(4, 4) || spValid(1, 5) || spValid(60, 50) || spValid(2.5, 4)).toBe(false);
+  });
+});
+
+describe('the prisoners and the boxes', () => {
+  const loops = (room: number[]) => { const seen = new Set<number>(); let longest = 0; for (let b = 1; b <= room.length; b++) { let n = 0, at = b; while (!seen.has(at)) { seen.add(at); at = room[at - 1]; n++; } longest = Math.max(longest, n); } return longest; };
+
+  it('the plan always finds the number, on the fifth box', () => {
+    for (let me = 1; me <= BOX_COUNT; me++) for (const r of [0, 0.37, 0.999]) {
+      let room: BoxRoom = boxesStart(me), next = me;
+      while (!boxesOver(room)) { room = boxesOpen(room, next, () => r); next = room.opened[room.opened.length - 1].holds; }
+      expect(boxesWon(room)).toBe(true);
+      expect(room.opened).toHaveLength(BOX_OPENS);
+    }
+  });
+
+  it('nothing but the plan ever wins, and the room shown afterwards is always a fair one', () => {
+    for (const me of [1, 6, 10]) for (const r of [0, 0.999]) {
+      let wins = 0;
+      const walk = (room: BoxRoom, onPlan: boolean) => {
+        if (boxesOver(room)) {
+          const all = boxesReveal(room);
+          expect([...all].sort((a, b) => a - b)).toEqual(Array.from({ length: BOX_COUNT }, (_, i) => i + 1));
+          expect(loops(all)).toBeLessThanOrEqual(BOX_OPENS);
+          for (const o of room.opened) expect(all[o.box - 1]).toBe(o.holds);
+          expect(all[boxesHiding(room) - 1]).toBe(me);
+          expect(boxesWon(room)).toBe(onPlan);
+          if (boxesWon(room)) wins++;
+          return;
+        }
+        const due = room.opened.length ? room.opened[room.opened.length - 1].holds : me;
+        for (let b = 1; b <= BOX_COUNT; b++) if (!room.opened.some((o) => o.box === b)) walk(boxesOpen(room, b, () => r), onPlan && b === due);
+      };
+      walk(boxesStart(me), true);
+      expect(wins).toBe(1);
     }
   });
 });
