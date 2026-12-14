@@ -54,9 +54,13 @@ about people. All are posed cold (ADR-0007).
 
 ## Stage 4 — very hard
 
-The hat line (parity) · the pirates and the gold · sum and product · the two eggs and the
-hundred floors · the poisoned wine (a thousand bottles, ten tasters).
-All planned. A parity-hats core exists in `packages/core` from the workshop.
+| Puzzle | In the game | State |
+|---|---|---|
+| The poisoned wine | the poisoned wine: the king's cellar, at a playable size (sixteen bottles, four mice) | **built** |
+| The two eggs and the hundred floors | the two eggs: a hundred-floor house, fourteen drops | **built** |
+
+Planned: the hat line (parity) · the pirates and the gold · sum and product.
+A parity-hats core exists in `packages/core` from the workshop.
 
 ## Stage 5 — fiendish
 
