@@ -73,17 +73,19 @@ more kids.
 
 ## Current state and the immediate next task
 
-`prototypes/mud/index.html` is the doodle restyle (v2). The mechanics landed; the style
-was just rebuilt against the references above. Two known faults, both open:
+`prototypes/mud/index.html` is the doodle restyle (v3). The two faults from v2 are fixed:
 
-1. **The mud reads as hair.** This is the critical one. A muddy kid and a clean kid are
-   not reliably distinguishable at a glance, and that distinction is the entire puzzle.
-   The hair and the mud are currently similar browns in similar positions. Fix by making
-   the hair clearly a hair shape confined to the top of the head, and the mud a distinctly
-   different, irregular splotch below the hairline with drips and speckles.
-2. **Too much dead paper.** The kids are small and low, the thought bubbles are high, and
-   the middle of the screen is empty. Scale the kids up, tighten the vertical rhythm, and
-   plant the `≥1` sign in the ground behind the line rather than floating it.
+- **Mud no longer reads as hair.** Hair is never brown (black, yellow, orange), comes in
+  four styles, and stays on top of the head. Mud is the only brown on the page: a
+  forehead splat with drips and speckles. Keep it that way — nothing else may be brown.
+- **No dead paper.** `place()` stacks the scene up from the ground: kids (sized to the
+  screen), the two thought bubbles sitting on the player's head, and the `≥1` sign on a
+  post planted behind the line (beside the row on wide screens, above the bubbles on
+  phones). It re-runs on resize.
+
+**Next:** the prototype is still a single HTML file outside the app. Rebuild the muddy
+children inside `apps/game` to this standard, driven by `packages/core` (`induction`),
+and retire the old plain view. Then flowing navigation (see `docs/ROADMAP.md`).
 
 The previous moody version is in git history if a comparison is ever useful.
 
@@ -100,6 +102,4 @@ The previous moody version is in git history if a comparison is ever useful.
 ## Open
 
 - Name. "Ology" is a working title; the podcast *Ologies* shares search results.
-- No git remote yet. Create a private GitHub repo and
-  `git remote add origin … && git push -u origin main`.
 - Licence not chosen.

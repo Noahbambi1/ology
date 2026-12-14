@@ -12,7 +12,7 @@
 :root{
   --paper:#fdf4df; --paper-2:#f6e9c9; --grid:#cfe0ea;
   --ink:#2f2a24; --ink-soft:#6b6257;
-  --mud:#9c6127; --mud-dk:#6d4116;
+  --mud:#7a4a1e; --mud-hi:#b5804c;
   --skin:#ffd7a8;
   --sun:#ffb21e; --pop:#ff7a3d; --sky:#bfe6f7;
   --c1:#e8544a; --c2:#3d8fd4; --c3:#58b84f; --c4:#f0b429; --c5:#9b6bd0; --c6:#19b4a6;
@@ -49,9 +49,9 @@ button:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
   box-shadow:0 3px 0 var(--ink)}
 
 /* ---------- thought bubbles ---------- */
-.think{position:absolute;top:56px;left:0;right:0;z-index:4;pointer-events:none;
-  display:flex;gap:10px;justify-content:center;align-items:flex-start;
-  opacity:0;transition:opacity .4s}
+.think{position:absolute;left:50%;bottom:50%;z-index:4;pointer-events:none;
+  display:flex;gap:10px;justify-content:center;align-items:flex-end;
+  transform:translateX(-50%);opacity:0;transition:opacity .4s,left .5s,bottom .5s}
 .think.on{opacity:1}
 .bub{position:relative;width:128px;flex:none;
   background:#fff;border:3px solid var(--ink);border-radius:26px;
@@ -59,8 +59,10 @@ button:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
   transition:transform .4s cubic-bezier(.2,1.5,.4,1),opacity .4s}
 .bub::after,.bub::before{content:"";position:absolute;background:#fff;
   border:3px solid var(--ink);border-radius:50%}
-.bub::after{width:15px;height:15px;bottom:-13px;left:26px}
-.bub::before{width:9px;height:9px;bottom:-26px;left:18px}
+.bub::after{width:15px;height:15px;bottom:-13px}
+.bub::before{width:9px;height:9px;bottom:-27px}
+.bub:first-child::after{right:22px}.bub:first-child::before{right:8px}
+.bub:last-child::after{left:22px}.bub:last-child::before{left:8px}
 .bub .lab{font:400 15px/1.1 var(--hand);color:var(--ink);margin-top:2px}
 .bub .when{margin-top:6px;display:inline-block;font:600 13px/1 var(--chunk);
   background:var(--sky);border:2.5px solid var(--ink);border-radius:9px;padding:4px 9px}
@@ -73,26 +75,28 @@ button:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
   background:var(--pop);pointer-events:none}
 
 /* ---------- the sign ---------- */
-.sign{position:absolute;left:50%;top:188px;z-index:4;
-  transform:translate(-50%,10px) rotate(-2deg) scale(.86);opacity:0;
-  transition:.4s cubic-bezier(.2,1.5,.4,1)}
-.sign.on{opacity:1;transform:translate(-50%,0) rotate(-2deg) scale(1)}
-.sign .board{display:flex;align-items:center;gap:9px;background:#fff;
-  border:3.5px solid var(--ink);border-radius:14px;padding:7px 14px;
-  box-shadow:0 4px 0 var(--ink)}
+.sign{position:absolute;left:50%;bottom:19%;z-index:1;
+  display:flex;flex-direction:column;align-items:center;
+  transform-origin:50% 100%;transform:translateX(-50%) rotate(-2deg) scaleY(0);opacity:0;
+  transition:transform .5s cubic-bezier(.2,1.5,.4,1),opacity .2s,left .5s}
+.sign.on{opacity:1;transform:translateX(-50%) rotate(-2deg) scaleY(1)}
+.sign .board{display:flex;align-items:center;gap:7px;background:#fff;
+  border:3.5px solid var(--ink);border-radius:14px;padding:6px 12px;
+  box-shadow:0 4px 0 var(--ink);position:relative;z-index:1}
 .sign .board b{font:700 23px/1 var(--chunk)}
-.sign .post{width:7px;height:26px;margin:0 auto;background:#c89b5c;
-  border:3px solid var(--ink);border-top:0;border-radius:0 0 3px 3px}
+.sign .board svg{display:block}
+.sign .post{width:9px;height:var(--post,60px);margin-top:1px;background:#c89b5c;
+  border:3px solid var(--ink);border-top:0;transition:height .5s}
 
 /* ---------- cast ---------- */
-.cast{position:absolute;left:0;right:0;bottom:19%;height:168px;z-index:3}
+.cast{position:absolute;left:0;right:0;bottom:19%;height:0;z-index:3}
 .kid{position:absolute;bottom:0;width:var(--fw,78px);margin-left:calc(var(--fw,78px) / -2);
   display:flex;flex-direction:column;align-items:center;
   transition:left .6s cubic-bezier(.3,.9,.3,1),transform .5s cubic-bezier(.2,1.5,.4,1),opacity .4s}
 .kid svg{display:block;width:100%;height:auto;overflow:visible}
 .kid.off{opacity:0;transform:translateY(26px) scale(.8)}
 .kid.fwd{transform:translateY(-30px) scale(1.12)}
-.kid .tag{margin-top:2px;font:600 11px/1 var(--chunk);letter-spacing:.09em;
+.kid .tag{margin-top:1px;font:600 11px/1 var(--chunk);letter-spacing:.09em;
   background:var(--sun);border:2.5px solid var(--ink);border-radius:8px;padding:3px 7px;
   opacity:0;transform:rotate(-2deg)}
 .kid.me .tag{opacity:1}
@@ -108,7 +112,7 @@ button:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
 /* ---------- ground ---------- */
 .ground{position:absolute;left:0;right:0;bottom:0;height:19%;z-index:2;
   background:#e7d9ad;border-top:0}
-.hill{position:absolute;left:-2%;right:-2%;bottom:19%;height:22px;z-index:2}
+.hill{position:absolute;left:-2%;width:104%;bottom:19%;height:22px;z-index:2}
 
 /* ---------- caption ---------- */
 .cap{position:absolute;left:50%;bottom:5.5%;z-index:6;max-width:88%;
@@ -138,7 +142,6 @@ button:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
 .act.big{max-width:280px;background:var(--sun)}
 
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.06s!important}}
-@media (max-height:700px){ .think{top:44px} .sign{top:168px} .cast{height:146px;bottom:20%} }
 </style>
 </head>
 <body>
@@ -165,9 +168,7 @@ button:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
   <div class="think" id="think"></div>
 
   <div class="sign" id="sign">
-    <div class="board"><b>≥1</b>
-      <svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="#ffd7a8" stroke="#2f2a24" stroke-width="3"/><path d="M6 12 Q15 5 24 12 Q22 16 15 16 Q8 16 6 12 Z" fill="#9c6127" stroke="#2f2a24" stroke-width="2.4" stroke-linejoin="round"/><circle cx="11" cy="20" r="1.7" fill="#2f2a24"/><circle cx="19" cy="20" r="1.7" fill="#2f2a24"/></svg>
-    </div>
+    <div class="board"><b>≥1</b><span id="signface"></span></div>
     <div class="post"></div>
   </div>
 
@@ -209,57 +210,94 @@ const LEVELS=[
 const WORDS=["one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
 
 /* ---------------- doodle kids ---------------- */
-function kidFront(muddy,shirt){
-  return `<svg viewBox="0 0 70 104" width="78" height="116"><g filter="url(#wob)">
-    <path d="M22 100 L22 78" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
-    <path d="M48 100 L48 78" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
-    <path d="M20 78 Q20 56 35 56 Q50 56 50 78 Z" fill="var(${shirt})" stroke="#2f2a24" stroke-width="3.4" stroke-linejoin="round"/>
-    <path d="M20 64 L8 74" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
-    <path d="M50 64 L62 74" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="35" cy="34" r="19" fill="#ffd7a8" stroke="#2f2a24" stroke-width="3.4"/>
-    <path d="M17 29 Q20 12 35 13 Q50 14 53 29 Q46 20 35 21 Q24 21 17 29 Z" fill="#6b4a2a" stroke="#2f2a24" stroke-width="2.6" stroke-linejoin="round"/>
-    ${muddy?`<path d="M19 31 Q35 20 51 31 Q46 38 35 38 Q24 38 19 31 Z" fill="#9c6127" stroke="#2f2a24" stroke-width="2.6" stroke-linejoin="round"/>
-      <circle cx="27" cy="30" r="2.1" fill="#6d4116"/><circle cx="40" cy="32" r="1.8" fill="#6d4116"/><circle cx="34" cy="27" r="1.5" fill="#6d4116"/>`:""}
-    <circle cx="28" cy="38" r="2.6" fill="#2f2a24"/><circle cx="42" cy="38" r="2.6" fill="#2f2a24"/>
-    <path d="M29 45 Q35 50 41 45" fill="none" stroke="#2f2a24" stroke-width="2.8" stroke-linecap="round"/>
-  </g></svg>`;
+/* Hair is never brown and never leaves the top of the head. Mud is the only brown
+   thing on the page: a splat across the forehead that drips. That difference is the
+   whole puzzle, so nothing else is allowed to look like it.                          */
+const INK="#2f2a24";
+const HAIRS=["#2f2a24","#f6c634","#ff8a1f","#2f2a24","#f6c634","#ff8a1f"];
+function hairFront(style,col){
+  const o=`fill="${col}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"`;
+  switch(style%4){
+    case 0: return `<path d="M15 24 Q13 8 35 8 Q57 8 55 24 L49 17 L44 23 L39 16 L34 23 L29 16 L24 23 L20 17 Z" ${o}/>`;
+    case 1: return `<path d="M16 22 Q17 8 35 8 Q53 8 54 22 Q44 15 35 15 Q26 15 16 22 Z" ${o}/>`;
+    case 2: return [[19,19],[26,13],[35,10],[44,13],[51,19]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6.6" ${o}/>`).join("");
+    default:return `<path d="M29 13 Q26 1 34 6 Q36 -1 40 5 Q47 1 42 13 Z" ${o}/>`;
+  }
 }
-function kidBack(shirt){
-  return `<svg viewBox="0 0 70 104" width="78" height="116"><g filter="url(#wob)">
-    <path d="M22 100 L22 78" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
-    <path d="M48 100 L48 78" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
-    <path d="M20 78 Q20 56 35 56 Q50 56 50 78 Z" fill="var(${shirt})" stroke="#2f2a24" stroke-width="3.4" stroke-linejoin="round"/>
-    <path d="M20 64 L8 74" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
-    <path d="M50 64 L62 74" stroke="#2f2a24" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="35" cy="34" r="19" fill="#ffd7a8" stroke="#2f2a24" stroke-width="3.4"/>
-    <path d="M16 36 Q15 12 35 12 Q55 12 54 36 Q50 26 35 26 Q20 26 16 36 Z" fill="#6b4a2a" stroke="#2f2a24" stroke-width="2.8" stroke-linejoin="round"/>
-    <path d="M24 44 Q35 50 46 44" fill="none" stroke="#6b4a2a" stroke-width="3" stroke-linecap="round"/>
+function hairBehind(style,col){
+  return style%4===1 ? `<circle cx="11" cy="21" r="7.5" fill="${col}" stroke="${INK}" stroke-width="2.6"/><circle cx="59" cy="21" r="7.5" fill="${col}" stroke="${INK}" stroke-width="2.6"/>` : "";
+}
+const MUD=`<path d="M20 27 Q18 21 25 21 Q28 17 34 20 Q40 16 45 20 Q52 20 51 26 Q54 30 49 32 L49 36 Q47.5 39 46 36 L46 33 Q42 35 38.5 33 L38.5 36 Q36.7 38.6 35 36 L35 33 Q30 35 26 33 L26 43 Q24 46.5 22 43 L22 32 Q19 31 20 27 Z" fill="var(--mud)" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M26 25.5 Q29 22.5 33 24.5" fill="none" stroke="var(--mud-hi)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M41 24 Q44 23 46 25" fill="none" stroke="var(--mud-hi)" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="48" cy="45" r="1.8" fill="var(--mud)"/><circle cx="51.5" cy="41" r="1.2" fill="var(--mud)"/><circle cx="18.5" cy="38" r="1.2" fill="var(--mud)"/>`;
+function head(muddy,style,col){
+  return `${hairBehind(style,col)}
+    <circle cx="35" cy="33" r="21" fill="#ffd7a8" stroke="${INK}" stroke-width="3.4"/>
+    ${hairFront(style,col)}
+    ${muddy?MUD:""}
+    <circle cx="28" cy="42" r="2.6" fill="${INK}"/><circle cx="42" cy="42" r="2.6" fill="${INK}"/>
+    <path d="M29 48 Q35 53 41 48" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`;
+}
+const BODY=shirt=>`
+    <path d="M24 100 L24 80" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M46 100 L46 80" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M19 81 Q19 55 35 55 Q51 55 51 81 Z" fill="${shirt}" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M20 65 L8 76" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M50 65 L62 76" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+function kidFront(muddy,who){
+  return `<svg viewBox="0 0 70 104"><g filter="url(#wob)">${BODY(`var(${SHIRTS[who%SHIRTS.length]})`)}${head(muddy,who,HAIRS[who%HAIRS.length])}</g></svg>`;
+}
+function kidBack(who){
+  const col=HAIRS[who%HAIRS.length];
+  return `<svg viewBox="0 0 70 104"><g filter="url(#wob)">${BODY(`var(${SHIRTS[who%SHIRTS.length]})`)}
+    <circle cx="35" cy="33" r="21" fill="#ffd7a8" stroke="${INK}" stroke-width="3.4"/>
+    <path d="M14.5 36 Q11 8 35 8 Q59 8 55.5 36 L50 42 L45 37 L40 43 L35 37 L30 43 L25 37 L20 42 Z" fill="${col}" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
   </g></svg>`;
 }
 function kidMini(muddy){
-  return `<svg viewBox="0 0 70 104" width="40" height="59"><g filter="url(#wob)">
-    <path d="M20 86 Q20 60 35 60 Q50 60 50 86 Z" fill="#fff" stroke="#2f2a24" stroke-width="4" stroke-linejoin="round"/>
-    <circle cx="35" cy="36" r="20" fill="#ffd7a8" stroke="#2f2a24" stroke-width="4"/>
-    ${muddy?`<path d="M18 33 Q35 21 52 33 Q47 40 35 40 Q23 40 18 33 Z" fill="#9c6127" stroke="#2f2a24" stroke-width="3" stroke-linejoin="round"/>`
-           :`<path d="M17 31 Q20 14 35 15 Q50 16 53 31 Q46 22 35 23 Q24 23 17 31 Z" fill="#6b4a2a" stroke="#2f2a24" stroke-width="3" stroke-linejoin="round"/>`}
-    <circle cx="28" cy="41" r="2.8" fill="#2f2a24"/><circle cx="42" cy="41" r="2.8" fill="#2f2a24"/>
-    <path d="M29 48 Q35 53 41 48" fill="none" stroke="#2f2a24" stroke-width="3" stroke-linecap="round"/>
-  </g></svg>`;
+  return `<svg viewBox="4 2 62 62" width="62" height="62"><g filter="url(#wob)">
+    <path d="M19 81 Q19 55 35 55 Q51 55 51 81 Z" fill="#fff" stroke="${INK}" stroke-width="3.4"/>${head(muddy,0,HAIRS[0])}</g></svg>`;
+}
+function faceIcon(){
+  return `<svg viewBox="9 3 52 54" width="36" height="37"><g filter="url(#wob)">${head(true,3,HAIRS[0])}</g></svg>`;
 }
 
 /* ---------------- state ---------------- */
-const S={i:0,round:0,resolve:null,figs:[]};
+const S={i:0,round:0,resolve:null,figs:[],n:0,slotOf:[]};
 
-function layout(n,width){
-  // Kids shrink as the crowd grows so the row always fits the screen.
-  const fw = n<=2?92 : n===3?84 : n===4?74 : n===5?64 : n===6?58 : 50;
-  const edge=fw/2+8, usable=Math.max(1,width-edge*2), slots=[];
-  for(let k=0;k<n;k++) slots.push(n===1? edge+usable/2 : edge+(usable/(n-1))*k);
-  const mid=Math.floor((n-1)/2), order=Array(n).fill(0);
-  let p=1;
-  for(let k=0;k<n;k++) order[k]= k===mid?0:p++;
-  return {slots,order,fw};
+/* Everything is stacked up from the ground: kids, then the two thought bubbles sitting
+   right on your head, then the sign on its post behind the line. Nothing floats.     */
+function place(){
+  const sc=$("#scene"), W=sc.clientWidth, H=sc.clientHeight, n=S.n;
+  if(!n) return;
+  const g=Math.round(H*.19), wide=W>=640;
+  const BUB=142, TAIL=30, BOARD=56, CHIP=52, TAG=24;
+  const gap = n>=5?.8 : n>=3?.92 : 1.06;
+  const availH=H-g-CHIP-BUB-TAIL-(W>=900?0:BOARD+14)-TAG;
+  const fw=Math.round(Math.max(44,Math.min(150,(W-12)/(1+(n-1)*gap),availH/1.486)));
+  const kidH=fw*1.486+TAG;
+  const mid=Math.floor((n-1)/2), x0=W/2-((n-1)*gap*fw)/2;
+  const cast=$("#cast");cast.style.setProperty("--fw",fw+"px");
+  let p=1, meX=W/2;
+  for(let k=0;k<n;k++){
+    const who = k===mid?0:p++, x=x0+k*gap*fw;
+    S.slotOf[who]=k;
+    if(S.figs[who]) S.figs[who].style.left=x+"px";
+    if(who===0) meX=x;
+  }
+  const t=$("#think"), cx=Math.max(140,Math.min(W-140,meX));
+  t.style.left=cx+"px"; t.style.bottom=(g+kidH+TAIL-TAG+6)+"px";
+  const sg=$("#sign");
+  let sx, boardBottom;
+  const rowR=x0+(n-1)*gap*fw+fw/2, rowL=x0-fw/2;
+  if(wide && rowR+130<W)      { sx=rowR+66; boardBottom=g+kidH*.6; }   // beside the line
+  else if(wide && rowL-130>0) { sx=rowL-66; boardBottom=g+kidH*.6; }
+  else                        { sx=W-66;    boardBottom=g+kidH+TAIL-TAG+6+BUB+12; } // above the bubbles
+  sg.style.left=sx+"px";
+  sg.style.setProperty("--post",Math.round(boardBottom-g+6)+"px");
 }
+addEventListener("resize",place);
 
 function cap(text,cls){
   const c=$("#cap");
@@ -315,21 +353,18 @@ async function run(i){
   cap("");$("#sign").classList.remove("on");$("#think").classList.remove("on");
 
   /* --- everyone wanders on --- */
-  const cast=$("#cast");cast.innerHTML="";S.figs=[];
-  const {slots,order,fw}=layout(L.n,cast.clientWidth||window.innerWidth);
-  cast.style.setProperty("--fw",fw+"px");
-  order.forEach((who,slot)=>{
+  const cast=$("#cast");cast.innerHTML="";S.figs=[];S.slotOf=[];S.n=L.n;
+  for(let who=0;who<L.n;who++){
     const el=document.createElement("div");
     el.className="kid off"+(who===0?" me":"");
-    el.style.left=slots[slot]+"px";
-    const shirt=SHIRTS[who%SHIRTS.length];
-    el.innerHTML=(who===0?kidBack(shirt):kidFront(L.mud.includes(who),shirt))+`<div class="tag">YOU</div>`;
+    el.innerHTML=(who===0?kidBack(0):kidFront(L.mud.includes(who),who))+`<div class="tag">YOU</div>`;
     cast.append(el);
     S.figs[who]=el;
-  });
+  }
+  place();
   await beat(60);
-  order.forEach((who,slot)=>setTimeout(()=>S.figs[who].classList.remove("off"),slot*90));
-  await beat(order.length*90+380);
+  S.figs.forEach((el,who)=>setTimeout(()=>el.classList.remove("off"),S.slotOf[who]*90));
+  await beat(L.n*90+380);
 
   /* --- the sign goes up, where everyone can see everyone see it --- */
   $("#sign").classList.add("on");
@@ -377,7 +412,7 @@ async function run(i){
         await beat(460);
         S.figs[0].classList.add("turn");
         setTimeout(()=>{
-          S.figs[0].innerHTML=kidFront(true,SHIRTS[0])+`<div class="tag">YOU</div>`;
+          S.figs[0].innerHTML=kidFront(true,0)+`<div class="tag">YOU</div>`;
         },280);
         await beat(700);
         S.figs[0].classList.remove("turn");
@@ -440,6 +475,7 @@ function finish(won,i){
     : {cls:"act big",html:"<span class='ico'>↺</span>try again",fn:()=>run(i)}]);
 }
 
+$("#signface").innerHTML=faceIcon();
 run(0);
 </script>
 </body>
