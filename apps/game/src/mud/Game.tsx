@@ -28,6 +28,7 @@ import KnightScene, { KnightPiece } from './KnightScene.js';
 import PiratesScene from './PiratesScene.js';
 import BirthdayScene from './BirthdayScene.js';
 import { CARDS, CASKETS, CENSUS, GUARINI, LAMPS, LOSHU, NIMW, PEBBLES, POND, RING, TAVERN, TELEGRAM } from './worldsA.js';
+import { BUS, CHOMP, COCONUTS, CODE, GUARD, ICOSIAN, LANGFORD, PEGS, QUEEN, REVE, TABLE, TRIANGLE } from './worldsB.js';
 import HouseScene, { HouseFace } from './HouseScene.js';
 import ZebraScene from './ZebraScene.js';
 import SumScene from './SumScene.js';
@@ -814,13 +815,25 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   TELEGRAM,
   LAMPS,
   STREET,
+  ICOSIAN,
+  TRIANGLE,
   FEAST,
   NEST,
   YARD,
   SHIP,
   CHALK,
+  GUARD,
+  LANGFORD,
+  COCONUTS,
+  CHOMP,
   TOUR,
   GAOL,
+  REVE,
+  QUEEN,
+  PEGS,
+  CODE,
+  BUS,
+  TABLE,
 ];
 
 /* ---------------------------------------------------------------- progress */

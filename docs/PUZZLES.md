@@ -64,6 +64,8 @@ about people. All are posed cold (ADR-0007).
 | The census taker (three daughters) | the census taker: 36 or 72, eldest or youngest | **built** |
 | SEND + MORE = MONEY | send more money: a telegram, a digit for every letter | **built** |
 | Lights Out | lights out: twenty-five lamps, all lit | **built** |
+| The Icosian game (Hamilton) | the Icosian game: twenty towns, round and home | **built** |
+| Triangle peg solitaire | the peg triangle: fifteen holes, leave one peg | **built** |
 
 ## Stage 4 — very hard
 
@@ -74,6 +76,10 @@ about people. All are posed cold (ADR-0007).
 | The hat line (parity) | the hat line: six in a prison yard; you have forgotten the plan | **built** |
 | The pirates and the gold | the pirates and the gold: five on deck, a hundred coins, you are the oldest | **built** |
 | Sum and product (the impossible puzzle) | sum and product: a blackboard, a scratch pad that takes numbers apart | **built** |
+| Five queens (domination) | five queens: guard every square | **built** |
+| Langford's pairs | Langford's pairs: 1 to 7, twice each | **built** |
+| The monkey and the coconuts | the monkey and the coconuts: the night is counted out for any pile | **built** |
+| Chomp | chomp: a four by six bar against a mouse | **built** |
 
 ## Stage 5 — fiendish
 
@@ -81,11 +87,21 @@ about people. All are posed cold (ADR-0007).
 |---|---|---|
 | The knight's tour | the knight's tour: a moonlit board, all sixty-four squares | **built** |
 | The hundred prisoners and the boxes | the prisoners and the boxes: ten boxes, five looks; you are the last in and have forgotten the plan | **built** |
+| The Reve's puzzle (four-peg Hanoi) | the Reve's puzzle: six cheeses, seventeen moves | **built** |
+| Wythoff's queen | the cornered queen: against an owl | **built** |
+| Peg solitaire (the English board) | peg solitaire: thirty-three holes | **built** |
+| Mastermind | the code: seven guesses against a lock that never commits | **built** |
 
 Planned: the hundred prisoners and the light bulb · the three gods ("the hardest logic
 puzzle ever") · a hundred blue-eyed islanders.
 
 ## Stage 6 — near impossible
+
+| Puzzle | In the game | State |
+|---|---|---|
+| Conway's wizards | the wizards on the bus: name the bus and his age | **built** |
+| The four glasses (Gardner's rotating table) | the spinning table: five turns in the dark, against the worst arrangement | **built** |
+
 
 The unexpected hanging · Newcomb's box · Sleeping Beauty · the two envelopes · the
 barber. These have no agreed answer, or the question itself breaks; how they are judged

@@ -48,6 +48,11 @@ Ordered roughly by what unblocks what. Nothing here has a date.
 - **Ready for first testers:** own Cloudflare account and address, a feedback button,
   anonymous play stats (`npm run stats -w @ology/api`), a test-build note in the profile.
 
+- **Fifty-two built; puzzle-building stops here** (14 Dec 2026, down from a goal of 100).
+  Batch B: Icosian game, peg triangle (3); five queens, Langford's pairs, coconuts, chomp
+  (4); Reve's puzzle, cornered queen, peg solitaire, the code (5); the wizards on the bus,
+  the spinning table (6). Next: the polish pass, puzzle by puzzle.
+
 - **Goal: 100 puzzles, then polish** (14 Dec 2026). Batch A adds twelve lean ones: frogs
   and toads, four cards, last stone, caskets, nim, three jugs, magic square, four knights,
   Josephus, census taker, send more money, lights out. Forty built.

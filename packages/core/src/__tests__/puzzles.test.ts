@@ -43,6 +43,7 @@ import { HOUSE_LINES, houseGo, houseMoves, houseSolved, houseStuck } from '../pu
 import { zebraCount, zebraDeal, zebraJudge } from '../puzzles/zebra.js';
 import { productPairs, spJudge, spSolutions, spValid, sumSplits } from '../puzzles/sumProduct.js';
 import { BOX_COUNT, BOX_OPENS, boxesHiding, boxesOpen, boxesOver, boxesReveal, boxesStart, boxesWon, type BoxRoom } from '../puzzles/boxes.js';
+import * as B from '../puzzles/batchB.js';
 import * as A from '../puzzles/batchA.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
@@ -1704,5 +1705,137 @@ describe('batch A', () => {
       expect(new Set(run.map((d) => A.josephusSurvivor(d))).size).toBe(3);
       expect(new Set(run.map((d) => d.k)).size).toBe(2);
     }
+  });
+});
+
+describe('batch B', () => {
+  const TRI = [[3,0],[5,3],[0,5],[6,1],[9,2],[11,4],[12,5],[1,8],[2,9],[14,5],[5,12],[13,11],[10,12]];
+  const ENG = [[4,16],[7,9],[0,8],[2,0],[9,7],[6,8],[10,2],[12,10],[15,3],[0,8],[13,15],[15,3],[17,15],[19,17],[17,5],[2,10],[22,8],[3,15],[20,22],[23,21],[29,17],[26,24],[30,22],[15,27],[32,30],[30,22],[21,23],[23,25],[10,24],[25,23],[23,31]];
+  it('peg solitaire: both boards can be cleared to one peg, and a bad line gets stuck', () => {
+    for (const [board, line] of [[B.PEG_TRIANGLE, TRI], [B.PEG_ENGLISH, ENG]] as const) {
+      let s = board.start;
+      for (const [f, t] of line) { const n = B.pegJump(board, s, f, t); expect(n).not.toBe(s); s = n; }
+      expect(B.pegSolved(s)).toBe(true);
+      expect(B.pegStuck(board, s)).toBe(false);
+    }
+    expect(B.PEG_ENGLISH.start.length).toBe(33);
+    expect(B.pegJump(B.PEG_TRIANGLE, B.PEG_TRIANGLE.start, 1, 0)).toBe(B.PEG_TRIANGLE.start);
+    let s = B.PEG_TRIANGLE.start, n = 0;
+    while (B.pegMoves(B.PEG_TRIANGLE, s).length) { const [f, , t] = B.pegMoves(B.PEG_TRIANGLE, s).slice(-1)[0]; s = B.pegJump(B.PEG_TRIANGLE, s, f, t); n++; }
+    expect(B.pegCount(s)).toBe(14 - n);
+  });
+  it("the Reve's puzzle: seventeen moves is enough and no fewer", () => {
+    const key = (p: B.Pegs) => p.map((x) => x.join('')).join('|');
+    let layer: B.Pegs[] = [B.REVE_START], depth = 0;
+    const seen = new Set([key(B.REVE_START)]);
+    while (!layer.some(B.reveSolved)) {
+      const next: B.Pegs[] = [];
+      for (const p of layer) for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { const q = B.reveMove(p, a, b); if (q !== p && !seen.has(key(q))) { seen.add(key(q)); next.push(q); } }
+      layer = next; depth++;
+    }
+    expect(depth).toBe(B.REVE_LIMIT);
+    expect(B.reveMove(B.REVE_START, 1, 0)).toBe(B.REVE_START);
+    const p = B.reveMove(B.reveMove(B.REVE_START, 0, 1), 0, 1);
+    expect(p[1]).toEqual([1]);
+  });
+  it('the code: scoring is right, the codemaker never lies, and good play wins inside the limit', () => {
+    expect(B.codeScore([0, 0, 1, 1], [0, 1, 0, 2])).toEqual([1, 2]);
+    expect(B.codeScore([3, 3, 3, 3], [3, 3, 3, 3])).toEqual([4, 0]);
+    const all = B.codeAll();
+    expect(all.length).toBe(1296);
+    // Knuth: always guess the code whose worst reply leaves the fewest.
+    let left = all, guess: B.Code = [0, 0, 1, 1], turns = 0;
+    for (;;) {
+      const r = B.codeReply(left, guess); turns++;
+      expect(r.left.every((c) => B.codeScore(guess, c).join() === r.score.join())).toBe(true);
+      expect(r.left.length).toBeGreaterThan(0);
+      if (r.score[0] === 4) break;
+      left = r.left;
+      let best = Infinity;
+      for (const g of all) {
+        const sizes = new Map<string, number>();
+        for (const c of left) { const k = B.codeScore(g, c).join(); sizes.set(k, (sizes.get(k) ?? 0) + 1); }
+        const worst = Math.max(...sizes.values()) - (left.includes(g) ? 0.5 : 0);
+        if (worst < best) { best = worst; guess = g; }
+      }
+    }
+    expect(turns).toBeLessThanOrEqual(B.CODE_LIMIT);
+    expect(B.codeReply(all, [0, 1, 2, 3]).score[0]).toBeLessThan(4);
+  });
+  it("Wythoff's queen: the start can be won, and the reply never throws a won game away", () => {
+    expect(B.wythoffCold(0, 0)).toBe(true);
+    for (const [a, b] of [[1, 2], [3, 5], [4, 7], [6, 10]]) { expect(B.wythoffCold(a, b)).toBe(true); expect(B.wythoffCold(b, a)).toBe(true); }
+    expect(B.wythoffCold(...B.WYTHOFF_START)).toBe(false);
+    for (let x = 0; x < 9; x++) for (let y = 0; y < 11; y++) if ((x || y) && !B.wythoffCold(x, y)) expect(B.wythoffCold(...B.wythoffReply(x, y))).toBe(true);
+  });
+  it('chomp: the full bar is a win for whoever bites first, and the reply is perfect', () => {
+    expect(B.chompWinning(B.CHOMP_START)).toBe(true);
+    expect(B.chompReply([1, 0, 0, 0])).toBe(null);
+    expect(B.chompBite(B.CHOMP_START, 1, 2)).toEqual([6, 2, 2, 2]);
+    expect(B.chompBite([6, 2, 2, 2], 2, 4)).toEqual([6, 2, 2, 2]);
+    const r = B.chompReply(B.CHOMP_START) as [number, number];
+    expect(B.chompWinning(B.chompBite(B.CHOMP_START, ...r))).toBe(false);
+    expect(B.chompWinning([2, 1, 0, 0])).toBe(false);
+  });
+  it("Langford's pairs: seven can be done, and placing obeys the gaps", () => {
+    const go = (row: B.Row, k: number): B.Row | null => {
+      if (k === 0) return row;
+      for (let i = 0; i < row.length; i++) { const n = B.langfordPlace(row, k, i); if (n !== row) { const d = go(n, k - 1); if (d) return d; } }
+      return null;
+    };
+    const done = go(B.LANGFORD_START, B.LANGFORD_N) as B.Row;
+    expect(B.langfordSolved(done)).toBe(true);
+    for (let k = 1; k <= 7; k++) expect(done.lastIndexOf(k) - done.indexOf(k)).toBe(k + 1);
+    expect(B.langfordPlace(B.LANGFORD_START, 7, 6)).toBe(B.LANGFORD_START);
+    expect(B.langfordLift(done, 3).filter((v) => v === null).length).toBe(2);
+  });
+  it('five queens: a known set guards the board, four in a row do not', () => {
+    expect(B.queensGuardAll([0, 1, 13, 32, 44])).toBe(true);
+    expect(B.queensGuardAll([0, 9, 18, 27])).toBe(false);
+    expect(B.queensGuardAll([0, 1, 13, 32, 44, 5])).toBe(false);
+  });
+  it('the coconuts: 3121 is the smallest pile that works', () => {
+    for (let n = 1; n < B.COCONUT_ANSWER; n++) expect(B.coconutNight(n).stuck).not.toBe(-1);
+    expect(B.coconutNight(B.COCONUT_ANSWER)).toEqual({ found: [3121, 2496, 1996, 1596, 1276, 1020], stuck: -1 });
+    expect(B.coconutJudge(3121 + 15625)).toEqual({ won: false, works: true });
+    expect(B.coconutNight(16).stuck).toBe(1);
+  });
+  it("Conway's wizards: only bus 12 leaves exactly one age in doubt", () => {
+    expect(B.wizardAges(12)).toEqual([48]);
+    for (let b = 1; b < 12; b++) expect(B.wizardAges(b)).toEqual([]);
+    for (let b = 13; b <= B.BUS_MAX; b++) expect(B.wizardAges(b).length).toBeGreaterThan(1);
+    expect(B.busJudge(12, 48)).toEqual({ won: true, breaks: 0 });
+    expect(B.busJudge(12, 36).breaks).toBe(1);
+    expect(B.busJudge(13, 48).breaks).toBe(2);
+    expect(B.busJudge(9, 24).breaks).toBe(1);
+  });
+  it('the spinning table: five turns are enough and four are not, and the known method rings the bell', () => {
+    expect(B.tableDepth(B.TABLE_START)).toBe(B.TABLE_TURNS);
+    let s = B.TABLE_START, turns = 0;
+    const turn = (reach: B.Reach, act: (f: [boolean, boolean]) => [boolean, boolean]) => { if (!s.length) return; const f = B.tableFeel(s, reach); s = B.tableAfter(s, reach, f, act(f)); turns++; };
+    turn('across', () => [true, true]);
+    turn('side', () => [true, true]);
+    turn('across', (f) => (f[0] && f[1] ? [false, true] : [true, true]));
+    turn('side', (f) => [!f[0], !f[1]]);
+    turn('across', (f) => [!f[0], !f[1]]);
+    expect(s).toEqual([]);
+    expect(turns).toBe(5);
+    // Leaving things as they are gets nowhere.
+    const f = B.tableFeel(B.TABLE_START, 'side');
+    expect(B.tableAfter(B.TABLE_START, 'side', f, f).length).toBeGreaterThan(0);
+  });
+  it('the Icosian game: twenty towns, three roads each, and a round trip exists', () => {
+    expect(B.ICOSIAN_ROADS.length).toBe(30);
+    for (let t = 0; t < 20; t++) expect(B.icosianNext(t).length).toBe(3);
+    const find = (path: readonly number[]): readonly number[] | null => {
+      if (B.icosianSolved(path)) return path;
+      for (const t of B.icosianMoves(path)) { const d = find(B.icosianGo(path, t)); if (d) return d; }
+      return null;
+    };
+    const trip = find([0]) as readonly number[];
+    expect(new Set(trip).size).toBe(20);
+    expect(trip[20]).toBe(0);
+    expect(B.icosianGo([0], 2)).toEqual([0]);
+    expect(B.icosianStuck([5, 0, 1, 2, 3, 4, 13, 14])).toBe(false);
   });
 });

@@ -14,12 +14,12 @@ import { EndDeck, UndoBtn } from './tools.js';
  * (the result deck, the timers) are at the top.
  */
 
-interface Props<T> { puzzle: T; cracks: boolean; onResult(won: boolean): void; onAgain(): void; onDone(): void }
-type Out = { won: boolean; cracked: boolean } | null;
+export interface Props<T> { puzzle: T; cracks: boolean; onResult(won: boolean): void; onAgain(): void; onDone(): void }
+export type Out = { won: boolean; cracked: boolean } | null;
 const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ms = (n: number) => (reduced ? Math.min(n, 80) : n);
 
-function Cap({ text, out }: { text: string; out?: { won: boolean } | null | 'lost' | 'cracked' }) {
+export function Cap({ text, out }: { text: string; out?: { won: boolean } | null | 'lost' | 'cracked' }) {
   const tone = !out ? '' : out === 'cracked' || (typeof out === 'object' && out.won) ? ' good' : ' warn';
   return <div className={`cap wrap${text ? ' on' : ''}${tone}`} role="status" aria-live="polite">{text}</div>;
 }
@@ -29,7 +29,7 @@ function RunDeck({ out, next, onAgain, onDone }: { out: NonNullable<Out>; next: 
     ? <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
     : <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">{out.won ? '→' : '↺'}</span>{out.won ? next : 'again'}</button>;
 }
-function useLater() {
+export function useLater() {
   const pending = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => pending.current.forEach(clearTimeout), []);
   return (fn: () => void, t: number) => { pending.current.push(setTimeout(fn, ms(t))); };
@@ -323,7 +323,7 @@ export function DecantScene({ onResult, onAgain, onDone }: Props<unknown>) {
 
 // ---------- Guarini's knights ----------
 
-function Horse({ white }: { white: boolean }) {
+export function Horse({ white }: { white: boolean }) {
   return (
     <svg viewBox="0 0 60 60" aria-hidden="true">
       <g stroke="#2f2a24" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">

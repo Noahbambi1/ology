@@ -12,7 +12,7 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): forty worlds so far, grouped by stage.
+apps/game         React client. The doodle game (src/mud): fifty-two worlds, grouped by stage.
                   Also the PWA setup and the Capacitor iOS/Android projects (ios/, android/).
                   The earlier plain client (all four cores) lives on at `#workshop`.
 apps/api          the Cloudflare Worker `ology`: serves the built game and answers /api.
@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 130 property tests over the puzzle generators and the dealer
+npm test            # 141 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -166,9 +166,12 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   and the boxes at ten boxes, five looks. The player is the last in on a night the plan
   works (no loop longer than five); each box shows whatever hides their number longest,
   so only following the loop from their own lid wins.
-- **The road to a hundred (Noah, 14 Dec 2026):** reach 100 puzzles across the stages
-  first, then a refinement pass makes each UI smooth. Until then new puzzles are built
-  lean, in batches: `packages/core/src/puzzles/batchA.ts` (twelve small cores),
+- **Fifty-two, then polish (Noah, 14 Dec 2026):** the target was 100 puzzles, then cut
+  to 52 the same day, with something in every hard stage. That is reached: do not add
+  puzzles unless asked. Next is the refinement pass, making each UI smooth. The last
+  twenty-four were built lean, in two batches (`batchB.ts`, `BatchB.tsx`, `worldsB.tsx`
+  follow the same pattern as A; in B the code and the spinning table have no fixed answer:
+  each reply is the worst one still consistent): `packages/core/src/puzzles/batchA.ts` (twelve small cores),
   `apps/game/src/mud/BatchA.tsx` (their scenes) and `worldsA.tsx` (their worlds and
   Codex text). Card faces for these are a `Glyph` (a letter, number or emoji) until the
   polish pass draws them. Opponents (the crow, the fox) play perfectly, so a win is proof.
@@ -222,7 +225,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
-    well, tower, house in one stroke, frogs and toads, four cards, last stone, seven bridges, cave. Stage 2: Portia's caskets, nim, three jugs, magic square, four knights, castle, nine coins, night bridge, two hourglasses, wolves and sheep, three hats in a row, mud. Stage 3: island, burning ropes, eight queens, hundred lockers, twenty-five horses, twelve coins, Cheryl's birthday, Josephus, census taker, send more money, lights out, zebra puzzle. Stage 4: poisoned wine, two eggs, hat line, pirates and the gold, sum and product. Stage 5: knight's tour, prisoners and the boxes. A new player lands on the river.
+    well, tower, house in one stroke, frogs and toads, four cards, last stone, seven bridges, cave. Stage 2: Portia's caskets, nim, three jugs, magic square, four knights, castle, nine coins, night bridge, two hourglasses, wolves and sheep, three hats in a row, mud. Stage 3: island, burning ropes, eight queens, hundred lockers, twenty-five horses, twelve coins, Cheryl's birthday, Josephus, census taker, send more money, lights out, zebra puzzle, Icosian game, peg triangle. Stage 4: poisoned wine, two eggs, hat line, pirates and the gold, sum and product, five queens, Langford's pairs, monkey and coconuts, chomp. Stage 5: knight's tour, prisoners and the boxes, Reve's puzzle, cornered queen, peg solitaire, the code. Stage 6: the wizards on the bus, the spinning table. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, type one question,
     hear yes or no (or see it point), walk through a door. One win cracks it. A question
     the dragon cannot answer gets a growl and is not used up. The sandbox is the cave
@@ -244,8 +247,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
 - **Layout rule:** `place()` stacks the scene up from the ground. Nothing floats.
 - **Sound:** synthesised in code. A stay must never be confusable by ear with a step.
 
-**Next:** keep building from `docs/PUZZLES.md`, a few per session, stage 1 first, each
-with its own look. See `docs/ROADMAP.md`.
+**Next:** the refinement pass over the fifty-two, one puzzle at a time, each with its own look. See `docs/ROADMAP.md`.
 
 The previous moody version is in git history if a comparison is ever useful.
 
