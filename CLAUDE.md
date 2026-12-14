@@ -15,6 +15,8 @@ packages/core     pure TS puzzle logic, no UI imports, property-tested. The crow
 apps/game         React client. The doodle game (src/mud): twelve worlds so far, grouped by stage.
                   Also the PWA setup and the Capacitor iOS/Android projects (ios/, android/).
                   The earlier plain client (all four cores) lives on at `#workshop`.
+apps/api          the Cloudflare Worker `ology`: serves the built game and answers /api.
+                  Live at https://ology.noah-9d2.workers.dev (same account as Liveform).
 prototypes/mud    the single-file prototype the app's Mud scene was ported from. Frozen.
 docs/             design doc + ADRs
 ```
@@ -23,11 +25,13 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 68 property tests over the puzzle generators and the dealer
+npm test            # 75 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
 open prototypes/mud/index.html    # single file, no build
+
+npm run deploy      # build, then publish the Worker (game + /api) to Cloudflare
 
 # phone apps (from apps/game, after `npm run build` at the root)
 LANG=en_US.UTF-8 npx cap sync       # copy the web build into ios/ and android/
@@ -111,6 +115,14 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   reloads into a new version only when `document.body.dataset.at` is not `play`.
 - iOS needs deployment target 15 and the UIScene lifecycle (`SceneDelegate` in
   `AppDelegate.swift`); without it the app exits at launch on iOS 27.
+- `packages/core/src/puzzles/ask.ts` — the cave's question is typed freely (Noah: a
+  builder or menu "will still give the answer away"; do not bring one back). A typed
+  sentence becomes an `Asked` in a tiny formal syntax (`parseFormal`): by the core's own
+  strict English reader (`readQuestion`) when it can, else by a Workers AI model behind
+  `POST /api/ask` (`apps/api`, prompt in `src/prompt.ts`). The model only translates. The
+  reply (`askHear`) and the verdict (`askChooseDoor`) are decided by the core on the
+  device, adversarially, so a mistranslation can never hand out a win. `apps/api/eval`
+  scores a model on real phrasings; llama-3.3-70b-fast got 38 of 40 and answers in ~1s.
 - `packages/core/src/puzzles/guards.ts` — the two guards. Nothing is dealt: the world is
   only narrowed by what the player's one question pins down, and if a losing world is
   still possible when they pick a door, that is the world (`chooseDoor`). So luck never
@@ -124,9 +136,11 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
     well, tower, cave. Stage 2: castle, nine coins, night bridge, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens. A new player lands on the river.
-  - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, build one question
-    from two tappable halves, hear yes or no, walk through a door. The sandbox is the
-    cave with the lights on: swap liar and gold, ask anything.
+  - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, type one question,
+    hear yes or no (or see it point), walk through a door. One win cracks it. A question
+    the dragon cannot answer gets a growl and is not used up. The sandbox is the cave
+    with the lights on: swap liar and gold, ask anything. `understand.ts` is the client
+    side of the translation; `AskBox.tsx` the shared input and wording.
   - `KnavesScene.tsx` / `KnavesSandbox.tsx` — the castle: three people say one thing
     each, the player labels all three and locks it in; they are unmasked. The sandbox
     is two people in the open and a statement: could Red say it, yes or no.

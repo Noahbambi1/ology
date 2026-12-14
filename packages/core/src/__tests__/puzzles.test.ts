@@ -20,6 +20,11 @@ import {
 } from '../puzzles/play.js';
 import type { Verb } from '../puzzles/play.js';
 import { KNAVES_HABITS, couldSay, dealKnaves, judgeKnaves } from '../puzzles/knavesPlay.js';
+import {
+  ASK_MAX_DEPTH, askChooseDoor, askHear, askReply, askSettles, askWorldsAfter, formatFormal, parseFormal, readQuestion,
+  type Asked,
+} from '../puzzles/ask.js';
+import { GUARDS_FACTS, GUARDS_FRAMES, GUARDS_WORLDS, guardAnswer } from '../puzzles/guards.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -845,5 +850,120 @@ describe('ropes', () => {
     expect(ropesWait(ROPES_START)).toBe(ROPES_START);
     const s = play([0, 0]);
     expect(ropesLight(s, 0)).toBe(s);
+  });
+});
+
+describe('ask', () => {
+  const f = (text: string): Asked => {
+    const q = parseFormal(text);
+    if (!q) throw new Error(`not formal: ${text}`);
+    return q;
+  };
+
+  it('agrees with the old question builder on all twenty-four questions', () => {
+    const fact = { 'left-safe': 'safe(left)', 'right-safe': 'safe(right)', 'you-lie': 'liar(you)', 'other-lies': 'liar(other)' };
+    const frame = { is: (x: string) => x, 'other-say': (x: string) => `says(other,${x})`, 'you-say': (x: string) => `says(you,${x})` };
+    for (const fr of GUARDS_FRAMES) for (const fa of GUARDS_FACTS) for (const to of [0, 1] as const) for (const w of GUARDS_WORLDS) {
+      expect(askReply(w, to, f(frame[fr](fact[fa]))) === 'yes').toBe(guardAnswer(w, { to, frame: fr, fact: fa }));
+    }
+  });
+
+  it('the famous questions settle the door and the obvious ones do not', () => {
+    for (const to of [0, 1] as const) {
+      for (const good of ['says(other,safe(left))', 'says(you,safe(right))', 'says(other,door(safe))', 'says(you,door(unsafe))', 'same(safe(left),liar(you))', 'says(other,says(other,says(you,safe(left))))']) {
+        expect(askSettles(to, f(good)), good).toBe(true);
+      }
+      for (const bad of ['safe(left)', 'liar(you)', 'liar(other)', 'true', 'door(safe)', 'dragon(liar)', 'says(other,liar(you))', 'says(other,says(you,safe(left)))', 'and(safe(left),liar(you))']) {
+        expect(askSettles(to, f(bad)), bad).toBe(false);
+      }
+    }
+  });
+
+  it('luck never helps: you live exactly when the question settled the door', () => {
+    const rng = streamFor('ask-luck', 3);
+    const leaves = ['safe(left)', 'safe(right)', 'liar(you)', 'liar(other)', 'liar(left)', 'true', 'false'];
+    const grow = (d: number): string => {
+      const r = rng();
+      if (d === 0 || r < 0.25) return leaves[Math.floor(rng() * leaves.length)];
+      if (r < 0.6) return `says(${['you', 'other', 'left', 'right'][Math.floor(rng() * 4)]},${grow(d - 1)})`;
+      if (r < 0.7) return `not(${grow(d - 1)})`;
+      return `${['and', 'or', 'same'][Math.floor(rng() * 3)]}(${grow(d - 1)},${grow(d - 1)})`;
+    };
+    let settled = 0;
+    for (let n = 0; n < 600; n++) {
+      const q = f(grow(4));
+      const to = (n % 2) as 0 | 1;
+      const reply = askHear(rng, to, q);
+      const worlds = askWorldsAfter(to, q, reply);
+      expect(worlds.length).toBeGreaterThan(0);
+      for (const door of [0, 1] as const) {
+        const v = askChooseDoor(rng, { to, q, reply }, door);
+        expect(worlds).toContainEqual(v.world);
+        expect(v.won).toBe(askSettles(to, q) && worlds[0].safe === door);
+      }
+      if (askSettles(to, q)) settled++;
+    }
+    expect(settled).toBeGreaterThan(20);
+    expect(askChooseDoor(rng, null, 0).won).toBe(false);
+  });
+
+  it('a liar asked to point, points wrong', () => {
+    const w = { liar: 0 as const, safe: 1 as const };
+    expect(askReply(w, 0, f('door(safe)'))).toBe('door-left');
+    expect(askReply(w, 1, f('door(safe)'))).toBe('door-right');
+    expect(askReply(w, 1, f('says(other,door(safe))'))).toBe('door-left');
+    expect(askReply(w, 0, f('dragon(liar)'))).toBe('dragon-right');
+    expect(askReply(w, 1, f('dragon(liar)'))).toBe('dragon-left');
+  });
+
+  it('formal text round-trips, and nonsense is refused', () => {
+    for (const t of ['says(other,and(safe(left),not(liar(you))))', 'same(true,false)', 'says(left,says(right,door(unsafe)))', 'dragon(truthful)']) {
+      expect(formatFormal(f(t))).toBe(t);
+    }
+    expect(formatFormal(f('  Says( Other , Safe(LEFT) ) '))).toBe('says(other,safe(left))');
+    for (const t of ['', 'cant', 'safe(up)', 'says(other)', 'says(other,safe(left)', 'and(safe(left))', 'safe(left))', 'door(safe,safe)', 'not(door(safe))', 'says(them,true)', 'x'.repeat(500)]) {
+      expect(parseFormal(t), t).toBeNull();
+    }
+    let deep = 'true';
+    for (let i = 0; i < ASK_MAX_DEPTH + 3; i++) deep = `not(${deep})`;
+    expect(parseFormal(deep)).toBeNull();
+  });
+
+  it('reads the usual ways of asking in plain English', () => {
+    const cases: [string, string][] = [
+      ['Is the left door safe?', 'safe(left)'],
+      ['is the right door the safe one', 'safe(right)'],
+      ['Does the left door lead to the gold?', 'safe(left)'],
+      ['Does the right door lead to death?', 'not(safe(right))'],
+      ['Are you the liar?', 'liar(you)'],
+      ['Do you always tell the truth?', 'not(liar(you))'],
+      ['Is the other dragon a liar?', 'liar(other)'],
+      ['Does he lie?', 'liar(other)'],
+      ['Would the other dragon say the left door is safe?', 'says(other,safe(left))'],
+      ['would your friend tell me that the right door leads to the treasure', 'says(other,safe(right))'],
+      ['Would you say the left door is safe?', 'says(you,safe(left))'],
+      ['If I asked the other dragon whether the left door is safe, would he say yes?', 'says(other,safe(left))'],
+      ['If I asked you if the right door leads to the gold, would you say yes?', 'says(you,safe(right))'],
+      ['Would the other one say that you are the liar?', 'says(other,liar(you))'],
+      ['Which door is safe?', 'door(safe)'],
+      ['Which door leads to the gold?', 'door(safe)'],
+      ['Which door would the other dragon say is safe?', 'says(other,door(safe))'],
+      ['Which door would the other dragon tell me to take?', 'says(other,door(safe))'],
+      ['Which door would he point to?', 'says(other,door(safe))'],
+      ['If I asked the other dragon which door is safe, what would he say?', 'says(other,door(safe))'],
+      ['What would the other dragon say if I asked him which door leads to the gold?', 'says(other,door(safe))'],
+      ['Which of you is the liar?', 'dragon(liar)'],
+      ['Who tells the truth?', 'dragon(truthful)'],
+    ];
+    for (const [text, formal] of cases) {
+      const q = readQuestion(text);
+      expect(q && formatFormal(q), text).toBe(formal);
+    }
+  });
+
+  it('would rather not understand than misunderstand', () => {
+    for (const text of ['', 'hello', 'What is your name?', 'Is the sky blue?', 'Is the left door safe or are you the liar?', 'Would the other dragon say the left door is safe and the right door is safe?', 'Is the left door not safe?', 'open the left door', 'Which door would you not take?']) {
+      expect(readQuestion(text), text).toBeNull();
+    }
   });
 });
