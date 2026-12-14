@@ -18,6 +18,8 @@ import RopesScene from './RopesScene.js';
 import { Burst } from './tools.js';
 import GlassesScene from './GlassesScene.js';
 import HorsesScene from './HorsesScene.js';
+import BridgesScene from './BridgesScene.js';
+import LockersScene from './LockersScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
 import { buzz, loadSave, recordAttempt, recordCrack, setHaptics, storeSave, type Save } from './player.js';
@@ -357,6 +359,73 @@ const MINT: World<OddPuzzle> = {
   ],
 };
 
+const TOWN: World<null> = {
+  id: 'town',
+  name: 'the seven bridges',
+  stage: 1,
+  need: 1,
+  Face: () => (
+    <span className="fit">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <rect x="4" y="4" width="72" height="72" rx="14" fill="#6cc4f5" stroke="#2f2a24" strokeWidth="3.5" />
+        <path d="M6 20 H74 M6 60 H74" stroke="#9fdc6b" strokeWidth="14" />
+        <ellipse cx="36" cy="40" rx="15" ry="9" fill="#9fdc6b" stroke="#2f2a24" strokeWidth="3" />
+        <path d="M30 27 V33 M42 27 V33 M30 47 V53 M42 47 V53 M51 40 H66" stroke="#b9814a" strokeWidth="6" />
+      </svg>
+    </span>
+  ),
+  deal: () => null,
+  title: () => 'seven bridges',
+  pose: () => [
+    'A town on a river: two banks, an island and the east land, joined by seven bridges.',
+    'The townsfolk have tried for years to take a walk that crosses every bridge exactly once. Nobody has managed it.',
+    'The king will build one more bridge, wherever you ask.',
+    'Then take the walk: every bridge, once each. Start wherever you like.',
+  ],
+  Play: BridgesScene,
+  why: [
+    'Count the bridges touching each piece of land. Every time you pass through a place you use two of its bridges: one in, one out. So a place you only pass through needs an even number.',
+    'Only two places are allowed an odd number: where you start, and where you stop. The old town had four odd places, which is why nobody ever managed the walk.',
+    'One new bridge makes two of them even. Two odd places are left, and the walk must start at one and end at the other. Start anywhere else and you get stuck.',
+    'Euler worked this out in 1736, about this very town, and it began the study of networks.',
+  ],
+};
+
+const HALL: World<null> = {
+  id: 'hall',
+  name: 'the hundred lockers',
+  stage: 3,
+  need: 1,
+  Face: () => (
+    <span className="fit">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <g stroke="#2f2a24" strokeWidth="3.2" strokeLinejoin="round">
+          <rect x="8" y="10" width="20" height="60" rx="4" fill="#4db5f0" />
+          <rect x="30" y="10" width="20" height="60" rx="4" fill="#2f2a24" />
+          <path d="M30 10 L44 16 V64 L30 70 Z" fill="#ffd23f" />
+          <rect x="52" y="10" width="20" height="60" rx="4" fill="#4db5f0" />
+          <path d="M13 22 h10 M57 22 h10" strokeLinecap="round" />
+        </g>
+      </svg>
+    </span>
+  ),
+  deal: () => null,
+  title: () => '100 lockers',
+  pose: () => [
+    'A hall of one hundred lockers, all shut, and one hundred students.',
+    'The first student opens every locker. The second changes every second locker: shuts it if it is open, opens it if it is shut. The third changes every third locker, the fourth every fourth, and so on, until the hundredth student changes only locker 100.',
+    'You may watch the first twelve students. Then the lights go out.',
+    'Chalk every locker that will be open at the very end.',
+  ],
+  Play: LockersScene,
+  why: [
+    'A locker is changed once for every number that divides its number. Locker 12 is changed by students 1, 2, 3, 4, 6 and 12: six times, so it ends shut.',
+    'Dividers come in pairs: 2 with 6, 3 with 4, 1 with 12. Pairs make an even count, and an even number of changes leaves a locker shut.',
+    'Unless one divider is paired with itself. That only happens for a square: 16 has 1 and 16, 2 and 8, and 4 on its own. An odd count, so it ends open.',
+    'So the open ones are 1, 4, 9, 16, 25, 36, 49, 64, 81 and 100. Twelve students were enough to see 1, 4 and 9 settle; the rest is the reason.',
+  ],
+};
+
 const DERBY: World<null> = {
   id: 'derby',
   name: 'the twenty-five horses',
@@ -385,6 +454,7 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   RIVER,
   JUGS,
   TEMPLE,
+  TOWN,
   CAVE,
   CASTLE,
   VAULT,
@@ -395,6 +465,7 @@ const WORLDS: readonly World<any>[] = [ // eslint-disable-line @typescript-eslin
   inductionWorld(ISLE, { stage: 3, sandbox: false }),
   CELLAR,
   COURT,
+  HALL,
   DERBY,
   MINT,
 ];

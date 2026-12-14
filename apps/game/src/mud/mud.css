@@ -301,7 +301,7 @@
 @keyframes mud-flick { 0% { transform: scale(1, 1) rotate(-3deg); } 100% { transform: scale(.92, 1.1) rotate(4deg); } }
 .mud .lair {
   position: absolute; left: 0; right: 0; bottom: calc(19% - 8px); z-index: 3;
-  display: grid; grid-template-columns: 1.25fr 1fr 1fr 1.25fr; align-items: end; justify-content: center;
+  display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.5fr; align-items: end; justify-content: center;
   gap: 4px; padding: 0 6px; max-width: 640px; margin: 0 auto;
 }
 .mud .gcol { display: flex; flex-direction: column; align-items: center; min-width: 0; }
@@ -313,9 +313,9 @@
 .mud .dragon.picked::after {
   content: "▼"; position: absolute; left: 50%; top: -22px; margin-left: -9px; color: var(--sun);
   font: 700 18px/1 var(--chunk); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill;
-  animation: mud-bob .7s ease-in-out infinite alternate;
+  animation: mud-dip .7s ease-in-out infinite alternate;
 }
-@keyframes mud-bob { to { transform: translateY(5px); } }
+@keyframes mud-dip { to { transform: translateY(5px); } }
 .mud .dragon.hum svg { animation: mud-hum .28s ease-in-out infinite alternate; }
 @keyframes mud-hum { to { transform: rotate(2.5deg) translateY(-2px); } }
 .mud .roar {
@@ -454,7 +454,7 @@
 .mud .channel { grid-row: 2; position: relative; min-height: 0; }
 .mud .skin-river .boat {
   --boat-h: 112px; position: absolute; left: 0; right: 0; margin: 0 auto; bottom: 5%; width: min(62%, 240px);
-  transition: bottom .85s cubic-bezier(.45, 0, .3, 1); animation: mud-bob 1.4s ease-in-out infinite alternate;
+  transition: bottom .85s cubic-bezier(.45, 0, .3, 1); animation: mud-dip 1.4s ease-in-out infinite alternate;
 }
 .mud .skin-river .boat.at1 { bottom: calc(95% - var(--boat-h)); }
 .mud .boat > svg { display: block; width: 100%; height: 46px; overflow: visible; }
@@ -584,7 +584,7 @@
 .mud .tl:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .mud .tl.on { background: var(--sun); transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .mud .tl:disabled { opacity: .4; }
-.mud .tool-name .coin:not(:disabled) { animation: mud-bob .5s ease-in-out infinite alternate; }
+.mud .tool-name .coin:not(:disabled) { animation: mud-dip .5s ease-in-out infinite alternate; }
 .mud .tool-mark .coin { cursor: crosshair; }
 .mud .skin-vault .cap { bottom: 1.5%; }
 @media (max-height: 700px) { .mud .skin-vault { --coin: 42px; } .mud .pan .coin { --coin: 36px; } }
@@ -610,9 +610,9 @@
 .mud .walkers.to1 { --from: 0%; --to: calc(100% - 72px); }
 .mud .walkers.to0 { --from: calc(100% - 72px); --to: 0%; }
 @keyframes mud-walk { from { bottom: var(--from); } to { bottom: var(--to); } }
-.mud .walkers .thing { animation: mud-hop .24s ease-in-out infinite alternate; width: min(58px, 15vw); }
+.mud .walkers .thing { animation: mud-trot .24s ease-in-out infinite alternate; width: min(58px, 15vw); }
 .mud .walkers .thing:nth-child(3) { animation-delay: .12s; }
-@keyframes mud-hop { to { transform: translateY(-7px); } }
+@keyframes mud-trot { to { transform: translateY(-7px); } }
 .mud .burn { position: absolute; left: 50%; top: 82px; transform: translateX(-50%); width: min(70%, 300px); height: 26px; z-index: 5; background: #fffdf6; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; }
 .mud .burn span { display: block; height: 100%; background: #ffd23f; transition: width .6s; }
 .mud .burn b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px/1 var(--chunk); color: var(--ink); text-shadow: 0 0 4px #fff; }
@@ -660,7 +660,7 @@
 
 /* ---------- the court ---------- */
 .mud .skin-court { background-color: #5b3a8c; --grid: #ffffff10; }
-.mud .board {
+.mud .skin-court .board {
   position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); z-index: 3; width: min(92vw, 62vh, 520px); aspect-ratio: 1;
   display: grid; grid-template-columns: repeat(8, 1fr); border: 4px solid var(--ink); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 0 var(--ink);
 }
@@ -707,12 +707,57 @@
 .mud .glass b { padding: 4px 12px 3px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); font: 600 16px/1 var(--chunk); }
 .mud .glass:not(:disabled):active > span { transform: scale(.94); }
 .mud .glass:disabled { cursor: default; }
-.mud .glass .spin { animation: mud-turn .45s cubic-bezier(.3, 1.4, .5, 1); }
-@keyframes mud-turn { from { transform: rotate(180deg); } }
+.mud .glass .spin { animation: mud-flip .45s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes mud-flip { from { transform: rotate(180deg); } }
 .mud .glass .grain { animation: mud-grain .35s linear infinite; }
 @keyframes mud-grain { to { stroke-dashoffset: -8; } }
 .mud .fit.glassface svg { width: 62px !important; margin: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .mud .glass .spin, .mud .glass .grain { animation: none; } }
+
+/* ---------- the town ---------- */
+.mud .skin-town { background-color: #6cc4f5; --grid: #ffffff00; display: grid; place-items: center; padding: 62px 0 0; }
+.mud .map { display: block; width: 100%; height: 100%; max-width: 620px; overflow: visible; }
+.mud .map .land { fill: #9fdc6b; stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; transition: fill .2s; outline: none; }
+.mud .map .land.pick { cursor: pointer; animation: mud-pulse 1.1s ease-in-out infinite alternate; }
+.mud .map .land.pick:focus-visible { stroke-width: 6; }
+.mud .map .land.from { fill: var(--sun); animation: none; }
+@keyframes mud-pulse { to { fill: #c4ef96; } }
+.mud .map .houses { fill: #fff7e6; stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; pointer-events: none; }
+.mud .map .ripples { animation: mud-drift 5s ease-in-out infinite alternate; }
+@keyframes mud-drift { to { transform: translateX(14px); } }
+.mud .map .br { outline: none; }
+.mud .map .br .hitbox { stroke: transparent; stroke-width: 40; }
+.mud .map .br .rim { stroke: var(--ink); stroke-width: 25; stroke-linecap: butt; }
+.mud .map .br .deckp { stroke: #d9a866; stroke-width: 18; transition: stroke .3s; }
+.mud .map .br .planks { stroke: #8a5a2c; stroke-width: 18; stroke-dasharray: 2.5 7.5; }
+.mud .map .br.can { cursor: pointer; }
+.mud .map .br.can .deckp { stroke: #fff3a8; animation: mud-beckon .7s ease-in-out infinite alternate; }
+.mud .map .br.can:focus-visible .rim { stroke-width: 31; }
+@keyframes mud-beckon { to { stroke: var(--sun); } }
+.mud .map .br.walked .deckp { stroke: var(--pop); }
+.mud .map .br.walked .planks { stroke: #ffffffaa; }
+.mud .map .br.new { animation: mud-built .5s cubic-bezier(.2, 1.6, .4, 1); transform-box: fill-box; transform-origin: center; }
+@keyframes mud-built { from { transform: scale(.2); opacity: 0; } }
+.mud .map .walker { transition: transform .45s cubic-bezier(.4, 0, .3, 1.3); pointer-events: none; }
+.mud .skin-town .cap { bottom: 2%; }
+
+/* ---------- the hall ---------- */
+.mud .skin-hall { background-color: #e8e2d0; --grid: #0000000a; display: grid; place-items: center; padding: 66px 6px 62px; transition: filter .5s; }
+.mud .skin-hall.mode-chalk:not(.lights) { background-color: #55504a; }
+.mud .hall { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; width: min(100%, 520px, calc((100dvh - 250px) / 1.45)); padding: 8px; background: #6f6757; border: 3.5px solid var(--ink); border-radius: 14px; box-shadow: 0 5px 0 var(--ink); }
+.mud .lk { position: relative; aspect-ratio: 5 / 7; padding: 0; background: #2f2a24; border-radius: 4px; perspective: 160px; }
+.mud .lk .door { position: absolute; inset: 0; display: grid; place-items: center; background: #4db5f0; border: 2px solid var(--ink); border-radius: 4px; transform-origin: 0 50%; transition: transform .22s cubic-bezier(.3, 1.4, .5, 1), background .2s; box-shadow: inset 0 -4px 0 #0000001c; }
+.mud .lk .door b { font: 700 clamp(9px, 2.9vw, 14px)/1 var(--chunk); color: #fff; text-shadow: 0 1px 0 #2f2a2499; }
+.mud .lk.open .door { transform: rotateY(-62deg); background: #ffd23f; }
+.mud .lk.open .door b { color: var(--ink); text-shadow: none; }
+.mud .lk.here::after { content: ""; position: absolute; inset: -4px; border: 3px solid var(--pop); border-radius: 7px; z-index: 2; }
+.mud .lk:disabled { cursor: default; }
+.mud .mode-chalk:not(.lights) .lk .door { transform: none; background: #4a5560; }
+.mud .mode-chalk:not(.lights) .lk .door b { color: #ffffffaa; text-shadow: none; }
+.mud .lk.chalk::before { content: "✕"; position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; font: 700 clamp(16px, 5.6vw, 28px)/1 var(--hand); color: #fff; text-shadow: 0 0 2px #2f2a24, 0 0 6px #2f2a24; pointer-events: none; }
+.mud .lights .lk.chalk::before { color: var(--pop); text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.mud .lk.wrong { animation: mud-nope .3s 3; outline: 3px solid var(--pop); outline-offset: 1px; z-index: 4; }
+.mud .skin-hall .cap { bottom: 1.5%; }
 
 /* ---------- the racecourse ---------- */
 .mud .skin-derby { background-color: #7fcf6a; --grid: #ffffff22; display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: center; gap: 12px 8px; padding: 70px 8px 58px; }
@@ -752,6 +797,18 @@
 .mud .track .post { position: absolute; right: 8px; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(180deg, #2f2a24 0 10px, #fff 10px 20px); border-inline: 2.5px solid var(--ink); }
 .mud .skin-derby .cap { bottom: 1.5%; }
 .mud .fit.nagface svg { width: 70px !important; margin: 0 !important; }
+
+/* ---------- feel: everyone breathes ---------- */
+.mud .kid > svg, .mud .who > svg, .mud .dragon:not(.hum) svg, .mud .bank .thing svg, .mud .nag svg {
+  animation: mud-idle 2.4s ease-in-out infinite alternate; transform-origin: 50% 100%;
+}
+.mud .kid:nth-child(2n) > svg, .mud .col:nth-child(2n) .who > svg, .mud .gcol:last-child .dragon svg, .mud .thing:nth-child(2n) svg, .mud .nag:nth-child(3n) svg { animation-delay: -.9s; }
+.mud .kid:nth-child(3n) > svg, .mud .col:nth-child(3n) .who > svg, .mud .thing:nth-child(3n) svg, .mud .nag:nth-child(4n) svg { animation-delay: -1.7s; }
+@keyframes mud-idle { from { transform: scale(1, 1); } to { transform: scale(.985, 1.03) rotate(.5deg); } }
+.mud .rock { animation: mud-ember 1.7s ease-in-out infinite alternate; }
+@keyframes mud-ember { to { opacity: .72; } }
+.mud .cloud { animation: mud-cloud 14s ease-in-out infinite alternate; }
+@keyframes mud-cloud { to { translate: 18px 0; } }
 
 /* ---------- feel: arriving, winning, losing ---------- */
 .mud .scene { animation: mud-scene-in .38s cubic-bezier(.2, 1.2, .4, 1); }

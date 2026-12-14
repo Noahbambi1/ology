@@ -30,6 +30,8 @@ import {
 } from '../puzzles/coins.js';
 import { GLASSES_START, glassTurn, glassesReachable, glassesRunning, glassesSolved, glassesWait, type GlassesState } from '../puzzles/glasses.js';
 import { HORSES, horsesCanRace, horsesJudge, horsesRace, horsesStart, type HorsesState } from '../puzzles/horses.js';
+import { BRIDGES_SEVEN, LANDS, bridgeCanCross, bridgeCross, bridgesCanFinish, bridgesSolved, bridgesStandOn, bridgesStart, bridgesStuck, type BridgesState, type Land } from '../puzzles/bridges.js';
+import { LOCKERS, LOCKERS_WATCHED, lockersAfter, lockersJudge, lockersTouched } from '../puzzles/lockers.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
 import { FLOCK_START, flockCanCross, flockCross, flockEaten, flockShortest, flockSolved } from '../puzzles/flock.js';
 import { queensAttack, queensCount, queensInConflict, queensSolved } from '../puzzles/queens.js';
@@ -1094,5 +1096,64 @@ describe('twenty-five horses', () => {
     expect(horsesCanRace(s, [1, 1, 2, 3, 4])).toBe(false);
     expect(horsesCanRace(s, [1, 2, 3, 4])).toBe(false);
     expect(horsesJudge(r.state, [3, 3, 9]).won).toBe(false);
+  });
+});
+
+describe('seven bridges', () => {
+  const seven: BridgesState = { bridges: BRIDGES_SEVEN, walked: BRIDGES_SEVEN.map(() => false), at: null };
+  const degree = (s: BridgesState, l: Land) => s.bridges.filter((b) => b.includes(l)).length;
+
+  it('the seven as they stand cannot be walked, from anywhere', () => {
+    expect(bridgesCanFinish(seven)).toBe(false);
+    for (const l of LANDS) expect(degree(seven, l) % 2).toBe(1);
+  });
+
+  it('with an eighth bridge anywhere it can, and only starting from a land with an odd count', () => {
+    for (const a of LANDS) for (const b of LANDS) {
+      if (a >= b) continue;
+      const s = bridgesStart(a, b);
+      for (const l of LANDS) expect(bridgesCanFinish(bridgesStandOn(s, l))).toBe(degree(s, l) % 2 === 1);
+      expect(LANDS.filter((l) => degree(s, l) % 2 === 1)).toHaveLength(2);
+    }
+  });
+
+  it('a bridge is walked once, only from where you stand, and a dead end is noticed', () => {
+    let s = bridgesStandOn(bridgesStart(0, 1), 2);
+    expect(bridgeCanCross(s, 5)).toBe(false);
+    s = bridgeCross(s, 0);
+    expect(s.at).toBe(0);
+    expect(bridgeCanCross(s, 0)).toBe(false);
+    expect(bridgeCross(s, 0)).toBe(s);
+    expect(bridgesSolved(s)).toBe(false);
+    // walk into the east land and use up its bridges: 5 in, 4 out to the island, back is gone
+    let t = bridgesStandOn(bridgesStart(0, 1), 0);
+    for (const i of [5, 6, 7, 1, 0]) t = bridgeCross(t, i);
+    expect(t.at).toBe(0);
+    expect(bridgesStuck(t)).toBe(true);
+  });
+});
+
+describe('hundred lockers', () => {
+  it('ends with exactly the square numbers open', () => {
+    const end = lockersAfter(LOCKERS);
+    const open = end.flatMap((o, i) => (o ? [i + 1] : []));
+    expect(open).toEqual([1, 4, 9, 16, 25, 36, 49, 64, 81, 100]);
+  });
+
+  it('what the player watches settles only the first few lockers', () => {
+    const seen = lockersAfter(LOCKERS_WATCHED), end = lockersAfter(LOCKERS);
+    for (let i = 0; i < LOCKERS_WATCHED; i++) expect(seen[i]).toBe(end[i]);
+    expect(lockersJudge(seen).won).toBe(false);
+    expect(lockersTouched(7)).toEqual([6, 13, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 90, 97]);
+  });
+
+  it('only the exact set wins, and a loss names a real mistake', () => {
+    const end = lockersAfter(LOCKERS);
+    expect(lockersJudge(end).won).toBe(true);
+    expect(lockersJudge(Array(LOCKERS).fill(false))).toEqual({ won: false, wrong: { locker: 1, open: true } });
+    const extra = [...end]; extra[1] = true;
+    expect(lockersJudge(extra)).toEqual({ won: false, wrong: { locker: 2, open: false } });
+    const primes = end.map((_, i) => [2, 3, 5, 7].includes(i + 1));
+    expect(lockersJudge(primes).won).toBe(false);
   });
 });

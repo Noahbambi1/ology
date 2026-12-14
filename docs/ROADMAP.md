@@ -45,6 +45,9 @@ Ordered roughly by what unblocks what. Nothing here has a date.
   and the two hourglasses (stage 2). Fourteen built. A desktop shell (`apps/desktop`,
   Tauri 2) for Steam.
 
+- **Seven bridges (stage 1) and the hundred lockers (stage 3).** Idle movement for every
+  character. Seventeen built.
+
 - **Feel and tools.** Shared win/lose effects and screen transitions, undo on every
   step-by-step puzzle, the crossings redrawn upright for phones, the queens' reach, and
   the twenty-five horses (stage 3) with a race card and pencil. Fifteen built.

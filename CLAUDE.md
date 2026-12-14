@@ -12,7 +12,7 @@ was built, played and rejected by Noah as "solving the game for the player".
 
 ```
 packages/core     pure TS puzzle logic, no UI imports, property-tested. The crown jewels.
-apps/game         React client. The doodle game (src/mud): fifteen worlds so far, grouped by stage.
+apps/game         React client. The doodle game (src/mud): seventeen worlds so far, grouped by stage.
                   Also the PWA setup and the Capacitor iOS/Android projects (ios/, android/).
                   The earlier plain client (all four cores) lives on at `#workshop`.
 apps/api          the Cloudflare Worker `ology`: serves the built game and answers /api.
@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 86 property tests over the puzzle generators and the dealer
+npm test            # 92 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -126,6 +126,13 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   a locked stage still needs); a tile opens that stage's own screen with big cards and its
   Codex. Leaving a puzzle returns to its stage. Entry animations never start from
   invisible, so a stalled animation clock cannot hide the screen.
+- `bridges.ts` / `BridgesScene.tsx` — Königsberg. The seven cannot be walked, so the king
+  builds an eighth wherever the player asks; then the walk exists only from an odd land.
+  `lockers.ts` / `LockersScene.tsx` — the player watches twelve students, then chalks the
+  lockers that end open; only the exact ten squares win.
+- **CSS names are global** (one `mud.css`): scope a new scene's classes under its
+  `.skin-…`, and give keyframes a new name. An unscoped `.board` once broke the mud sign,
+  and reused keyframe names (`mud-hop`, `mud-turn`, `mud-bob`) silently replaced others.
 - `tools.tsx` — what every scene shares: `useUndo` (every step-by-step puzzle can take a
   move back, also after a loss), `EndDeck`, and `Burst` (confetti, the CRACKED stamp, the
   loss flash; thrown by the shell in `Game.tsx`, so a new scene gets it for free).
@@ -158,7 +165,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
     unlocking, the Codex, saved progress (`ology/v2/progress`). A world is a `World`
     object (deal, pose, Play, Sandbox, why); the shell knows nothing about its puzzle.
     Each world has a `stage`; a stage opens at 80% of the one before. Stage 1: river,
-    well, tower, cave. Stage 2: castle, nine coins, night bridge, two hourglasses, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens, twenty-five horses, twelve coins. A new player lands on the river.
+    well, tower, seven bridges, cave. Stage 2: castle, nine coins, night bridge, two hourglasses, wolves and sheep, mud. Stage 3: island, burning ropes, eight queens, hundred lockers, twenty-five horses, twelve coins. A new player lands on the river.
   - `GuardsScene.tsx` / `GuardsSandbox.tsx` — the cave: tap a dragon, type one question,
     hear yes or no (or see it point), walk through a door. One win cracks it. A question
     the dragon cannot answer gets a growl and is not used up. The sandbox is the cave

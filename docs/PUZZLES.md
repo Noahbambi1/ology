@@ -22,7 +22,7 @@ about people. All are posed cold (ADR-0007).
 | The water jugs (3 and 5 make 4) | the well | **built** |
 | The two guards (one lies, one cannot) | the cave: two dragons | **built** |
 | The tower of Hanoi (four discs, 20 moves) | the tower: a temple at sunset | **built** |
-| The bridges of Königsberg | | planned |
+| The bridges of Königsberg | the seven bridges: a town map; the king builds an eighth, then you walk them all | **built** |
 | Fox, geese and corn (the crossing with a different trap) | | planned |
 
 ## Stage 2 — tricky
@@ -47,7 +47,7 @@ about people. All are posed cold (ADR-0007).
 | The zebra puzzle (Einstein's riddle) | | planned |
 | The twelve coins (three weighings, heavy or light) | the twelve coins: the balance again | **built** |
 | Cheryl's birthday | | planned |
-| The hundred lockers | | planned |
+| The hundred lockers | the hundred lockers: a school hall | **built** |
 | The twenty-five horses | the twenty-five horses: a racecourse | **built** |
 | The eight queens | the eight queens: a purple board | **built** |
 | The burning ropes (45 minutes, no clock) | the burning ropes: a dark cellar | **built** |
