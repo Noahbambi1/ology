@@ -1,11 +1,10 @@
 import { PEG_ENGLISH, PEG_TRIANGLE, type PegBoard } from '@ology/core';
-import { Glyph } from './BatchA.js';
-import { BusScene, CodeScene, ReveScene, TableScene, WythoffScene } from './BatchB.js';
+import { BusFace, BusScene, CodeFace, CodeScene, ReveFace, ReveScene, TableFace, TableScene, WythoffFace, WythoffScene } from './Summit.js';
 import { ChompFace, ChompScene, CoconutFace, CoconutScene, GuardFace, GuardScene, LangfordFace, LangfordScene } from './Knotty.js';
 import { CrossFace, IcosianFace, IcosianScene, PegScene, TriangleFace } from './Parlour.js';
 import type { World } from './Game.js';
 
-/** The worlds for the scenes in BatchB.tsx. Game.tsx places them in their stages. */
+/** The worlds for the second batch (scenes in Parlour.tsx, Knotty.tsx and Summit.tsx). Game.tsx places them in their stages. */
 
 export const TRIANGLE: World<PegBoard> = {
   id: 'triangle', name: 'the peg triangle', stage: 3, need: 1,
@@ -128,7 +127,7 @@ export const PEGS: World<PegBoard> = {
 
 export const REVE: World<null> = {
   id: 'reve', name: 'the Reve’s puzzle', stage: 5, need: 1,
-  Face: () => <Glyph>🧀</Glyph>, deal: () => null, title: () => 'the Reve’s puzzle',
+  Face: ReveFace, deal: () => null, title: () => 'the Reve’s puzzle',
   pose: () => [
     'Four stools. On the first, six cheeses in a pile, the largest at the bottom.',
     'Move the whole pile to the last stool, one cheese at a time, never putting a cheese on a smaller one.',
@@ -146,7 +145,7 @@ export const REVE: World<null> = {
 
 export const CODE: World<null> = {
   id: 'code', name: 'the code', stage: 5, need: 1,
-  Face: () => <Glyph>🔒</Glyph>, deal: () => null, title: () => 'the code',
+  Face: CodeFace, deal: () => null, title: () => 'the code',
   pose: () => [
     'A lock with a code of four colours, chosen from six. A colour may appear more than once.',
     'After each guess you are told two things: how many are the right colour in the right place (a black dot), and how many more are a right colour in the wrong place (a white dot). Not which ones.',
@@ -163,7 +162,7 @@ export const CODE: World<null> = {
 
 export const QUEEN: World<null> = {
   id: 'queen', name: 'the cornered queen', stage: 5, need: 1,
-  Face: () => <Glyph>♛↙</Glyph>, deal: () => null, title: () => 'cornered queen',
+  Face: WythoffFace, deal: () => null, title: () => 'cornered queen',
   pose: () => [
     'A queen stands near the top right of a board. The star is the bottom-left corner.',
     'You and the owl take turns to move her. She may go any distance, but only left, down, or diagonally down and left.',
@@ -181,7 +180,7 @@ export const QUEEN: World<null> = {
 
 export const BUS: World<null> = {
   id: 'bus', name: 'the wizards on the bus', stage: 6, need: 1,
-  Face: () => <Glyph>🚌</Glyph>, deal: () => null, title: () => 'two wizards',
+  Face: BusFace, deal: () => null, title: () => 'two wizards',
   pose: () => [
     'Two wizards ride a bus. The first says: “I have some children, more than none. Their ages are whole numbers of years, at least one. Add the ages up and you get the number of this bus. Multiply them and you get my own age.”',
     'The second, who can see the bus number, says: “Perhaps if you told me your age, and how many children you have, I could work out their ages?”',
@@ -201,7 +200,7 @@ export const BUS: World<null> = {
 
 export const TABLE: World<null> = {
   id: 'table', name: 'the spinning table', stage: 6, need: 1,
-  Face: () => <Glyph>🥛</Glyph>, deal: () => null, title: () => 'the spinning table',
+  Face: TableFace, deal: () => null, title: () => 'the spinning table',
   pose: () => [
     'A square table in the dark, with a glass at each corner. Each is either the right way up or upside down; you cannot see which.',
     'On a turn you reach for two glasses, either two side by side or two across from each other. You feel which way up they are, and may turn over one, both or neither.',

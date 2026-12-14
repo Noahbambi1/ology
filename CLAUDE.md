@@ -170,7 +170,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   to 52 the same day, with something in every hard stage. That is reached. It is a pause,
   not a cap ("the list can grow until the world runs out of logic puzzles"): harden and
   perfect these 52 first, and add more only when Noah says. Next is the refinement pass, making each UI smooth. The last
-  twenty-four were built lean, in two batches (`batchB.ts`, `BatchB.tsx`, `worldsB.tsx`
+  twenty-four were built lean, in two batches (`batchB.ts`, `worldsB.tsx`
   follow the same pattern as A; in B the code and the spinning table have no fixed answer:
   each reply is the worst one still consistent): `packages/core/src/puzzles/batchA.ts` (twelve small cores),
   `apps/game/src/mud/BatchA.tsx` (their scenes) and `worldsA.tsx` (their worlds and
@@ -193,8 +193,11 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   done: chomp, Langford's pairs, five queens and the coconuts moved into `Knotty.tsx` (a
   chocolate bar on foil with a drawn mouse, blocks on a shelf with an arc joining each
   pair, a framed board with drawn crowns, a beach at night with sailors, monkey and pile).
-  Stages 5 and 6 still hold lean scenes in `BatchB.tsx` with `Glyph` faces (Reve, the
-  code, the cornered queen; the bus, the spinning table). Short class names such as `.sun`
+  Stages 5 and 6 are done: Reve's puzzle, the code, the cornered queen, the wizards on
+  the bus and the spinning table moved into `Summit.tsx` (cheeses on dairy stools, a
+  padlocked door with gems, the owl's framed board with a queen that slides, a drawn bus
+  whose plate shows the typed number, a table in a dark room with tumblers and a bell).
+  `BatchB.tsx` is gone and no world uses a `Glyph` face except sum and product. Short class names such as `.sun`
   and `.open` are already taken globally: prefix a new scene's classes.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage
