@@ -1,5 +1,5 @@
 import { CASKETS_RUN, JOSEPHUS_RUN, WASON_RUN, casketsDeal, censusDeal, josephusDeal, wasonDeal, type CasketsDeal, type CensusDeal, type JosephusDeal, type WasonDeal } from '@ology/core';
-import { CensusScene, Glyph, JosephusScene, LightsScene, SendScene } from './BatchA.js';
+import { CensusFace, CensusScene, JosephusScene, LampsFace, LightsScene, RingFace, SendFace, SendScene } from './Parlour.js';
 import { CasketFace, CasketsScene, DecantScene, GuariniScene, JugsFace, KnightsFace, LoshuFace, LoshuScene, NimFace, NimScene, portiaSays } from './Tricky.js';
 import { CardsFace, FrogsScene, PondFace, StonesFace, TakeScene, WasonScene, wasonRule } from './Warmups.js';
 import type { World } from './Game.js';
@@ -129,7 +129,7 @@ export const GUARINI: World<null> = {
 
 export const LAMPS: World<null> = {
   id: 'lamps', name: 'lights out', stage: 3, need: 1,
-  Face: () => <Glyph>💡</Glyph>, deal: () => null, title: () => 'lights out',
+  Face: LampsFace, deal: () => null, title: () => 'lights out',
   pose: () => [
     'Twenty-five lamps in a square, all lit.',
     'Pressing a lamp flips it, and flips the lamps directly above, below, left and right of it.',
@@ -164,7 +164,7 @@ export const CASKETS: World<CasketsDeal> = {
 
 export const CENSUS: World<CensusDeal> = {
   id: 'census', name: 'the census taker', stage: 3, need: 1,
-  Face: () => <Glyph>36</Glyph>,
+  Face: CensusFace,
   deal: () => (lastCensus = censusDeal(Math.random, lastCensus)),
   title: () => 'three daughters',
   pose: (d) => [
@@ -185,7 +185,7 @@ export const CENSUS: World<CensusDeal> = {
 
 export const TELEGRAM: World<null> = {
   id: 'telegram', name: 'send more money', stage: 3, need: 1,
-  Face: () => <Glyph>$</Glyph>, deal: () => null, title: () => 'send more money',
+  Face: SendFace, deal: () => null, title: () => 'send more money',
   pose: () => [
     'A telegram that is also a sum: SEND + MORE = MONEY.',
     'Each letter stands for one digit, the same wherever it appears. Different letters are different digits, and no number starts with a nought.',
@@ -203,7 +203,7 @@ export const TELEGRAM: World<null> = {
 
 export const RING: World<JosephusDeal> = {
   id: 'ring', name: 'Josephus', stage: 3, need: JOSEPHUS_RUN,
-  Face: () => <Glyph>◌</Glyph>, deal: (streak) => josephusDeal(Math.random, streak), title: (d) => `a ring of ${d.n}`,
+  Face: RingFace, deal: (streak) => josephusDeal(Math.random, streak), title: (d) => `a ring of ${d.n}`,
   pose: (d) => [
     `${NUM[d.n]} prisoners stand in a ring, in numbered seats.`,
     `The count starts at seat 1 and goes round in order. Every ${COUNT[d.k]} person still standing steps out${d.k === 2 ? ' (so seat 2 goes first)' : ' (so seat 3 goes first)'}, and the count carries on from the next person, round and round, skipping the empty seats.`,

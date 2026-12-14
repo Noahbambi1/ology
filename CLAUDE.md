@@ -184,8 +184,13 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   magic square and the four knights moved into `Tricky.tsx` (Belmont with chests that
   open, the fox's matches on a table, jugs on a bar that tip and fill, a turtle's shell,
   a framed board with knights that land). A new scene's static children sit under the
-  paper grid overlay unless lifted (`position: relative; z-index: 2`). Stages 3 to 6
-  still hold lean scenes with `Glyph` faces.
+  paper grid overlay unless lifted (`position: relative; z-index: 2`). Stage 3 is done:
+  lights out, the census taker, send more money, Josephus, the Icosian game and the peg
+  boards moved into `Parlour.tsx` (a lantern garden, a doorstep with a clipboard, an
+  airmail telegram, a ring of soldiers with a spear that counts, Hamilton's wooden board
+  with a cord, wooden peg boards; `PegScene` there also plays stage 5's English board).
+  `BatchA.tsx` now holds only the shared bits (`Cap`, `useLater`, `Glyph`). Stages 4 to 6
+  still hold lean scenes in `BatchB.tsx` with `Glyph` faces.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage
   must not shut a tester out.

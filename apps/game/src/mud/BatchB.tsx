@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
-  CHOMP_COLS, CHOMP_ROWS, CHOMP_START, CODE_COLOURS, CODE_LEN, CODE_LIMIT, GUARD_QUEENS, ICOSIAN_ROADS, ICOSIAN_TOWNS, LANGFORD_N, LANGFORD_START,
+  CHOMP_COLS, CHOMP_ROWS, CHOMP_START, CODE_COLOURS, CODE_LEN, CODE_LIMIT, GUARD_QUEENS, LANGFORD_N, LANGFORD_START,
   REVE_LIMIT, REVE_START, TABLE_START, TABLE_TURNS, WYTHOFF_START,
-  busJudge, chompBite, chompOnlyPoison, chompReply, codeAll, codeReply, coconutJudge, coconutNight, icosianGo, icosianMoves, icosianSolved, icosianStuck,
-  langfordLift, langfordPlace, langfordSolved, pegCount, pegJump, pegMoves, pegSolved, pegStuck, queensCover, reveMove, reveSolved, tableAfter, tableFeel,
+  busJudge, chompBite, chompOnlyPoison, chompReply, codeAll, codeReply, coconutJudge, coconutNight,   langfordLift, langfordPlace, langfordSolved, queensCover, reveMove, reveSolved, tableAfter, tableFeel,
   wythoffMoves, wythoffReply,
-  type Bar, type Code, type PegBoard, type Pegs, type Reach, type Row, type TableSet,
+  type Bar, type Code, type Pegs, type Reach, type Row, type TableSet,
 } from '@ology/core';
 import { Cap, useLater, type Props } from './BatchA.js';
 import { sfx } from './sound.js';
@@ -16,47 +15,6 @@ import { EndDeck, UndoBtn } from './tools.js';
 type End = 'lost' | 'cracked' | null;
 const Done = ({ onDone }: { onDone(): void }) => <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>;
 const Again = ({ onAgain, off }: { onAgain(): void; off: boolean }) => <button className="act hold" onClick={() => { sfx.tap(); onAgain(); }} disabled={off}><span className="ico" aria-hidden="true">↺</span>start again</button>;
-
-// ---------- peg solitaire (both boards) ----------
-
-export function PegScene({ puzzle: board, onResult, onAgain, onDone }: Props<PegBoard>) {
-  const [hist, setHist] = useState<(readonly boolean[])[]>([board.start]);
-  const [from, setFrom] = useState<number | null>(null);
-  const [done, setDone] = useState<End>(null);
-  const s = hist[hist.length - 1];
-  const w = Math.max(...board.at.map((p) => p[0])), h = Math.max(...board.at.map((p) => p[1]));
-  const open = from === null ? [] : pegMoves(board, s).filter((j) => j[0] === from).map((j) => j[2]);
-  const tap = (i: number) => {
-    if (done) return;
-    if (s[i]) { sfx.tap(); return setFrom(from === i ? null : i); }
-    if (from === null) return;
-    const next = pegJump(board, s, from, i);
-    if (next === s) return sfx.stay();
-    sfx.step(); setFrom(null); setHist([...hist, next]);
-    if (pegSolved(next)) { sfx.win(); onResult(true); setDone('cracked'); }
-    else if (pegStuck(board, next)) { sfx.lose(); onResult(false); setDone('lost'); }
-  };
-  const back = () => { if (hist.length > 1) { sfx.tap(); setHist(hist.slice(0, -1)); setDone(null); setFrom(null); } };
-  const cap = done === 'cracked' ? 'one peg left. cracked it!' : done === 'lost' ? `${pegCount(s)} pegs left, and no jump` : hist.length === 1 && from === null ? 'tap a peg' : '';
-  return (
-    <>
-      <div className="scene skin-pegs">
-        <div className="xcount" role="status"><b>{pegCount(s)}</b> pegs</div>
-        <div className={`xboard${w > 5 ? ' big' : ''}`} style={{ aspectRatio: `${w + 1} / ${h + 1}` }} role="group" aria-label="The board">
-          {board.at.map(([x, y], i) => (
-            <button key={i} className={`xhole${s[i] ? ' peg' : ''}${from === i ? ' sel' : ''}${open.includes(i) ? ' can' : ''}`} disabled={done !== null}
-              style={{ left: `${((x + 0.5) / (w + 1)) * 100}%`, top: `${((y + 0.5) / (h + 1)) * 100}%`, width: `${88 / (w + 1)}%` }} onClick={() => tap(i)}
-              aria-label={`Hole ${i + 1}: ${s[i] ? 'a peg' : open.includes(i) ? 'empty, the peg can land here' : 'empty'}`} />
-          ))}
-        </div>
-        <Cap text={cap} out={done} />
-      </div>
-      <div className="deck">
-        {done ? <EndDeck done={done} onAgain={onAgain} onDone={onDone} onBack={back} /> : <><UndoBtn onClick={back} disabled={hist.length === 1} /><Again onAgain={onAgain} off={hist.length === 1} /></>}
-      </div>
-    </>
-  );
-}
 
 // ---------- the Reve's puzzle ----------
 
@@ -412,46 +370,6 @@ export function TableScene({ onResult, onAgain, onDone }: Props<unknown>) {
         ) : (
           <><button className="act step" onClick={() => reach('side')}>two side by side</button><button className="act step" onClick={() => reach('across')}>two across</button></>
         )}
-      </div>
-    </>
-  );
-}
-
-// ---------- the Icosian game ----------
-
-const TOWN_AT = Array.from({ length: ICOSIAN_TOWNS }, (_, t) => {
-  const [r, deg] = t < 5 ? [46, 72 * t] : t < 15 ? [30, 36 * (t - 5)] : [14, 72 * (t - 15) + 36];
-  const a = ((deg - 90) * Math.PI) / 180;
-  return [50 + r * Math.cos(a), 50 + r * Math.sin(a)] as const;
-});
-export function IcosianScene({ onResult, onAgain, onDone }: Props<unknown>) {
-  const [path, setPath] = useState<readonly number[]>([]);
-  const [done, setDone] = useState<End>(null);
-  const can = done ? [] : icosianMoves(path), here = path[path.length - 1];
-  const go = (t: number) => {
-    const next = icosianGo(path, t);
-    if (next === path) return sfx.stay();
-    sfx.step(); setPath(next);
-    if (icosianSolved(next)) { sfx.win(); onResult(true); setDone('cracked'); }
-    else if (icosianStuck(next)) { sfx.lose(); onResult(false); setDone('lost'); }
-  };
-  const back = () => { if (path.length) { sfx.tap(); setPath(path.slice(0, -1)); setDone(null); } };
-  const used = (a: number, b: number) => path.some((p, i) => i > 0 && ((p === a && path[i - 1] === b) || (p === b && path[i - 1] === a)));
-  const seen = new Set(path).size;
-  const cap = done === 'cracked' ? 'every town, and home again. cracked it!' : done === 'lost' ? (seen === ICOSIAN_TOWNS ? 'every town seen, and no road home' : `${ICOSIAN_TOWNS - seen} towns unseen, and no road onward`) : path.length === 0 ? 'tap the town you set out from' : '';
-  return (
-    <>
-      <div className="scene skin-icosian">
-        <div className="xcount" role="status"><b>{seen}</b> of 20 towns</div>
-        <div className="xmap" role="group" aria-label="Twenty towns and the roads between them">
-          <svg viewBox="0 0 100 100" aria-hidden="true">{ICOSIAN_ROADS.map(([a, b], i) => <line key={i} x1={TOWN_AT[a][0]} y1={TOWN_AT[a][1]} x2={TOWN_AT[b][0]} y2={TOWN_AT[b][1]} className={used(a, b) ? 'went' : ''} />)}</svg>
-          {TOWN_AT.map(([x, y], t) => <button key={t} className={`xtown${path.includes(t) ? ' seen' : ''}${t === here ? ' here' : ''}${t === path[0] ? ' home' : ''}${can.includes(t) && path.length ? ' can' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} disabled={!can.includes(t)} onClick={() => go(t)}
-            aria-label={`Town ${t + 1}${t === here ? ', where you are' : t === path[0] ? ', home' : path.includes(t) ? ', visited' : ''}${can.includes(t) && path.length ? ', a road leads here' : ''}`} />)}
-        </div>
-        <Cap text={cap} out={done} />
-      </div>
-      <div className="deck">
-        {done ? <EndDeck done={done} onAgain={onAgain} onDone={onDone} onBack={back} /> : <><UndoBtn onClick={back} disabled={!path.length} /><Again onAgain={onAgain} off={!path.length} /></>}
       </div>
     </>
   );

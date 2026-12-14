@@ -1,13 +1,14 @@
 import { PEG_ENGLISH, PEG_TRIANGLE, type PegBoard } from '@ology/core';
 import { Glyph } from './BatchA.js';
-import { BusScene, ChompScene, CoconutScene, CodeScene, GuardScene, IcosianScene, LangfordScene, PegScene, ReveScene, TableScene, WythoffScene } from './BatchB.js';
+import { BusScene, ChompScene, CoconutScene, CodeScene, GuardScene, LangfordScene, ReveScene, TableScene, WythoffScene } from './BatchB.js';
+import { CrossFace, IcosianFace, IcosianScene, PegScene, TriangleFace } from './Parlour.js';
 import type { World } from './Game.js';
 
 /** The worlds for the scenes in BatchB.tsx. Game.tsx places them in their stages. */
 
 export const TRIANGLE: World<PegBoard> = {
   id: 'triangle', name: 'the peg triangle', stage: 3, need: 1,
-  Face: () => <Glyph>△</Glyph>, deal: () => PEG_TRIANGLE, title: () => 'the peg triangle',
+  Face: TriangleFace, deal: () => PEG_TRIANGLE, title: () => 'the peg triangle',
   pose: () => [
     'Fifteen holes in a triangle, a peg in every one but the top.',
     'A peg jumps over the peg next to it, along a line, into the empty hole beyond. The peg it jumped is taken off.',
@@ -24,7 +25,7 @@ export const TRIANGLE: World<PegBoard> = {
 
 export const ICOSIAN: World<null> = {
   id: 'icosian', name: 'the Icosian game', stage: 3, need: 1,
-  Face: () => <Glyph>⬠</Glyph>, deal: () => null, title: () => 'round the world',
+  Face: IcosianFace, deal: () => null, title: () => 'round the world',
   pose: () => [
     'Twenty towns, joined by roads. Three roads meet at every town.',
     'Set out from any town, visit every town exactly once, and finish back where you started.',
@@ -109,7 +110,7 @@ export const COCONUTS: World<null> = {
 
 export const PEGS: World<PegBoard> = {
   id: 'pegs', name: 'peg solitaire', stage: 5, need: 1,
-  Face: () => <Glyph>✚</Glyph>, deal: () => PEG_ENGLISH, title: () => 'peg solitaire',
+  Face: CrossFace, deal: () => PEG_ENGLISH, title: () => 'peg solitaire',
   pose: () => [
     'Thirty-three holes in a cross, a peg in every one but the middle.',
     'A peg jumps over the peg next to it, up, down or sideways, into the empty hole beyond. The peg it jumped is taken off.',
