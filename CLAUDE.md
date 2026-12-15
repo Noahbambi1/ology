@@ -217,10 +217,10 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   Worker: `POST /api/login/start`, `/api/login/finish`, `/api/forget` (delete backup and
   address); tables `accounts` and `logins` (migration `0004_accounts.sql`). The address is
   never stored, only an HMAC of it under the `EMAIL_PEPPER` secret. Codes go out through
-  the Cloudflare Email Service binding `EMAIL` (`send_email` in `wrangler.jsonc`). It is
-  off (`EMAIL_ON` = "0", and the profile hides the form while `/api/health` says
-  `email: false`) until Noah onboards liveformstudios.com for sending and the account is on
-  Workers Paid (any-recipient sending needs both). Locally (`DEV=1`) no email is sent and
+  the Cloudflare Email Service binding `EMAIL` (`send_email` in `wrangler.jsonc`), from
+  signin@liveformstudios.com (sending enabled on the domain 15 Dec 2026). `EMAIL_ON` = "0"
+  switches it off: the profile hides the form while `/api/health` says `email: false`.
+  Locally (`DEV=1`) no email is sent and
   `/api/login/start` returns the code.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage
