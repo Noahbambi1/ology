@@ -1,4 +1,4 @@
-import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, BOX_COUNT, zebraDeal, type ZebraDeal, HAT_RUN, WIZARDS, WIZARD_RUN, birthdayDeal, hatDeal, wizardDeal, type BirthdayDeal, type HatDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
+import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, BOX_COUNT, zebraDeal, type ZebraDeal, WIZARDS, WIZARD_RUN, birthdayDeal, wizardDeal, type BirthdayDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { dealForStreak, dealKnaves, induction, mergeSaves, saveIsEmpty, type InductionPuzzle, type KnavesPuzzle, type SaveData } from '@ology/core';
 import { clearCode, cloudForget, cloudRestore, cloudSave, loadCode, loadEmail, loginFinish, storeCode, storeEmail } from './cloud.js';
@@ -35,7 +35,7 @@ import ZebraScene from './ZebraScene.js';
 import SumScene from './SumScene.js';
 import BoxesScene, { type BoxesDeal } from './BoxesScene.js';
 import WizardsScene, { Wizard, WizardsSandbox } from './WizardsScene.js';
-import HatsScene, { HatsSandbox, Hatter } from './HatsScene.js';
+import { HatPlanScene, Hatter } from './HatsScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
 import { buzz, loadSave, recordAttempt, recordCrack, setHaptics, storeSave, type Save } from './player.js';
@@ -531,25 +531,23 @@ const FEAST: World<null> = {
   ],
 };
 
-const YARD: World<HatDeal> = {
+const YARD: World<Record<string, never>> = {
   id: 'yard',
   name: 'the hat line',
   stage: 4,
-  need: HAT_RUN,
+  need: 1,
   Face: () => <span className="fit hatface"><Hatter who={3} hat={null} /></span>,
-  deal: (streak) => hatDeal(Math.random, streak),
+  deal: () => ({}),
   title: () => 'six in a line',
   pose: () => [
-    'Six prisoners stand in a line, all facing the same way. Each wears a black hat or a white one, and sees only the hats in front.',
+    'Six prisoners will stand in a line, all facing the same way. Each gets a black hat or a white one, and sees only the hats in front.',
     'Starting from the back, each says one word: black or white. Anyone who names their own hat walks free.',
-    'The night before, the six may agree a plan. A good one always frees everyone, except perhaps the one at the back.',
-    'The plan is yours. The other five are sharp and will follow it to the letter.',
-    'First you stand at the back and speak first. After that you stand elsewhere in the line, and they play your plan.',
+    'Tonight they can agree a plan. Find one that always frees the five in front, whatever the hats.',
+    'Write it in your own words: what the one at the back says, and exactly how each of the others picks their word. They will follow it to the letter, good or bad.',
   ],
-  Play: HatsScene,
-  Sandbox: HatsSandbox,
+  Play: HatPlanScene,
   why: [
-    'The one at the back sees every hat but their own, and cannot know their own. So they spend their word on the others: it says whether they see an odd or an even number of black hats. Say “black” for odd, “white” for even; the other way round works as well, and the line took whichever your word at the back fitted.',
+    'The one at the back sees every hat but their own, and cannot know their own. So they spend their word on the others: it says whether they see an odd or an even number of black hats. Say “black” for odd, “white” for even; the other way round works as well.',
     'The next in line counts the black hats in front. If the count is odd and the back said odd, their own hat is white. If the two disagree, their own hat is the black one that makes the difference.',
     'Everyone after that does the same, and also counts every “black” said behind them (not counting the back’s word), because each of those was a real black hat.',
     'One word carries one fact, odd or even, and that fact is enough for five people. A wrong word misleads the next in line, and then the two mistakes cancel.',

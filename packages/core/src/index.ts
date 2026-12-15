@@ -24,6 +24,7 @@ export * from './puzzles/lockers.js';
 export * from './puzzles/eggs.js';
 export * from './puzzles/wine.js';
 export * from './puzzles/hatLine.js';
+export * from './puzzles/hatPlan.js';
 export * from './puzzles/pirates.js';
 export * from './puzzles/knight.js';
 export * from './puzzles/birthday.js';

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { HAT_LINE, hatBackWord, hatJudge, hatView, type HatDeal } from '@ology/core';
+import { HAT_LINE, hatBackWord, hatJudge, hatView, planJudge, planWords, type HatDeal, type PlanVerdict } from '@ology/core';
+import { understandPlan, type PlanRead } from './understand.js';
 import { sfx } from './sound.js';
 
 /**
@@ -162,6 +163,97 @@ export function HatsSandbox() {
       <div className="deck">
         <button className="act" onClick={() => { sfx.tap(); setHats(Array.from({ length: HAT_LINE }, () => Math.random() < 0.5)); }}><span className="ico" aria-hidden="true">↺</span>six new hats</button>
         <button className="act" onClick={() => { sfx.tap(); setOdd((o) => !o); }}><span className="ico" aria-hidden="true">⇄</span>the other plan</button>
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------------------------
+ * The hat line with the plan written by the player (Noah, 15 Dec 2026). They type a plan;
+ * the six follow it to the letter on the line-up it does worst on, seen from the side.
+ * One win is a proof: the core has tried all 64 line-ups.
+ * ---------------------------------------------------------------------------------- */
+
+const WHY_NOT: Record<Exclude<PlanRead, { ok: true }>['why'], string> = {
+  none: 'that is not a plan yet. say what each of the six should say',
+  noback: 'say what the one at the back says, and exactly how each of the others picks their word',
+  norest: 'say what the one at the back says, and exactly how each of the others picks their word',
+  vague: 'the six cannot follow that to the letter. say exactly what each one says, and when',
+  offline: 'the six cannot hear you. check your connection and try again',
+  slow: 'too fast. give it a moment and try again',
+};
+/** The plan as typed, kept between tries so it can be mended instead of retyped. */
+let draft = '';
+
+interface PlanProps { cracks: boolean; onResult(won: boolean): void; onAgain(): void; onDone(): void }
+
+export function HatPlanScene({ cracks, onResult, onAgain, onDone }: PlanProps) {
+  const n = HAT_LINE, back = n - 1;
+  const [text, setText] = useState(draft);
+  const [busy, setBusy] = useState(false);
+  const [warn, setWarn] = useState('');
+  const [v, setV] = useState<PlanVerdict | null>(null);
+  const [heard, setHeard] = useState<[string, string] | null>(null);
+  /** How many of the six have spoken, from the back. */
+  const [spoken, setSpoken] = useState(0);
+  const [out, setOut] = useState<{ won: boolean; cracked: boolean } | null>(null);
+
+  const pending = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const later = (fn: () => void, t: number) => { pending.current.push(setTimeout(fn, ms(t))); };
+  useEffect(() => () => pending.current.forEach(clearTimeout), []);
+
+  const tell = async () => {
+    const t = text.trim();
+    if (t.length < 8 || busy || v) return;
+    draft = t;
+    setBusy(true); setWarn('');
+    const read = await understandPlan(t);
+    setBusy(false);
+    if (!read.ok) { sfx.lose(); setWarn(WHY_NOT[read.why]); return; }
+    const verdict = planJudge(read.plan, Math.random);
+    const won = verdict.won, cracked = won && cracks;
+    setHeard(planWords(read.plan)); setV(verdict);
+    for (let k = 0; k < n; k++) later(() => { setSpoken(k + 1); sfx.tap(); }, 1500 + k * 800);
+    later(() => { setOut({ won, cracked }); onResult(won); if (won) sfx.win(); else sfx.lose(); }, 1500 + n * 800 + 300);
+  };
+
+  const hats = v ? v.line.hats : Array<boolean | null>(n).fill(null);
+  const words = Array.from({ length: n }, (_, i) => (v && back - i < spoken ? v.line.words[i] : null));
+  const fate = v ? v.line.free.map((f, i) => (i === back || back - i >= spoken ? null : f)) : undefined;
+  const tip = out
+    ? (out.won ? (out.cracked ? 'all five walk free, whatever the hats. cracked it!' : 'all five walk free, whatever the hats')
+      : `${v!.close ? 'close, but not quite. ' : ''}${v!.line.saved === 0 ? 'none' : v!.line.saved} of the five walked free`)
+    : warn || (busy ? 'the six are listening…' : v ? 'they follow your plan to the letter' : 'write the plan. the six will follow it to the letter');
+
+  return (
+    <>
+      <div className={`scene skin-yard hplan${v ? ' going' : ''}`}>
+        <div className="wall" />
+        <div className="ground" style={{ height: '24%' }} />
+        <div className="arrow" aria-hidden="true">← front</div>
+        {heard && <div className="hheard"><b>the six heard</b><p>{heard[0]}</p><p>{heard[1]}</p></div>}
+        <Line hats={hats} words={words} fate={fate} />
+        <div className={`cap wrap on${out ? (out.won ? ' good' : ' warn') : warn ? ' warn' : ''}`} role="status" aria-live="polite">{tip}</div>
+      </div>
+      <div className="deck">
+        {out ? (
+          out.cracked
+            ? <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
+            : <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">{out.won ? '→' : '✎'}</span>{out.won ? 'again' : 'change the plan'}</button>
+        ) : v ? (
+          <button className="act big" disabled><span className="ico" aria-hidden="true">…</span>watch</button>
+        ) : (
+          <form className="hplanbox" onSubmit={(e) => { e.preventDefault(); void tell(); }}>
+            <textarea
+              value={text} onChange={(e) => { setText(e.target.value.slice(0, 700)); setWarn(''); }} disabled={busy} rows={4} maxLength={700}
+              placeholder="The one at the back says… Everyone else says…" aria-label="Your plan for the six"
+              autoComplete="off" autoCapitalize="sentences" spellCheck
+            />
+            <button className="act small" type="submit" disabled={busy || text.trim().length < 8}>
+              <span className="ico" aria-hidden="true">📣</span>{busy ? '…' : 'tell the six'}
+            </button>
+          </form>
+        )}
       </div>
     </>
   );

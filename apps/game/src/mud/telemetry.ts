@@ -13,7 +13,9 @@ import { Capacitor } from '@capacitor/core';
 // Served by the Worker itself the call is same-origin. Everywhere else (GitHub Pages, the
 // phone apps, the desktop app, local development) it calls out, and the Worker allows those origins.
 export const WORKER = 'https://ology.liveformstudios.com';
-export const API = typeof location !== 'undefined' && location.origin === WORKER ? '' : WORKER;
+/** In local development only, `localStorage['ology/dev/api']` points the game at a local Worker. */
+const devApi = (): string | null => { try { return import.meta.env.DEV ? localStorage.getItem('ology/dev/api') : null; } catch { return null; } };
+export const API = devApi() ?? (typeof location !== 'undefined' && location.origin === WORKER ? '' : WORKER);
 
 export type EventKind = 'launch' | 'open' | 'win' | 'loss' | 'crack' | 'leave' | 'sandbox';
 export type Feel = 'too easy' | 'just right' | 'too hard' | 'confusing' | 'broken' | 'love it' | 'idea';

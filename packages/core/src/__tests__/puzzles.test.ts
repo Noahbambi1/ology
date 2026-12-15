@@ -34,6 +34,7 @@ import { BRIDGES_SEVEN, LANDS, bridgeCanCross, bridgeCross, bridgesCanFinish, br
 import { LOCKERS, LOCKERS_WATCHED, lockersAfter, lockersJudge, lockersTouched } from '../puzzles/lockers.js';
 import { EGGS_START, EGG_DROPS, EGG_FLOORS, eggDrop, eggsCanDrop, eggsJudge, eggsNeed, eggsSettled, type EggsState } from '../puzzles/eggs.js';
 import { WINE_BOTTLES, WINE_MICE, wineJudge, wineMorning, wineNoSips, wineSign } from '../puzzles/wine.js';
+import { formatPlan, parsePlan, planJudge, planRun, planSame, planSignals, planWords } from '../puzzles/hatPlan.js';
 import { HAT_HABITS, HAT_LINE, HAT_RUN, hatAnswer, hatBackWord, hatDeal, hatJudge, hatPlanOf, hatView, type HatDeal } from '../puzzles/hatLine.js';
 import { PIRATES, PIRATE_GOLD, piratesBest, piratesFate, piratesJudge, piratesValid } from '../puzzles/pirates.js';
 import { KNIGHT_SIDE, knightGo, knightJumps, knightMoves, knightSolved, knightStuck, knightTour } from '../puzzles/knight.js';
@@ -1334,6 +1335,79 @@ describe('hat line', () => {
         }
       }
     }
+  });
+});
+
+describe('hat line: the typed plan', () => {
+  const rng = () => 0.37;
+  const P = (src: string) => { const p = parsePlan(src); if (!p) throw new Error(`does not parse: ${src}`); return p; };
+  const GOOD = [
+    'back: odd(seen(black)); rest: xor(back, odd(add(seen(black), said(black))))',
+    'back: even(seen(black)); rest: xor(not(back), odd(add(seen(black), said(black))))',
+    'back: if(odd(seen(white)),white,black); rest: if(eq(odd(add(seen(white), said(white))), eq(back, white)), black, white)',
+    'back: even(seen(black)); rest: if(eq(back, even(add(seen(black), said(black)))), white, black)',    'back: evencolour; rest: if(even(add(seen(same), said(same))), not(back), back)',
+    'back: oddcolour; rest: if(odd(add(seen(same), said(same))), not(back), back)',
+  ];
+  const BAD = [
+    'back: front; rest: last',
+    'back: front; rest: front',
+    'back: black; rest: black',
+    'back: odd(seen(black)); rest: xor(back, odd(seen(black)))',          // forgets the words behind
+    'back: odd(seen(black)); rest: xor(back, odd(add(seen(black), heard(black))))', // counts the back's word as a hat
+    'back: gt(seen(black), seen(white)); rest: back',
+    'back: guess; rest: guess',
+    'back: odd(seen(black)); rest: guess',
+  ];
+
+  it('the parity plan wins in every wording, on every one of the 64 line-ups', () => {
+    for (const src of GOOD) {
+      const v = planJudge(P(src), rng);
+      expect(v.won, src).toBe(true);
+      expect(v.least).toBe(HAT_LINE - 1);
+      expect(v.close).toBe(false);
+    }
+    expect(planSame(P(GOOD[0]), P(GOOD[1]))).toBe(false);   // mirror images are different plans
+    expect(planSame(P(GOOD[1]), P(GOOD[4]))).toBe(true);    // "the colour I see an even number of" is black for even blacks
+    expect(planSame(P(GOOD[0]), P(GOOD[5]))).toBe(true);
+    expect(planSame(P(GOOD[0]), P(GOOD[2]))).toBe(true);    // odd whites among five is even blacks
+    expect(planSame(P(GOOD[1]), P(GOOD[3]))).toBe(true);
+  });
+
+  it('every other plan loses, and the line shown is one it does worst on', () => {
+    for (const src of BAD) {
+      const plan = P(src), v = planJudge(plan, rng);
+      expect(v.won, src).toBe(false);
+      expect(v.line.saved).toBe(v.least);
+      expect(v.line.saved).toBeLessThan(HAT_LINE - 1);
+      expect(planRun(plan, v.line.hats)).toEqual(v.line);
+    }
+  });
+
+  it('close means the back tells odd from even, or only one is ever lost', () => {
+    expect(planJudge(P(BAD[3]), rng).close).toBe(true);
+    expect(planJudge(P(BAD[4]), rng).close).toBe(true);
+    expect(planJudge(P(BAD[7]), rng).close).toBe(true);
+    expect(planJudge(P(BAD[0]), rng).close).toBe(false);
+    expect(planJudge(P(BAD[2]), rng).close).toBe(false);
+    expect(planSignals(P(GOOD[0]))).toBe(true);
+    expect(planSignals(P(BAD[5]))).toBe(false);
+  });
+
+  it('a guess is always the wrong colour, and a rule with nothing to go on is a guess', () => {
+    const line = planRun(P('back: front; rest: front'), [true, false, true, true, false, true]);
+    expect(line.guessed[0]).toBe(true);     // the front has no hat in front
+    expect(line.free[0]).toBe(false);
+    expect(line.words.slice(1)).toEqual([true, false, true, true, false]);
+  });
+
+  it('reads only well-formed plans, and writes them back the same', () => {
+    for (const src of [...GOOD, ...BAD]) expect(parsePlan(formatPlan(P(src)))).toEqual(P(src));
+    for (const src of ['', 'back: black', 'rest: black; back: white', 'back: last; rest: black', 'back: heard(black); rest: black', 'back: odd(seen(same)); rest: black', 'back: odd(black; rest: white', 'back: seen(red); rest: white', 'back: black; rest: fly(away)', 'back: black; rest: white) or true']) {
+      expect(parsePlan(src), src).toBeNull();
+    }
+    const [b, r] = planWords(P(GOOD[0]));
+    expect(b).toBe('The one at the back says “black” if the number of black hats they see is odd, and “white” if not.');
+    expect(r).toContain('Everyone else');
   });
 });
 

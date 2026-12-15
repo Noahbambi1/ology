@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 146 property tests over the puzzle generators and the dealer
+npm test            # 151 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -136,14 +136,20 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   not, whichever leaves more drops needed, so halving loses. `wine.ts` / `WineScene.tsx` —
   the poisoned wine at a playable size (16 bottles, 4 mice): the poison goes to whichever
   bottles the plan cannot tell apart.
-- `hatLine.ts` / `HatsScene.tsx` — the hat line (six, five right in a row). The plan has
-  a mirror image (black for odd, or black for even) and nothing tells them apart, so the
-  plan is the player's (Noah, 15 Dec 2026): a run opens with them at the back, either word
-  wins there and fixes the plan (`HatDeal.odd`; the scene writes it to `memo`), and for the
-  other four deals they stand in front while the line plays their plan. `hatDeal` defeats
-  every habit in `HAT_HABITS` and its opposite. The sandbox shows the line from the side
-  with everyone's word, under either plan. Being tried out; Noah may prefer a typed plan
-  read by the model. (`parity.ts` is the older workshop core, where the plan is given.)
+- `hatPlan.ts` / `HatPlanScene` in `HatsScene.tsx` — the hat line, with the plan typed by
+  the player (Noah, 15 Dec 2026, after rejecting both a hidden plan, whose mirror image
+  made it a guess, and a plan set by the first word, "too obvious"). The player writes a
+  plan in their own words; `POST /api/plan` (prompt `PLAN_SYSTEM` in `apps/api/src/prompt.ts`)
+  only translates it into the plan syntax (`parsePlan`: `back: EXPR; rest: EXPR`), or says
+  none / noback / norest / vague, and must never finish or repair a plan. The six follow
+  it to the letter, good or bad (`planRun`), on a line-up it does worst on (`planJudge`
+  tries all 64), so one win is a proof. `planWords` says the plan back ("the six heard").
+  A losing plan whose back word tells odd from even, or that loses only one, gets "close,
+  but not quite". `apps/api/eval/run-plans.mjs` scores a model on `plans.json` (23 of 26,
+  no undeserved win). No sandbox. `hatLine.ts` keeps the older played form (not used by
+  the world now) and the shared `Line`/`Hatter` drawing. To try a local Worker from the
+  dev game: `localStorage['ology/dev/api'] = 'http://localhost:8793'`.
+  (`parity.ts` is the older workshop core, where the plan is given.)
   A scene must capture `cracks` when it judges: the prop flips once the shell has counted
   the win.
 - `pirates.ts` / `PiratesScene.tsx` — five pirates, a hundred coins. The crew votes by

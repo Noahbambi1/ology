@@ -1,5 +1,5 @@
-import { cleanSave, formatFormal, mergeSaves, parseFormal, readQuestion } from '@ology/core';
-import { SYSTEM } from './prompt.js';
+import { cleanSave, formatFormal, formatPlan, mergeSaves, parseFormal, parsePlan, readQuestion } from '@ology/core';
+import { PLAN_SYSTEM, SYSTEM } from './prompt.js';
 
 /**
  * The Ology Worker. It serves the built game (static assets, configured in wrangler.jsonc)
@@ -11,6 +11,11 @@ import { SYSTEM } from './prompt.js';
  *   read. Whatever comes back is parsed by the core before it is sent on, so the only
  *   thing this endpoint can ever return is a well-formed question. It never knows or
  *   says what the answer is: the game works that out on the device.
+ *
+ * POST /api/plan { text } -> { formal } | { cant: 'none' | 'noback' | 'norest' | 'vague' }
+ *   Translates a typed plan for the hat line into the core's plan syntax (hatPlan.ts). The
+ *   model must not complete or repair a plan; whatever it returns is parsed by the core,
+ *   and whether the plan works is decided on the device, against every line-up.
  *
  * POST /api/events { player, build, host, events: [{ kind, puzzle?, n?, ms? }] }
  *   Anonymous play events from testers: what was opened, won, lost, cracked, left.
@@ -124,6 +129,52 @@ async function ask(req: Request, env: Env, ctx: ExecutionContext): Promise<Respo
   const result = formal ? { formal } : { cant: true };
   if (trial) return json(req, result);
   ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(result), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=2592000' },
+  })));
+  return json(req, result);
+}
+
+const PLAN_CANT = new Set(['none', 'noback', 'norest', 'vague']);
+const MAX_PLAN = 700;
+
+async function plan(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  let body: unknown;
+  try { body = await req.json(); } catch { return json(req, { error: 'bad-request' }, 400); }
+  const given = (body as { text?: unknown } | null)?.text;
+  if (typeof given !== 'string') return json(req, { error: 'bad-request' }, 400);
+  const text = tidy(given).slice(0, MAX_PLAN);
+  if (text.length < 8) return json(req, { cant: 'none' });
+
+  // The prompt is part of the key: a changed prompt must not serve old readings.
+  const key = new Request(`https://plan.cache/${(await sha(PLAN_SYSTEM)).slice(0, 12)}/${env.ASK_MODEL}/${await sha(text.toLowerCase())}`);
+  const trial = env.DEV === '1' ? req.headers.get('X-Ask-Model') : null;
+  const fresh = env.DEV === '1' && req.headers.has('X-Eval');
+  const hit = trial || fresh ? undefined : await caches.default.match(key);
+  if (hit) return json(req, await hit.json());
+  if (!trial && !fresh && !(await env.ASKS.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' })).success) return json(req, { error: 'slow-down' }, 429);
+
+  let result: { formal: string } | { cant: string } = { cant: 'vague' };
+  try {
+    const out = (await env.AI.run((trial ?? env.ASK_MODEL) as Parameters<Ai['run']>[0], {
+      messages: [{ role: 'system', content: PLAN_SYSTEM }, { role: 'user', content: `${text} =>` }],
+      temperature: 0,
+      max_tokens: 300,
+    } as never)) as { response?: unknown; choices?: { message?: { content?: unknown } }[] };
+    const raw = typeof out.response === 'string' ? out.response : out.choices?.[0]?.message?.content;
+    if (typeof raw === 'string') {
+      // The first line that is a plan or one of the four words.
+      for (const line of raw.split('\n')) {
+        const candidate = line.replace(/^.*=>/, '').replace(/[`"']/g, '').replace(/\.\s*$/, '').trim();
+        const read = parsePlan(candidate);
+        if (read) { result = { formal: formatPlan(read) }; break; }
+        if (PLAN_CANT.has(candidate.toLowerCase())) { result = { cant: candidate.toLowerCase() }; break; }
+      }
+    }
+  } catch (e) {
+    console.error('plan: model failed', e instanceof Error ? e.message : e);
+    return json(req, { error: 'unavailable' }, 503);
+  }
+  if (!trial && !fresh) ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(result), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=2592000' },
   })));
   return json(req, result);
@@ -341,6 +392,7 @@ export default {
     const { pathname } = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     if (pathname === '/api/ask' && req.method === 'POST') return ask(req, env, ctx);
+    if (pathname === '/api/plan' && req.method === 'POST') return plan(req, env, ctx);
     if (pathname === '/api/events' && req.method === 'POST') return events(req, env);
     if (pathname === '/api/feedback' && req.method === 'POST') return feedback(req, env);
     if (pathname === '/api/save' && req.method === 'POST') return save(req, env);
