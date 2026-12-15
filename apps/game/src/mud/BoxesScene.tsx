@@ -4,15 +4,25 @@ import { sfx } from './sound.js';
 
 /**
  * The prisoners and the boxes: a bare room, ten numbered crates, five lids to lift. The
- * player is the last prisoner in and has forgotten the plan. Each crate, once opened,
- * stays open and shows its slip. Nothing can be taken back: a look is a look.
+ * player is the last prisoner in, three nights running. No plan is assumed: the box they
+ * open for a number, the first time it comes up, is their plan for that number, and they
+ * are held to it for the rest of the run (core `boxes.ts`). Each crate, once opened, stays
+ * open and shows its slip. Nothing can be taken back: a look is a look.
  */
 
-export interface BoxesDeal { readonly me: number }
+export interface BoxesDeal {
+  readonly me: number;
+  /** Which night of the run this is, from 1. */
+  readonly night: number;
+  /** What the player's looks have pinned down so far in this run. */
+  readonly plan: readonly number[];
+  /** Written when the night ends, so the next night carries the plan on. */
+  readonly memo: { plan: readonly number[] };
+}
 interface Props { puzzle: BoxesDeal; cracks: boolean; onResult(won: boolean): void; onAgain(): void; onDone(): void }
 
 export default function BoxesScene({ puzzle, cracks, onResult, onAgain, onDone }: Props) {
-  const [room, setRoom] = useState<BoxRoom>(() => boxesStart(puzzle.me));
+  const [room, setRoom] = useState<BoxRoom>(() => boxesStart(puzzle.me, puzzle.plan));
   const [out, setOut] = useState<{ won: boolean; cracked: boolean; was: number } | null>(null);
 
   const open = (box: number) => {
@@ -23,6 +33,7 @@ export default function BoxesScene({ puzzle, cracks, onResult, onAgain, onDone }
     setRoom(next);
     if (boxesOver(next)) {
       const won = boxesWon(next);
+      if (next.plan) puzzle.memo.plan = next.plan;
       onResult(won);
       if (won) sfx.win(); else sfx.lose();
       setOut({ won, cracked: won && cracks, was: boxesHiding(next) });
@@ -31,7 +42,7 @@ export default function BoxesScene({ puzzle, cracks, onResult, onAgain, onDone }
 
   const left = BOX_OPENS - room.opened.length;
   const cap = out ? (out.won ? `number ${room.me}, in box ${out.was}. ${out.cracked ? 'cracked it!' : 'everyone walks free'}` : `five boxes and no ${room.me}. it was in box ${out.was}`)
-    : room.opened.length === 0 ? 'tap a box to open it' : '';
+    : room.opened.length === 0 ? (puzzle.night > 1 ? `night ${puzzle.night}. the boxes are shuffled again, the plan is the same` : 'tap a box to open it') : '';
 
   return (
     <>

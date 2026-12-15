@@ -44,7 +44,7 @@ import { WIZARD_HABITS, WIZARD_RUN, wizardDeal, wizardJudge, wizardSays, wizardV
 import { HOUSE_LINES, houseGo, houseMoves, houseSolved, houseStuck } from '../puzzles/house.js';
 import { zebraCount, zebraDeal, zebraJudge } from '../puzzles/zebra.js';
 import { productPairs, spJudge, spSolutions, spValid, sumSplits } from '../puzzles/sumProduct.js';
-import { BOX_COUNT, BOX_OPENS, boxesHiding, boxesOpen, boxesOver, boxesReveal, boxesStart, boxesWon, type BoxRoom } from '../puzzles/boxes.js';
+import { BOX_COUNT, BOX_OPENS, boxesHiding, boxesNextNight, boxesNoPlan, boxesRoom, BOX_NIGHTS, boxesOpen, boxesOver, boxesReveal, boxesStart, boxesWon, type BoxRoom } from '../puzzles/boxes.js';
 import * as B from '../puzzles/batchB.js';
 import * as A from '../puzzles/batchA.js';
 import type { KnavesPuzzle } from '../puzzles/knaves.js';
@@ -1738,6 +1738,80 @@ describe('the prisoners and the boxes', () => {
       walk(boxesStart(me), true);
       expect(wins).toBe(1);
     }
+  });
+
+  /* ---- every valid plan: any fixed pairing of numbers with boxes, held to across nights ---- */
+  const rngOf = (seed: number) => { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
+  const shuffled = (rng: () => number) => { const a = Array.from({ length: BOX_COUNT }, (_, i) => i + 1); for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(rng() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return [0, ...a]; };
+  /** The longest loop when a slip sends you to the box the pairing gives it. */
+  const loopsBy = (room: number[], plan: number[]) => { let longest = 0; for (let c = 1; c <= BOX_COUNT; c++) { let n = 0, at = c; do { at = room[plan[at] - 1]; n++; } while (at !== c && n <= BOX_COUNT); longest = Math.max(longest, n); } return longest; };
+  const fair = (r: BoxRoom) => {
+    const { room, plan } = boxesRoom(r);
+    expect([...room].sort((a, b) => a - b)).toEqual(Array.from({ length: BOX_COUNT }, (_, i) => i + 1));
+    expect([...plan.slice(1)].sort((a, b) => a - b)).toEqual(Array.from({ length: BOX_COUNT }, (_, i) => i + 1));
+    for (const o of r.opened) expect(room[o.box - 1]).toBe(o.holds);
+    (r.plan ?? []).forEach((b, c) => { if (b) expect(plan[c]).toBe(b); });
+    expect(loopsBy(room, plan)).toBeLessThanOrEqual(BOX_OPENS);
+  };
+
+  it('any fixed pairing of numbers with boxes wins every night of a run, on the fifth box, in a fair room', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = rngOf(seed), mine = seed % 4 === 0 ? Array.from({ length: BOX_COUNT + 1 }, (_, i) => i) : shuffled(rng);
+      let plan: readonly number[] = boxesNoPlan(), me = 1 + Math.floor(rng() * BOX_COUNT);
+      for (let night = 0; night < BOX_NIGHTS; night++) {
+        let room: BoxRoom = boxesStart(me, plan), at = me;
+        while (!boxesOver(room)) { room = boxesOpen(room, mine[at], rng); at = room.opened[room.opened.length - 1].holds; }
+        expect(boxesWon(room), `seed ${seed} night ${night}`).toBe(true);
+        expect(room.opened).toHaveLength(BOX_OPENS);
+        fair(room);
+        plan = room.plan as number[];
+        plan.forEach((b, c) => { if (b) expect(b).toBe(mine[c]); });
+        me = boxesNextNight(plan, me, rng);
+      }
+    }
+  });
+
+  it('once a number\'s box is pinned, only keeping to it wins: every other path through a second night loses', () => {
+    for (const seed of [3, 11, 29]) {
+      const rng = rngOf(seed), mine = shuffled(rng);
+      let first: BoxRoom = boxesStart(4, boxesNoPlan()), at = 4;
+      while (!boxesOver(first)) { first = boxesOpen(first, mine[at], rng); at = first.opened[first.opened.length - 1].holds; }
+      const plan = first.plan as number[];
+      const me = boxesNextNight(plan, 4, rng);
+      expect(plan[me]).toBeGreaterThan(0);       // the second night starts from a pinned number
+      let wins = 0, ends = 0;
+      const walk = (room: BoxRoom, kept: boolean) => {
+        if (boxesOver(room)) { ends++; fair(room); expect(boxesWon(room)).toBe(kept); if (boxesWon(room)) wins++; return; }
+        const on = room.opened.filter((o) => o.on), tail = on.length ? on[on.length - 1].holds : me;
+        const cur = room.plan as number[];
+        for (let b = 1; b <= BOX_COUNT; b++) if (!room.opened.some((o) => o.box === b)) {
+          // Keeping to the plan: the pinned box, or for a number not yet met, any box not yet paired.
+          const ok = cur[tail] ? b === cur[tail] : !cur.includes(b);
+          walk(boxesOpen(room, b, () => 0.5), kept && ok);
+        }
+      };
+      walk(boxesStart(me, plan), true);
+      expect(wins).toBeGreaterThan(0);
+      expect(ends).toBeGreaterThan(wins * 20);
+    }
+  });
+
+  it('opening boxes with no plan behind them does not survive a run', () => {
+    let survived = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const rng = rngOf(seed * 7919);
+      let plan: readonly number[] = boxesNoPlan(), me = 1 + Math.floor(rng() * BOX_COUNT), all = true;
+      for (let night = 0; night < BOX_NIGHTS && all; night++) {
+        let room: BoxRoom = boxesStart(me, plan);
+        while (!boxesOver(room)) { const shut = Array.from({ length: BOX_COUNT }, (_, i) => i + 1).filter((b) => !room.opened.some((o) => o.box === b)); room = boxesOpen(room, shut[Math.floor(rng() * shut.length)], rng); }
+        fair(room);
+        all = boxesWon(room);
+        plan = room.plan as number[];
+        me = boxesNextNight(plan, me, rng);
+      }
+      if (all) survived++;
+    }
+    expect(survived).toBe(0);
   });
 });
 

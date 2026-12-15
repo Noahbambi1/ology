@@ -1,4 +1,4 @@
-import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, BOX_COUNT, zebraDeal, type ZebraDeal, WIZARDS, WIZARD_RUN, birthdayDeal, wizardDeal, type BirthdayDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
+import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, BOX_COUNT, BOX_NIGHTS, boxesNextNight, boxesNoPlan, zebraDeal, type ZebraDeal, WIZARDS, WIZARD_RUN, birthdayDeal, wizardDeal, type BirthdayDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { dealForStreak, dealKnaves, induction, mergeSaves, saveIsEmpty, type InductionPuzzle, type KnavesPuzzle, type SaveData } from '@ology/core';
 import { clearCode, cloudForget, cloudRestore, cloudSave, loadCode, loadEmail, loginFinish, storeCode, storeEmail } from './cloud.js';
@@ -766,7 +766,7 @@ const GAOL: World<BoxesDeal> = {
   id: 'gaol',
   name: 'the prisoners and the boxes',
   stage: 5,
-  need: 1,
+  need: BOX_NIGHTS,
   Face: () => (
     <span className="fit">
       <svg viewBox="0 0 80 80" aria-hidden="true">
@@ -778,17 +778,25 @@ const GAOL: World<BoxesDeal> = {
       </svg>
     </span>
   ),
-  deal: () => ({ me: 1 + Math.floor(Math.random() * BOX_COUNT) }),
+  // A run is three nights with one plan: whatever the player's looks pinned down carries on.
+  deal: (streak: readonly BoxesDeal[]) => {
+    const prev = streak[streak.length - 1];
+    const plan = prev ? prev.memo.plan : boxesNoPlan();
+    const me = prev ? boxesNextNight(plan, prev.me, Math.random) : 1 + Math.floor(Math.random() * BOX_COUNT);
+    return { me, night: streak.length + 1, plan, memo: { plan } };
+  },
   title: () => 'ten boxes',
   pose: (d) => [
     'Ten prisoners, numbered one to ten. In a room stand ten boxes, numbered on the lid. Inside each is one prisoner’s number, shuffled by the warden.',
     'One at a time, each prisoner goes in alone and may open five boxes. Everything is then put back as it was, and nobody can pass on a word. If every one of the ten finds their own number, all go free. If even one fails, none do.',
     'Guessing frees them about one night in a thousand. The prisoners agreed on a plan that frees them more than one night in three.',
-    `Tonight is one of those nights: the nine before you each found their number. You are number ${d.me}, the last one in, and you have forgotten the plan.`,
+    `Three nights running it works for the nine before you. Each night the boxes are shuffled afresh, you get a new number, and you are the last one in. Tonight you are number ${d.me}.`,
+    'Find your number all three nights.',
   ],
   Play: BoxesScene,
   why: [
     'The plan: open the box with your own number on the lid. Then open the box whose number you just found. Keep going.',
+    'Any fixed way of turning a number into a box works just as well (one box along, a table learnt by heart), as long as all ten use the same one. The room went by whichever you used.',
     'The boxes point to one another in loops. Starting at your own lid puts you on the loop that must come back round to your own number: the box that holds it is the last one before the loop closes.',
     'So you find your number within five boxes exactly when your loop is no longer than five. And if no loop in the room is longer than five, every prisoner succeeds together.',
     'That is the trick. The plan does not improve any one prisoner’s chance, which stays at a half. It makes them all win or lose on the same nights.',

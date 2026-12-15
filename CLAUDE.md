@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 156 property tests over the puzzle generators and the dealer
+npm test            # 159 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -178,9 +178,14 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   it breaks. `sumProduct.ts` / `SumScene.tsx` — sum and product (4 and 13); the scratch
   pad lists every way to make a number as a sum and as a product, and a wrong pair is
   told which of the four lines it breaks. `boxes.ts` / `BoxesScene.tsx` — the prisoners
-  and the boxes at ten boxes, five looks. The player is the last in on a night the plan
-  works (no loop longer than five); each box shows whatever hides their number longest,
-  so only following the loop from their own lid wins.
+  and the boxes at ten boxes, five looks, three nights in a row. Every valid plan counts
+  (Noah, 15 Dec 2026: "build for all valid plans"): no pairing of numbers with boxes is
+  assumed. The box the player opens for a number, the first time it comes up, becomes
+  their plan for that number (`BoxRoom.plan`), and they are held to it for the rest of
+  the run (`boxesNextNight` carries it on and prefers a number already pinned; slips
+  prefer pinned numbers too). Each box shows whatever hides their number longest, so only
+  a consistent plan wins; a box off the plan holds a loop of one. `boxesRoom` gives a fair
+  room and pairing for the reveal.
 - **Fifty-two, then polish (Noah, 14 Dec 2026):** the target was 100 puzzles, then cut
   to 52 the same day, with something in every hard stage. That is reached. It is a pause,
   not a cap ("the list can grow until the world runs out of logic puzzles"): harden and

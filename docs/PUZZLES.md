@@ -86,7 +86,7 @@ about people. All are posed cold (ADR-0007).
 | Puzzle | In the game | State |
 |---|---|---|
 | The knight's tour | the knight's tour: a moonlit board, all sixty-four squares | **built** |
-| The hundred prisoners and the boxes | the prisoners and the boxes: ten boxes, five looks; you are the last in and have forgotten the plan | **built** |
+| The hundred prisoners and the boxes | the prisoners and the boxes: ten boxes, five looks, three nights; you are the last in, and any consistent plan counts | **built** |
 | The Reve's puzzle (four-peg Hanoi) | the Reve's puzzle: six cheeses, seventeen moves | **built** |
 | Wythoff's queen | the cornered queen: against an owl | **built** |
 | Peg solitaire (the English board) | peg solitaire: thirty-three holes | **built** |
