@@ -211,7 +211,17 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   `toggleSound` in `Game.tsx` sync on launch and a few seconds after each crack. The
   profile shows the eight-character save code and takes one from another device (the
   device then adopts that player id). It follows the profile's sharing switch: off means
-  nothing is sent. "Start over" replaces the backup. Still guest first: no sign-in.
+  nothing is sent. "Start over" replaces the backup. Still guest first: sign-in is optional.
+- **Email sign-in (15 Dec 2026, built, switched off).** Profile: type an address, get a
+  six-digit code by email, type it; the device takes that address's player id and save.
+  Worker: `POST /api/login/start`, `/api/login/finish`, `/api/forget` (delete backup and
+  address); tables `accounts` and `logins` (migration `0004_accounts.sql`). The address is
+  never stored, only an HMAC of it under the `EMAIL_PEPPER` secret. Codes go out through
+  the Cloudflare Email Service binding `EMAIL` (`send_email` in `wrangler.jsonc`). It is
+  off (`EMAIL_ON` = "0", and the profile hides the form while `/api/health` says
+  `email: false`) until Noah onboards liveformstudios.com for sending and the account is on
+  Workers Paid (any-recipient sending needs both). Locally (`DEV=1`) no email is sent and
+  `/api/login/start` returns the code.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage
   must not shut a tester out.

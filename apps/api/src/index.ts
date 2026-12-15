@@ -23,6 +23,14 @@ import { SYSTEM } from './prompt.js';
  *   cookie holding the player id, so a browser that has cleared its storage is recognised.
  * POST /api/restore { code? } -> { player, code, data } | { none: true }
  *   The save for a typed code, or else for the cookie.
+ *
+ * POST /api/login/start { player, build, host, email } -> { ok }
+ *   Emails a six-digit code. Always answers ok, so it never says whether an address is known.
+ * POST /api/login/finish { player, build, host, email, code } -> { player, code, data } | { wrong: true }
+ *   Signs in: an address seen before returns its player and save; a new one is tied to the
+ *   calling player. Only a keyed hash of the address is kept (migrations/0004_accounts.sql).
+ * POST /api/forget { player, build, host } -> { ok }
+ *   Deletes that player's backup and any address tied to it.
  */
 
 const MAX_TEXT = 240;
@@ -44,7 +52,7 @@ function cors(req: Request): Record<string, string> {
   if (!ORIGINS.some((re) => re.test(origin))) return {};
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -233,6 +241,101 @@ async function restore(req: Request, env: Env): Promise<Response> {
   return json(req, { player: row.player, code: row.code, data }, 200, remember(row.player));
 }
 
+/* ---------------------------------------------------------------- email sign-in */
+
+const EMAIL = /^[^\s@<>"',;]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const emailOn = (env: Env) => env.EMAIL_ON === '1' && !!env.EMAIL_PEPPER && (!!env.EMAIL || env.DEV === '1');
+async function keyed(env: Env, text: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.EMAIL_PEPPER), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const readEmail = (v: unknown): string | null => {
+  const e = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  return e.length <= 254 && EMAIL.test(e) ? e : null;
+};
+const now = () => Math.floor(Date.now() / 1000);
+
+async function loginStart(req: Request, env: Env): Promise<Response> {
+  if (!emailOn(env)) return json(req, { error: 'unavailable' }, 503);
+  let body: unknown;
+  try { body = await req.json(); } catch { return json(req, { error: 'bad-request' }, 400); }
+  const from = sender(body);
+  const email = readEmail((body as { email?: unknown } | null)?.email);
+  if (!from || !email) return json(req, { error: 'bad-request' }, 400);
+  if (!(await env.NOTES.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' })).success) return json(req, { error: 'slow-down' }, 429);
+
+  const who = await keyed(env, email);
+  // One code a minute per address, whoever asks.
+  const last = await env.DB.prepare('SELECT sent FROM logins WHERE email = ?').bind(who).first<{ sent: number }>();
+  if (last && now() - last.sent < 60) return json(req, { ok: true });
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+  await env.DB.prepare(
+    'INSERT INTO logins (email, code, tries, sent, expires) VALUES (?, ?, 0, ?, ?) ON CONFLICT(email) DO UPDATE SET code = excluded.code, tries = 0, sent = excluded.sent, expires = excluded.expires',
+  ).bind(who, await keyed(env, `${who}:${code}`), now(), now() + 600).run();
+  if (env.DEV === '1') return json(req, { ok: true, dev: code });   // local development: no email is sent
+  try {
+    await env.EMAIL.send({
+      to: email, from: { email: env.EMAIL_FROM, name: 'Ology' },
+      subject: `${code} is your Ology code`,
+      text: `Your Ology sign-in code is ${code}\n\nType it into the game to keep your progress on this device. It works for ten minutes.\n\nIf you did not ask for this, ignore this email: nothing happens without the code.`,
+      html: `<p>Your Ology sign-in code is</p><p style="font:700 28px/1 monospace;letter-spacing:4px">${code}</p><p>Type it into the game to keep your progress on this device. It works for ten minutes.</p><p style="color:#777">If you did not ask for this, ignore this email: nothing happens without the code.</p>`,
+    });
+  } catch (e) {
+    console.error('login: send failed', (e as { code?: string })?.code ?? (e instanceof Error ? e.message : e));
+    await env.DB.prepare('DELETE FROM logins WHERE email = ?').bind(who).run();
+    return json(req, { error: 'unavailable' }, 503);
+  }
+  return json(req, { ok: true });
+}
+
+async function loginFinish(req: Request, env: Env): Promise<Response> {
+  if (!emailOn(env)) return json(req, { error: 'unavailable' }, 503);
+  let body: unknown;
+  try { body = await req.json(); } catch { return json(req, { error: 'bad-request' }, 400); }
+  const from = sender(body);
+  const b = body as { email?: unknown; code?: unknown } | null;
+  const email = readEmail(b?.email);
+  const code = typeof b?.code === 'string' ? b.code.replace(/\D/g, '') : '';
+  if (!from || !email) return json(req, { error: 'bad-request' }, 400);
+  if (!(await env.EVENTS.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' })).success) return json(req, { error: 'slow-down' }, 429);
+
+  const who = await keyed(env, email);
+  const row = await env.DB.prepare('SELECT code, tries, expires FROM logins WHERE email = ?').bind(who).first<{ code: string; tries: number; expires: number }>();
+  if (!row || row.expires < now() || row.tries >= 5) return json(req, { wrong: true, over: true });
+  if (code.length !== 6 || row.code !== (await keyed(env, `${who}:${code}`))) {
+    await env.DB.prepare('UPDATE logins SET tries = tries + 1 WHERE email = ?').bind(who).run();
+    return json(req, { wrong: true });
+  }
+  await env.DB.prepare('DELETE FROM logins WHERE email = ?').bind(who).run();
+
+  // An address seen before signs in to its own player; a new one is tied to this device's.
+  const known = await env.DB.prepare('SELECT player FROM accounts WHERE email = ?').bind(who).first<{ player: string }>();
+  const player = known?.player ?? from.player;
+  if (!known) await env.DB.prepare('INSERT INTO accounts (email, player) VALUES (?, ?)').bind(who, player).run();
+  let kept = await env.DB.prepare('SELECT code, data FROM saves WHERE player = ?').bind(player).first<{ code: string; data: string }>();
+  if (!kept) {
+    kept = { code: newCode(), data: JSON.stringify(cleanSave({})) };
+    await env.DB.prepare('INSERT INTO saves (player, code, data, build) VALUES (?, ?, ?, ?)').bind(player, kept.code, kept.data, from.build).run();
+  }
+  let data = null;
+  try { data = cleanSave(JSON.parse(kept.data)); } catch { /* unreadable: start from empty */ }
+  return json(req, { player, code: kept.code, data: data ?? cleanSave({}) }, 200, remember(player));
+}
+
+async function forget(req: Request, env: Env): Promise<Response> {
+  let body: unknown;
+  try { body = await req.json(); } catch { return json(req, { error: 'bad-request' }, 400); }
+  const from = sender(body);
+  if (!from) return json(req, { error: 'bad-request' }, 400);
+  if (!(await env.NOTES.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' })).success) return json(req, { error: 'slow-down' }, 429);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM accounts WHERE player = ?').bind(from.player),
+    env.DB.prepare('DELETE FROM saves WHERE player = ?').bind(from.player),
+  ]);
+  return json(req, { ok: true }, 200, { 'Set-Cookie': `${COOKIE}=; Path=/api; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(req.url);
@@ -242,7 +345,10 @@ export default {
     if (pathname === '/api/feedback' && req.method === 'POST') return feedback(req, env);
     if (pathname === '/api/save' && req.method === 'POST') return save(req, env);
     if (pathname === '/api/restore' && req.method === 'POST') return restore(req, env);
-    if (pathname === '/api/health') return json(req, { ok: true });
+    if (pathname === '/api/login/start' && req.method === 'POST') return loginStart(req, env);
+    if (pathname === '/api/login/finish' && req.method === 'POST') return loginFinish(req, env);
+    if (pathname === '/api/forget' && req.method === 'POST') return forget(req, env);
+    if (pathname === '/api/health') return json(req, { ok: true, email: emailOn(env) });
     return json(req, { error: 'not-found' }, 404);
   },
 } satisfies ExportedHandler<Env>;

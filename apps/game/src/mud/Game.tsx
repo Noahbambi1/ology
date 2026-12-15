@@ -1,7 +1,7 @@
 import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, BOX_COUNT, zebraDeal, type ZebraDeal, HAT_LINE, HAT_RUN, WIZARDS, WIZARD_RUN, birthdayDeal, hatDeal, wizardDeal, type BirthdayDeal, type HatDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { dealForStreak, dealKnaves, induction, mergeSaves, saveIsEmpty, type InductionPuzzle, type KnavesPuzzle, type SaveData } from '@ology/core';
-import { cloudRestore, cloudSave, loadCode, storeCode } from './cloud.js';
+import { clearCode, cloudForget, cloudRestore, cloudSave, loadCode, loadEmail, loginFinish, storeCode, storeEmail } from './cloud.js';
 import Scene from './Scene.js';
 import Sandbox from './Sandbox.js';
 import KnavesScene from './KnavesScene.js';
@@ -1017,6 +1017,26 @@ export default function Game() {
     return true;
   };
 
+  const [email, setEmail] = useState<string | null>(loadEmail);
+  /** The emailed code, typed in the profile: sign in, take that address's save, send this device's up. */
+  const signIn = async (address: string, typed: string): Promise<'in' | 'wrong' | 'fail'> => {
+    const kept = await loginFinish(address, typed);
+    if (kept === 'wrong') return 'wrong';
+    if (!kept) return 'fail';
+    takeIn(kept.data, kept.player); setCode(kept.code); storeCode(kept.code);
+    setEmail(address); storeEmail(address);
+    // Once this device has taken the account's player id, send up what only it had.
+    setTimeout(() => { void cloudSave(asData(live.current.progress, live.current.save)); }, 600);
+    return 'in';
+  };
+  const signOut = () => { setEmail(null); storeEmail(null); };
+  /** Delete the backup and the address from the server. What is on this device stays. */
+  const forgetMe = async (): Promise<boolean> => {
+    const ok = await cloudForget();
+    if (ok) { signOut(); setCode(null); clearCode(); synced.current = false; }
+    return ok;
+  };
+
   const toggleSound = () => {
     const next = !muted;
     setMuted(next);
@@ -1078,6 +1098,10 @@ export default function Game() {
             }}
             code={save.player.share ? code : null}
             onCode={redeemCode}
+            email={email}
+            onSignIn={signIn}
+            onSignOut={signOut}
+            onForget={forgetMe}
           />
         </main>
         {fbSheet}

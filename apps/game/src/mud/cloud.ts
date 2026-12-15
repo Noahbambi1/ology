@@ -41,3 +41,32 @@ const CODE_KEY = 'ology/v1/code';
 export const loadCode = (): string | null => { try { return localStorage.getItem(CODE_KEY); } catch { return null; } };
 export const storeCode = (c: string): void => { try { localStorage.setItem(CODE_KEY, c); } catch { /* optional */ } };
 export const showCode = (c: string): string => `${c.slice(0, 4)}-${c.slice(4)}`;
+
+/* ---- email sign-in: one save across devices. The address is typed, used to send a code,
+   and kept only on this device (the Worker keeps a keyed hash of it). ---- */
+
+/** Whether the Worker can send sign-in codes yet. */
+export async function emailReady(): Promise<boolean> {
+  try { const r = await fetch(`${API}/api/health`); return r.ok && ((await r.json()) as { email?: unknown }).email === true; } catch { return false; }
+}
+/** Ask for a code to be emailed. Resolves to whether the request went through. */
+export async function loginStart(email: string): Promise<boolean> {
+  const r = (await post('/api/login/start', { ...sender(), email })) as { ok?: unknown } | null;
+  return r?.ok === true;
+}
+/** Sign in with the emailed code: the save for that address, 'wrong' for a bad code, null when it could not be reached. */
+export async function loginFinish(email: string, code: string): Promise<Kept | 'wrong' | null> {
+  const r = (await post('/api/login/finish', { ...sender(), email, code })) as { wrong?: unknown; player?: unknown; code?: unknown; data?: unknown } | null;
+  if (r?.wrong === true) return 'wrong';
+  const back = cleanSave(r?.data);
+  return typeof r?.player === 'string' && typeof r.code === 'string' && back ? { player: r.player, code: r.code, data: back } : null;
+}
+/** Delete this player's backup and any address tied to it. */
+export async function cloudForget(): Promise<boolean> {
+  const r = (await post('/api/forget', sender())) as { ok?: unknown } | null;
+  return r?.ok === true;
+}
+const EMAIL_KEY = 'ology/v1/email';
+export const loadEmail = (): string | null => { try { return localStorage.getItem(EMAIL_KEY); } catch { return null; } };
+export const storeEmail = (e: string | null): void => { try { if (e) localStorage.setItem(EMAIL_KEY, e); else localStorage.removeItem(EMAIL_KEY); } catch { /* optional */ } };
+export const clearCode = (): void => { try { localStorage.removeItem(CODE_KEY); } catch { /* optional */ } };

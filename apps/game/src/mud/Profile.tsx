@@ -1,6 +1,6 @@
-import { useState, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { Dragon, Fox, Goat, Hare, Snail, Tortoise } from './art.js';
-import { showCode } from './cloud.js';
+import { emailReady, loginStart, showCode } from './cloud.js';
 import { achievements, dayStreak, isNative, platformName, type Save } from './player.js';
 
 /** The player's own page: who they are, what they have cracked, and their settings. */
@@ -23,9 +23,39 @@ interface Props {
   code: string | null;
   /** Bring in the save behind a typed code. Resolves to whether one was found. */
   onCode(typed: string): Promise<boolean>;
+  /** The address this device is signed in with (kept on the device only), or null. */
+  email: string | null;
+  onSignIn(email: string, code: string): Promise<'in' | 'wrong' | 'fail'>;
+  onSignOut(): void;
+  /** Delete the backup and the address from the server. */
+  onForget(): Promise<boolean>;
 }
 
-export default function Profile({ save, cracked, total, stages, muted, onSave, onSound, onReset, onFeedback, code, onCode }: Props) {
+export default function Profile({ save, cracked, total, stages, muted, onSave, onSound, onReset, onFeedback, code, onCode, email, onSignIn, onSignOut, onForget }: Props) {
+  // Email sign-in: type an address, get a six-digit code by email, type the code.
+  const [canMail, setCanMail] = useState(false);
+  useEffect(() => { let on = true; void emailReady().then((ok) => { if (on) setCanMail(ok); }); return () => { on = false; }; }, []);
+  const [addr, setAddr] = useState('');
+  const [pin, setPin] = useState('');
+  const [step, setStep] = useState<'ask' | 'sending' | 'code' | 'checking'>('ask');
+  const [mailSaid, setMailSaid] = useState('');
+  const [gone, setGone] = useState<'' | 'sure' | 'busy' | 'done' | 'fail'>('');
+  const okAddr = /^\S+@\S+\.\S+$/.test(addr.trim());
+  const sendCode = async () => {
+    if (!okAddr || step === 'sending') return;
+    setStep('sending'); setMailSaid('');
+    const ok = await loginStart(addr.trim());
+    setStep(ok ? 'code' : 'ask');
+    setMailSaid(ok ? 'Sent. Look for a six-digit code in your email.' : 'That did not go through. Check the address and try again in a minute.');
+  };
+  const checkCode = async () => {
+    if (pin.length !== 6 || step === 'checking') return;
+    setStep('checking');
+    const r = await onSignIn(addr.trim().toLowerCase(), pin);
+    if (r === 'in') { setStep('ask'); setAddr(''); setPin(''); setMailSaid(''); return; }
+    setStep('code'); setPin('');
+    setMailSaid(r === 'wrong' ? 'That code is not right, or it has run out. Try again or send a new one.' : 'Could not reach the server. Try again.');
+  };
   const [sure, setSure] = useState(false);
   const [typed, setTyped] = useState('');
   const [said, setSaid] = useState<'' | 'busy' | 'in' | 'none'>('');
@@ -74,6 +104,43 @@ export default function Profile({ save, cracked, total, stages, muted, onSave, o
         )}
         {said === 'in' && <p className="fine" role="status">Done. That progress is on this device now.</p>}
         {said === 'none' && <p className="fine" role="status">No save has that code. Check it and try again.</p>}
+
+        {player.share && email && (
+          <div className="signed">
+            <p>Signed in as <b>{email}</b>. Sign in with the same address on any device to pick up where you left off.</p>
+            <button className="quiet" onClick={onSignOut}>sign out on this device</button>
+          </div>
+        )}
+        {player.share && !email && canMail && (
+          <div className="signin">
+            <p>Or sign in with your email to keep one save on every device. No password: we email you a code.</p>
+            {step === 'ask' || step === 'sending' ? (
+              <form className="codeIn" onSubmit={(e) => { e.preventDefault(); void sendCode(); }}>
+                <input type="email" value={addr} onChange={(e) => { setAddr(e.target.value.slice(0, 254)); setMailSaid(''); }} placeholder="you@example.com" aria-label="Your email address" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="send" />
+                <button type="submit" disabled={!okAddr || step === 'sending'}>{step === 'sending' ? '…' : 'send code'}</button>
+              </form>
+            ) : (
+              <form className="codeIn" onSubmit={(e) => { e.preventDefault(); void checkCode(); }}>
+                <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="six-digit code" aria-label="The six-digit code from your email" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="go" autoFocus />
+                <button type="submit" disabled={pin.length !== 6 || step === 'checking'}>{step === 'checking' ? '…' : 'sign in'}</button>
+              </form>
+            )}
+            {step === 'code' && <button className="quiet" onClick={() => { setStep('ask'); setPin(''); setMailSaid(''); }}>use a different address</button>}
+            {mailSaid && <p className="fine" role="status">{mailSaid}</p>}
+            <p className="fine">Your address is used to send the code and is not stored: the server keeps only a scrambled fingerprint of it.</p>
+          </div>
+        )}
+        {player.share && (code || email) && (
+          gone === 'sure' || gone === 'busy' ? (
+            <div className="row danger">
+              <span>Delete your backup{email ? ' and email' : ''} from the server? What is on this device stays.</span>
+              <button disabled={gone === 'busy'} onClick={async () => { setGone('busy'); setGone((await onForget()) ? 'done' : 'fail'); }}>delete</button>
+              <button onClick={() => setGone('')}>keep</button>
+            </div>
+          ) : <button className="quiet" onClick={() => setGone('sure')}>delete my backup from the server</button>
+        )}
+        {gone === 'done' && <p className="fine" role="status">Deleted. A new backup is made the next time you play, unless you turn sharing off in settings.</p>}
+        {gone === 'fail' && <p className="fine" role="status">Could not reach the server. Try again.</p>}
       </section>
 
       <section className="testnote" aria-label="About this test build">
