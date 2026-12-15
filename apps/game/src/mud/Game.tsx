@@ -1,4 +1,4 @@
-import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, BOX_COUNT, zebraDeal, type ZebraDeal, HAT_LINE, HAT_RUN, WIZARDS, WIZARD_RUN, birthdayDeal, hatDeal, wizardDeal, type BirthdayDeal, type HatDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
+import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, BOX_COUNT, zebraDeal, type ZebraDeal, HAT_RUN, WIZARDS, WIZARD_RUN, birthdayDeal, hatDeal, wizardDeal, type BirthdayDeal, type HatDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { dealForStreak, dealKnaves, induction, mergeSaves, saveIsEmpty, type InductionPuzzle, type KnavesPuzzle, type SaveData } from '@ology/core';
 import { clearCode, cloudForget, cloudRestore, cloudSave, loadCode, loadEmail, loginFinish, storeCode, storeEmail } from './cloud.js';
@@ -539,17 +539,17 @@ const YARD: World<HatDeal> = {
   Face: () => <span className="fit hatface"><Hatter who={3} hat={null} /></span>,
   deal: (streak) => hatDeal(Math.random, streak),
   title: () => 'six in a line',
-  pose: (d) => [
+  pose: () => [
     'Six prisoners stand in a line, all facing the same way. Each wears a black hat or a white one, and sees only the hats in front.',
     'Starting from the back, each says one word: black or white. Anyone who names their own hat walks free.',
-    'Last night the six agreed a plan. It always frees everyone, except perhaps the one at the back.',
-    'You are one of the six, and you have forgotten the plan.',
-    d.me === HAT_LINE - 1 ? 'This time you are at the back.' : 'Say your word.',
+    'The night before, the six may agree a plan. A good one always frees everyone, except perhaps the one at the back.',
+    'The plan is yours. The other five are sharp and will follow it to the letter.',
+    'First you stand at the back and speak first. After that you stand elsewhere in the line, and they play your plan.',
   ],
   Play: HatsScene,
   Sandbox: HatsSandbox,
   why: [
-    'The one at the back sees every hat but their own, and cannot know their own. So they spend their word on the others: “black” if they see an odd number of black hats, “white” if even.',
+    'The one at the back sees every hat but their own, and cannot know their own. So they spend their word on the others: it says whether they see an odd or an even number of black hats. Say “black” for odd, “white” for even; the other way round works as well, and the line took whichever your word at the back fitted.',
     'The next in line counts the black hats in front. If the count is odd and the back said odd, their own hat is white. If the two disagree, their own hat is the black one that makes the difference.',
     'Everyone after that does the same, and also counts every “black” said behind them (not counting the back’s word), because each of those was a real black hat.',
     'One word carries one fact, odd or even, and that fact is enough for five people. A wrong word misleads the next in line, and then the two mistakes cancel.',

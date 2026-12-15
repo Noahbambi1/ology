@@ -95,6 +95,7 @@ export default function HatsScene({ puzzle: d, cracks, onResult, onAgain, onDone
   const say = (w: boolean) => {
     if (!ready) return;
     const v = hatJudge(d, w);
+    if (d.memo) d.memo.odd = v.odd;   // the opening word is the run's plan (hatDeal reads it)
     sfx.step();
     setSaid(true);
     setWords((prev) => prev.map((x, i) => (i === d.me ? w : x)));
@@ -103,14 +104,14 @@ export default function HatsScene({ puzzle: d, cracks, onResult, onAgain, onDone
       setOut({ won: v.won, free: v.free, cracked: v.won && cracks });
       onResult(v.won);
       const next = d.me > 0 && !v.free[d.me - 1];
-      if (v.won) { sfx.win(); setCap({ text: cracks ? 'the line walks free. cracked it!' : d.me === back ? 'everyone in front of you walks free' : 'right. you walk free', good: true }); }
-      else { sfx.lose(); setCap({ text: d.me === back ? 'the one in front of you trusted that word' : `your hat was ${word(d.hats[d.me])}${next ? ', and the one in front paid for it too' : ''}` }); }
+      if (v.won) { sfx.win(); setCap({ text: cracks ? 'the line walks free. cracked it!' : d.me === back ? 'the five in front walk free. now stand somewhere else' : 'right. you walk free', good: true }); }
+      else { sfx.lose(); setCap({ text: `your hat was ${word(d.hats[d.me])}${next ? ', and the one in front paid for it too' : ''}` }); }
     }, d.me * 520 + 700);
   };
 
   const hats = d.hats.map((h, i) => (out || i < d.me ? h : null));
   const dim = d.hats.map((_, i) => !out && i > d.me);
-  const tip = cap?.text ?? (said ? '' : !ready ? 'behind you…' : d.me === back ? 'you are at the back. you speak first' : 'your word');
+  const tip = cap?.text ?? (said ? '' : !ready ? 'behind you…' : d.me === back ? 'you are at the back. you speak first' : 'they are playing your plan. your word');
 
   return (
     <>
@@ -118,7 +119,7 @@ export default function HatsScene({ puzzle: d, cracks, onResult, onAgain, onDone
         <div className="wall" />
         <div className="ground" style={{ height: '24%' }} />
         <div className="arrow" aria-hidden="true">← front</div>
-        <Line hats={hats} words={words} me={d.me} dim={dim} fate={out ? out.free.map((f, i) => (i === back ? (d.me === back && !out.won ? false : null) : f)) : undefined} />
+        <Line hats={hats} words={words} me={d.me} dim={dim} fate={out ? out.free.map((f, i) => (i === back ? null : f)) : undefined} />
         <div className={`cap wrap${tip ? ' on' : ''}${cap ? (cap.good ? ' good' : ' warn') : ''}`} role="status" aria-live="polite">{tip}</div>
         <p className="sr" role="status" aria-live="polite">
           {view.heard.slice(0, heard).map((w, k) => `${k === 0 ? 'The back' : `Place ${back - k + 1}`} said ${word(w)}.`).join(' ')}
@@ -146,7 +147,9 @@ export default function HatsScene({ puzzle: d, cracks, onResult, onAgain, onDone
  */
 export function HatsSandbox() {
   const [hats, setHats] = useState<boolean[]>(() => Array.from({ length: HAT_LINE }, () => Math.random() < 0.5));
-  const words = hats.map((h, i) => (i === HAT_LINE - 1 ? hatBackWord(hats) : h));
+  // Either plan is a plan: the back's meaning can be swapped.
+  const [odd, setOdd] = useState(true);
+  const words = hats.map((h, i) => (i === HAT_LINE - 1 ? hatBackWord(hats, odd) : h));
   return (
     <>
       <div className="scene skin-yard sandbox">
@@ -157,7 +160,8 @@ export function HatsSandbox() {
         <div className="cap wrap on" role="status">the line, seen from the side. tap a hat to change it</div>
       </div>
       <div className="deck">
-        <button className="act big" onClick={() => { sfx.tap(); setHats(Array.from({ length: HAT_LINE }, () => Math.random() < 0.5)); }}><span className="ico" aria-hidden="true">↺</span>six new hats</button>
+        <button className="act" onClick={() => { sfx.tap(); setHats(Array.from({ length: HAT_LINE }, () => Math.random() < 0.5)); }}><span className="ico" aria-hidden="true">↺</span>six new hats</button>
+        <button className="act" onClick={() => { sfx.tap(); setOdd((o) => !o); }}><span className="ico" aria-hidden="true">⇄</span>the other plan</button>
       </div>
     </>
   );

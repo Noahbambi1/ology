@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 144 property tests over the puzzle generators and the dealer
+npm test            # 146 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -136,11 +136,14 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   not, whichever leaves more drops needed, so halving loses. `wine.ts` / `WineScene.tsx` —
   the poisoned wine at a playable size (16 bottles, 4 mice): the poison goes to whichever
   bottles the plan cannot tell apart.
-- `hatLine.ts` / `HatsScene.tsx` — the hat line (six, five right in a row). The player is
-  one of the six and is never told the plan: they see the hats in front, hear the words
-  behind, say one word. `hatDeal` puts them at the back once per run and defeats every
-  habit in `HAT_HABITS` and its opposite. The sandbox shows the line from the side with
-  everyone's word. (`parity.ts` is the older workshop core, where the plan is given.)
+- `hatLine.ts` / `HatsScene.tsx` — the hat line (six, five right in a row). The plan has
+  a mirror image (black for odd, or black for even) and nothing tells them apart, so the
+  plan is the player's (Noah, 15 Dec 2026): a run opens with them at the back, either word
+  wins there and fixes the plan (`HatDeal.odd`; the scene writes it to `memo`), and for the
+  other four deals they stand in front while the line plays their plan. `hatDeal` defeats
+  every habit in `HAT_HABITS` and its opposite. The sandbox shows the line from the side
+  with everyone's word, under either plan. Being tried out; Noah may prefer a typed plan
+  read by the model. (`parity.ts` is the older workshop core, where the plan is given.)
   A scene must capture `cracks` when it judges: the prop flips once the shell has counted
   the win.
 - `pirates.ts` / `PiratesScene.tsx` — five pirates, a hundred coins. The crew votes by
