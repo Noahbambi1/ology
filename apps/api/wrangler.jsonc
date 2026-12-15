@@ -21,9 +21,9 @@
   "ai": { "binding": "AI" },
   "vars": {
     "ASK_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    // Email sign-in (index.ts). Off until the sending domain is onboarded to Cloudflare
-    // Email Service and the EMAIL_PEPPER secret is set; then "1".
-    "EMAIL_ON": "0",
+    // Email sign-in (index.ts). On since 15 Dec 2026: liveformstudios.com is onboarded to Cloudflare
+    // Email Service and the EMAIL_PEPPER secret is set. "0" hides sign-in again.
+    "EMAIL_ON": "1",
     "EMAIL_FROM": "signin@liveformstudios.com"
   },
   // Sends the sign-in code. Any recipient needs the Workers Paid plan and an onboarded domain.

@@ -212,7 +212,7 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   profile shows the eight-character save code and takes one from another device (the
   device then adopts that player id). It follows the profile's sharing switch: off means
   nothing is sent. "Start over" replaces the backup. Still guest first: sign-in is optional.
-- **Email sign-in (15 Dec 2026, built, switched off).** Profile: type an address, get a
+- **Email sign-in (15 Dec 2026, on).** Profile: type an address, get a
   six-digit code by email, type it; the device takes that address's player id and save.
   Worker: `POST /api/login/start`, `/api/login/finish`, `/api/forget` (delete backup and
   address); tables `accounts` and `logins` (migration `0004_accounts.sql`). The address is
