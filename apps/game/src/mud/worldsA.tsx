@@ -80,9 +80,9 @@ export const CARDS: World<WasonDeal> = {
   id: 'cards', name: 'the four cards', stage: 1, need: WASON_RUN,
   Face: CardsFace, deal: (streak) => wasonDeal(Math.random, streak), title: () => 'four cards',
   pose: (d) => [
-    'Four cards lie on the table. Each card has a letter on one side and a number on the other. You can see only one side of each.',
+    'Four cards lie on the table. Every card has a letter on one side and a number on the other. You can only see the side facing up.',
     `Someone says: “${wasonRule(d)}”`,
-    'They may be wrong. Choose the cards you have to turn over to check. Turn every card you need, and none that you do not need.',
+    'Are they right about these four cards? You may flip cards to look at the back. Pick every card whose back could prove them wrong, and no card whose back could not.',
   ],
   Play: WasonScene,
   why: [
