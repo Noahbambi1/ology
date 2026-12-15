@@ -548,9 +548,9 @@ const YARD: World<HatPlanDeal> = {
   pose: () => [
     'Six prisoners will stand in a line, all facing the same way. Each gets a black hat or a white one, and sees only the hats in front.',
     'Starting from the back, each says one word: black or white. Anyone who names their own hat walks free.',
-    'Tonight they can agree a plan. Find one that always frees the five in front, whatever the hats.',
-    'Write it in your own words: what the one at the back says, and exactly how each of the others picks their word. They will follow it to the letter, good or bad.',
-    'Then you stand in the line yourself, and play your plan out.',
+    'Tonight they can agree a plan. A good one always frees the five in front, whatever the hats.',
+    'The plan is yours. Tell them what the one at the back should say. The others are sharp: knowing that, each will work out whatever can be worked out.',
+    'Then you stand in the line yourself.',
   ],
   Play: HatPlanScene,
   why: [

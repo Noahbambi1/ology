@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 152 property tests over the puzzle generators and the dealer
+npm test            # 156 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -136,23 +136,25 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   not, whichever leaves more drops needed, so halving loses. `wine.ts` / `WineScene.tsx` —
   the poisoned wine at a playable size (16 bottles, 4 mice): the poison goes to whichever
   bottles the plan cannot tell apart.
-- `hatPlan.ts` / `HatPlanScene` in `HatsScene.tsx` — the hat line, with the plan typed by
-  the player (Noah, 15 Dec 2026, after rejecting both a hidden plan, whose mirror image
-  made it a guess, and a plan set by the first word, "too obvious"). The player writes a
-  plan in their own words; `POST /api/plan` (prompt `PLAN_SYSTEM` in `apps/api/src/prompt.ts`)
-  only translates it into the plan syntax (`parsePlan`: `back: EXPR; rest: EXPR`), or says
-  none / noback / norest / vague, and must never finish or repair a plan. The six follow
-  it to the letter, good or bad (`planRun`). `planWords` says the plan back ("the six
-  heard"). Then the player stands in the line and plays it out (Noah: "we should still
-  play the game"): three lines in a row, a new place each time, the others following the
-  plan. For a plan that can fail, `planDeal` picks a line-up the player's own word cannot
-  rescue; for a sound one, only the word the plan calls for frees all five. A run opens
-  with the plan (the typed text is kept); a loss goes back to it.
-  A losing plan whose back word tells odd from even, or that loses only one, gets "close,
-  but not quite". `apps/api/eval/run-plans.mjs` scores a model on `plans.json` (23 of 26,
-  no undeserved win). No sandbox. `hatLine.ts` keeps the older played form (not used by
-  the world now) and the shared `Line`/`Hatter` drawing. To try a local Worker from the
-  dev game: `localStorage['ology/dev/api'] = 'http://localhost:8793'`.
+- `hatPlan.ts` / `HatPlanScene` in `HatsScene.tsx` — the hat line, with the plan told by
+  the player (Noah, 15 Dec 2026). History, so it is not retried: a hidden plan was a guess
+  (its mirror image is as good); a plan set by the first word was "too obvious"; a fully
+  typed plan the six follow to the letter was too strict to translate ("the translator
+  doesn't interpret the plan unless I say exactly the right phrase"). What stands: the
+  player types only what the one at the back says ("the back prisoner calls black if he
+  sees even black hats is sufficient; the user still needs to get their own hat right").
+  `POST /api/plan` (prompt `PLAN_SYSTEM` in `apps/api/src/prompt.ts`) reads that one rule
+  into the plan syntax (`parseSignal`: `back: EXPR`), or says none / noback / vague; it
+  must never supply a rule. The other five are perfect reasoners who know the rule
+  (`signalRun`: each names their hat when the back's word, the hats in front and the words
+  behind settle it). `signalWords` says the rule back ("the six heard"). Then the player
+  stands in the line: three lines in a row, a new place each time. For a signal that can
+  fail, `signalDeal` picks a line-up the player's own word cannot rescue; for a sound one,
+  only the right word frees all five. A run opens with the plan (the typed text is kept);
+  a loss goes back to it. `apps/api/eval/run-plans.mjs` scores a model on `plans.json`.
+  No sandbox. The full-plan functions (`parsePlan`, `planRun`, …) and `hatLine.ts` remain
+  tested but the world does not use them; `Line`/`Hatter` are the shared drawing. To try
+  a local Worker from the dev game: `localStorage['ology/dev/api'] = 'http://localhost:8793'`.
   (`parity.ts` is the older workshop core, where the plan is given.)
   A scene must capture `cracks` when it judges: the prop flips once the shell has counted
   the win.

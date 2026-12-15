@@ -310,7 +310,9 @@ function sayWords(e: PlanExpr): string {
     case 'guess': return 'guesses';
     case 'evencolour': return 'says the colour they see an even number of';
     case 'oddcolour': return 'says the colour they see an odd number of';
-    case 'if': return `if ${truthWords(e.c)}: ${sayWords(e.a)}; otherwise: ${sayWords(e.b)}`;
+    case 'if':
+      if (e.a.t === 'colour' && e.b.t === 'colour' && e.a.black !== e.b.black) return `says “${e.a.black ? 'black' : 'white'}” if ${truthWords(e.c)}, and “${e.b.black ? 'black' : 'white'}” if not`;
+      return `if ${truthWords(e.c)}: ${sayWords(e.a)}; otherwise: ${sayWords(e.b)}`;
     case 'not': if (e.x.t === 'back' || e.x.t === 'last' || e.x.t === 'front' || e.x.t === 'evencolour' || e.x.t === 'oddcolour') return sayWords(e.x).replace('says', 'says the opposite of');
       return `says “black” unless ${truthWords(e.x)}`;
     default: return `says “black” if ${truthWords(e)}, and “white” if not`;
@@ -318,3 +320,102 @@ function sayWords(e: PlanExpr): string {
 }
 /** The plan as the line understood it, one sentence for the back and one for the rest. */
 export const planWords = (p: HatPlan): [string, string] => [`The one at the back ${sayWords(p.back)}.`, `Everyone else ${sayWords(p.rest)}.`];
+
+/* ------------------------------------------------------------------------------------
+ * The signal alone (Noah, 15 Dec 2026: "the back prisoner calls black if he sees even
+ * black hats is sufficient; the user still needs to get their own hat right"). The player
+ * tells the six only what the one at the back says. The other five are perfect reasoners
+ * who know that rule: each names their own hat whenever the back's word, the hats in
+ * front and the words behind settle it, and otherwise has nothing to go on. The player
+ * then stands in the line and has to reason as well as they do.
+ * ---------------------------------------------------------------------------------- */
+
+/** Read `back: EXPR` (a `rest:` after it is allowed and ignored). */
+export function parseSignal(src: string): PlanExpr | null {
+  if (typeof src !== 'string' || src.length > 700) return null;
+  const full = parsePlan(src);
+  if (full) return full.back;
+  const m = /^\s*back\s*:([^;]*);?\s*$/i.exec(src);
+  if (!m) return null;
+  return parsePlan(`back:${m[1]}; rest: white`)?.back ?? null;
+}
+export const formatSignal = (back: PlanExpr) => `back: ${formatExpr(back)}`;
+/** The signal said back in plain words. */
+export const signalWords = (back: PlanExpr) => `The one at the back ${sayWords(back)}.`;
+
+/** What the back says under the rule; with nothing to go on, "white". */
+const backWord = (back: PlanExpr, hats: readonly boolean[]) => { const v = val(back, { seen: hats.slice(0, hats.length - 1), heard: [] }); return typeof v === 'boolean' ? v : false; };
+
+/**
+ * Everyone reasoning perfectly from the back's rule: for each line-up, what each of the
+ * six says. A place that cannot be sure says "white" (and everyone knows that it would).
+ */
+function reasoned(back: PlanExpr, n: number): { worlds: boolean[][]; words: boolean[][]; sure: boolean[][] } {
+  const worlds = ALL(n);
+  const words = worlds.map(() => Array<boolean>(n).fill(false)), sure = worlds.map(() => Array<boolean>(n).fill(true));
+  worlds.forEach((w, k) => { words[k][n - 1] = backWord(back, w); });
+  const key = (k: number, i: number) => `${worlds[k].slice(0, i).map(Number).join('')}|${words[k].slice(i + 1).map(Number).join('')}`;
+  for (let i = n - 2; i >= 0; i--) {
+    const groups = new Map<string, number[]>();
+    worlds.forEach((_, k) => { const g = key(k, i); groups.set(g, [...(groups.get(g) ?? []), k]); });
+    for (const ks of groups.values()) {
+      const same = ks.every((k) => worlds[k][i] === worlds[ks[0]][i]);
+      for (const k of ks) { words[k][i] = same ? worlds[k][i] : false; sure[k][i] = same; }
+    }
+  }
+  return { worlds, words, sure };
+}
+
+/**
+ * The line played out under the signal. With `me` and `word`, that place says that word,
+ * and those in front take it for what a perfect reasoner would have said there.
+ */
+export function signalRun(back: PlanExpr, hats: readonly boolean[], me = -1, word = false): PlanLine {
+  const n = hats.length;
+  const model = reasoned(back, n);
+  const words = Array<boolean>(n).fill(false), guessed = Array<boolean>(n).fill(false);
+  for (let i = n - 1; i >= 0; i--) {
+    if (i === me) { words[i] = word; continue; }
+    if (i === n - 1) { words[i] = backWord(back, hats); continue; }
+    // Every line-up that looks and sounds like this one from place i.
+    const fits = model.worlds.map((_, k) => k).filter((k) => model.worlds[k].slice(0, i).every((h, j) => h === hats[j]) && model.words[k].slice(i + 1).every((w, j) => w === words[i + 1 + j]));
+    const settled = fits.length > 0 && fits.every((k) => model.worlds[k][i] === model.worlds[fits[0]][i]);
+    if (settled) words[i] = model.worlds[fits[0]][i]; else { guessed[i] = true; words[i] = !hats[i]; }
+  }
+  const free = words.map((w, i) => w === hats[i]);
+  return { hats, words, guessed, free, saved: free.slice(0, n - 1).filter(Boolean).length };
+}
+
+/** Does the signal free the five in front on every line-up, when all reason perfectly? And is it close? */
+export function signalJudge(back: PlanExpr, n = HAT_LINE): { sound: boolean; least: number; close: boolean } {
+  const least = Math.min(...ALL(n).map((hats) => signalRun(back, hats).saved));
+  return { sound: least === n - 1, least, close: least < n - 1 && least >= n - 3 };
+}
+
+/** A line for the player to stand in under the signal: as `planDeal`, one their own word cannot rescue when the signal can fail. */
+export function signalDeal(back: PlanExpr, me: number, rng: Rng, n = HAT_LINE): { hats: readonly boolean[]; me: number } {
+  const at = (place: number) => {
+    const scored = ALL(n).map((hats) => ({ hats, followed: signalRun(back, hats).saved, rescued: Math.max(signalRun(back, hats, place, true).saved, signalRun(back, hats, place, false).saved) }));
+    const tight = Math.min(...scored.map((x) => x.rescued));
+    let pool = scored.filter((x) => x.rescued === tight);
+    const least = Math.min(...pool.map((x) => x.followed));
+    pool = pool.filter((x) => x.followed === least);
+    return { tight, hats: pool[Math.floor(rng() * pool.length)].hats, me: place };
+  };
+  const mine = at(me);
+  if (mine.tight < n - 1) return mine;
+  const places = Array.from({ length: n }, (_, i) => i).filter((i) => i !== me).sort(() => rng() - 0.5);
+  for (const place of places) { const other = at(place); if (other.tight < n - 1) return other; }
+  return mine;
+}
+
+/** What the player's place hears before its turn under the signal: back first. */
+export function signalHeard(back: PlanExpr, hats: readonly boolean[], me: number): boolean[] {
+  const line = signalRun(back, hats);
+  const out: boolean[] = [];
+  for (let i = hats.length - 1; i > me; i--) out.push(line.words[i]);
+  return out;
+}
+
+/** Two signals are the same when the back says the same word for every five hats. */
+export const signalSame = (a: PlanExpr, b: PlanExpr, n = HAT_LINE) => ALL(n - 1).every((front) => backWord(a, [...front, false]) === backWord(b, [...front, false]));

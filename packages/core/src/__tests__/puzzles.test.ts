@@ -34,6 +34,7 @@ import { BRIDGES_SEVEN, LANDS, bridgeCanCross, bridgeCross, bridgesCanFinish, br
 import { LOCKERS, LOCKERS_WATCHED, lockersAfter, lockersJudge, lockersTouched } from '../puzzles/lockers.js';
 import { EGGS_START, EGG_DROPS, EGG_FLOORS, eggDrop, eggsCanDrop, eggsJudge, eggsNeed, eggsSettled, type EggsState } from '../puzzles/eggs.js';
 import { WINE_BOTTLES, WINE_MICE, wineJudge, wineMorning, wineNoSips, wineSign } from '../puzzles/wine.js';
+import { formatSignal, parseSignal, signalDeal, signalHeard, signalJudge, signalRun, signalSame, signalWords } from '../puzzles/hatPlan.js';
 import { formatPlan, parsePlan, planDeal, planHeard, planJudge, planRun, planSame, planSignals, planWords } from '../puzzles/hatPlan.js';
 import { HAT_HABITS, HAT_LINE, HAT_RUN, hatAnswer, hatBackWord, hatDeal, hatJudge, hatPlanOf, hatView, type HatDeal } from '../puzzles/hatLine.js';
 import { PIRATES, PIRATE_GOLD, piratesBest, piratesFate, piratesJudge, piratesValid } from '../puzzles/pirates.js';
@@ -1429,6 +1430,54 @@ describe('hat line: the typed plan', () => {
     const [b, r] = planWords(P(GOOD[0]));
     expect(b).toBe('The one at the back says “black” if the number of black hats they see is odd, and “white” if not.');
     expect(r).toContain('Everyone else');
+  });
+});
+
+describe('hat line: the signal alone', () => {
+  const rng = () => 0.61;
+  const S = (src: string) => { const e = parseSignal(src); if (!e) throw new Error(`does not parse: ${src}`); return e; };
+  const all = Array.from({ length: 1 << HAT_LINE }, (_, bits) => Array.from({ length: HAT_LINE }, (_, i) => Boolean(bits & (1 << i))));
+  const SOUND = ['back: odd(seen(black))', 'back: even(seen(black))', 'back: evencolour', 'back: oddcolour', 'back: if(even(seen(white)),white,black)', 'back: not(odd(seen(white)))'];
+  const UNSOUND = ['back: front', 'back: black', 'back: guess', 'back: gt(seen(black),seen(white))', 'back: gt(seen(black),2)', 'back: not(front)'];
+
+  it('any signal of odd or even frees all five, and only the right word at the player\'s place keeps it so', () => {
+    for (const src of SOUND) {
+      const back = S(src);
+      expect(signalJudge(back)).toEqual({ sound: true, least: HAT_LINE - 1, close: false });
+      for (const hats of all) for (let me = 0; me < HAT_LINE; me++) {
+        const own = signalRun(back, hats).words[me];
+        if (me < HAT_LINE - 1) expect(own).toBe(hats[me]);
+        expect(signalRun(back, hats, me, own).saved).toBe(HAT_LINE - 1);
+        expect(signalRun(back, hats, me, !own).saved).toBeLessThan(HAT_LINE - 1);
+      }
+      for (let me = 0; me < HAT_LINE; me++) expect(signalDeal(back, me, rng).me).toBe(me);
+    }
+  });
+
+  it('any other signal loses someone, whatever the player says from where they are put', () => {
+    for (const src of UNSOUND) {
+      const back = S(src);
+      expect(signalJudge(back).sound, src).toBe(false);
+      for (let me = 0; me < HAT_LINE; me++) {
+        const d = signalDeal(back, me, rng);
+        for (const w of [true, false]) expect(signalRun(back, d.hats, d.me, w).saved, `${src} at ${me}`).toBeLessThan(HAT_LINE - 1);
+      }
+    }
+  });
+
+  it('with the hat in front as the signal, the one in front of the back is sure and nobody else is', () => {
+    const line = signalRun(S('back: front'), [true, false, true, true, false, true]);
+    expect(line.free[4]).toBe(true);
+    expect(line.guessed.slice(0, 4)).toEqual([true, true, true, true]);
+    expect(signalHeard(S('back: front'), line.hats, 3)).toEqual([false, false]);
+  });
+
+  it('reads a signal with or without a rule for the rest, and tells the two mirror signals apart', () => {
+    expect(formatSignal(S('back: odd(seen(black)); rest: guess'))).toBe('back: odd(seen(black))');
+    expect(signalSame(S('back: evencolour'), S('back: even(seen(black))'))).toBe(true);
+    expect(signalSame(S('back: evencolour'), S('back: oddcolour'))).toBe(false);
+    for (const src of ['', 'back:', 'back: last', 'rest: black', 'back: odd(seen(black)) and more']) expect(parseSignal(src), src).toBeNull();
+    expect(signalWords(S('back: evencolour'))).toBe('The one at the back says the colour they see an even number of.');
   });
 });
 

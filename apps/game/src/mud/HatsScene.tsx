@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { HAT_LINE, hatBackWord, hatJudge, hatView, planDeal, planHeard, planJudge, planRun, planWords, type HatDeal, type HatPlan } from '@ology/core';
+import { HAT_LINE, hatBackWord, hatJudge, hatView, signalDeal, signalHeard, signalJudge, signalRun, signalWords, type HatDeal, type PlanExpr } from '@ology/core';
 import { understandPlan, type PlanRead } from './understand.js';
 import { sfx } from './sound.js';
 
@@ -169,23 +169,22 @@ export function HatsSandbox() {
 }
 
 /* ------------------------------------------------------------------------------------
- * The hat line with the plan written by the player (Noah, 15 Dec 2026). They type a plan;
- * the six follow it to the letter on the line-up it does worst on, seen from the side.
- * One win is a proof: the core has tried all 64 line-ups.
+ * The hat line with the plan told by the player (Noah, 15 Dec 2026). They say what the one
+ * at the back says; the other five are sharp and reason from that rule alone. Then the
+ * player stands in the line and has to get their own word right, three lines running.
  * ---------------------------------------------------------------------------------- */
 
 const WHY_NOT: Record<Exclude<PlanRead, { ok: true }>['why'], string> = {
-  none: 'that is not a plan yet. say what each of the six should say',
-  noback: 'say what the one at the back says, and exactly how each of the others picks their word',
-  norest: 'say what the one at the back says, and exactly how each of the others picks their word',
-  vague: 'the six cannot follow that to the letter. say exactly what each one says, and when',
+  none: 'that is not a plan yet. what should the one at the back say?',
+  noback: 'the six need to know what the one at the back says',
+  vague: 'the back cannot follow that. say exactly which word he says, and when',
   offline: 'the six cannot hear you. check your connection and try again',
   slow: 'too fast. give it a moment and try again',
 };
 /** The plan as typed, kept between tries so it can be mended instead of retyped. */
 let draft = '';
 /** The plan the six were last told, for the rest of a run. */
-let told: { plan: HatPlan; heard: [string, string]; close: boolean; sound: boolean } | null = null;
+let told: { back: PlanExpr; heard: string; close: boolean; sound: boolean } | null = null;
 
 export interface HatPlanDeal { readonly me: number; readonly first: boolean }
 interface PlanProps { puzzle: HatPlanDeal; cracks: boolean; onResult(won: boolean): void; onAgain(): void; onDone(): void }
@@ -214,8 +213,8 @@ export function HatPlanScene({ puzzle, cracks, onResult, onAgain, onDone }: Plan
   /** The hats go on and the ones behind the player speak. */
   const lineUp = () => {
     if (!told) return;
-    const deal = planDeal(told.plan, puzzle.me, Math.random);
-    const behind = planHeard(told.plan, deal.hats, deal.me);
+    const deal = signalDeal(told.back, puzzle.me, Math.random);
+    const behind = signalHeard(told.back, deal.hats, deal.me);
     setD({ ...deal, behind }); setPhase('play');
     behind.forEach((w, k) => later(() => {
       setWords((prev) => prev.map((x, i) => (i === back - k ? w : x)));
@@ -234,8 +233,8 @@ export function HatPlanScene({ puzzle, cracks, onResult, onAgain, onDone }: Plan
     const read = await understandPlan(t);
     setBusy(false);
     if (!read.ok) { sfx.lose(); setWarn(WHY_NOT[read.why]); return; }
-    const v = planJudge(read.plan, Math.random);
-    told = { plan: read.plan, heard: planWords(read.plan), close: v.close, sound: v.won };
+    const v = signalJudge(read.back);
+    told = { back: read.back, heard: signalWords(read.back), close: v.close, sound: v.sound };
     sfx.tap();
     setPhase('heard');
   };
@@ -243,7 +242,7 @@ export function HatPlanScene({ puzzle, cracks, onResult, onAgain, onDone }: Plan
   const ready = phase === 'play' && !!d && heard >= d.behind.length && !said;
   const say = (w: boolean) => {
     if (!ready || !d || !told) return;
-    const line = planRun(told.plan, d.hats, d.me, w);
+    const line = signalRun(told.back, d.hats, d.me, w);
     const won = line.saved === n - 1, cracked = won && cracks;
     sfx.step();
     setSaid(true);
@@ -263,9 +262,9 @@ export function HatPlanScene({ puzzle, cracks, onResult, onAgain, onDone }: Plan
   };
   const tip = out
     ? (out.won ? (out.cracked ? 'the plan holds, and you played it. cracked it!' : 'all five walk free') : lostWhy())
-    : phase === 'write' ? (warn || (busy ? 'the six are listening…' : 'write the plan. the six will follow it to the letter'))
+    : phase === 'write' ? (warn || (busy ? 'the six are listening…' : 'what should the one at the back say?'))
       : phase === 'heard' ? 'now take your place in the line'
-        : said ? '' : !ready ? 'behind you…' : me === back ? 'you are at the back. you speak first' : 'they follow the plan. your word';
+        : said ? '' : !ready ? 'behind you…' : me === back ? 'you are at the back. you speak first' : 'they know the plan. your word';
 
   return (
     <>
@@ -273,7 +272,7 @@ export function HatPlanScene({ puzzle, cracks, onResult, onAgain, onDone }: Plan
         <div className="wall" />
         <div className="ground" style={{ height: '24%' }} />
         <div className="arrow" aria-hidden="true">← front</div>
-        {phase === 'heard' && told && <div className="hheard"><b>the six heard</b><p>{told.heard[0]}</p><p>{told.heard[1]}</p></div>}
+        {phase === 'heard' && told && <div className="hheard"><b>the six heard</b><p>{told.heard}</p><p>The other five are sharp. Each works out what they can from that.</p></div>}
         <Line hats={hats} words={words} me={me} dim={dim} fate={fate} />
         <div className={`cap wrap${tip ? ' on' : ''}${out ? (out.won ? ' good' : ' warn') : warn && phase === 'write' ? ' warn' : ''}`} role="status" aria-live="polite">{tip}</div>
         {d && <p className="sr" role="status" aria-live="polite">{d.behind.slice(0, heard).map((w, k) => `${k === 0 ? 'The back' : `Place ${back - k + 1}`} said ${word(w)}.`).join(' ')}</p>}
@@ -286,8 +285,8 @@ export function HatPlanScene({ puzzle, cracks, onResult, onAgain, onDone }: Plan
         ) : phase === 'write' ? (
           <form className="hplanbox" onSubmit={(e) => { e.preventDefault(); void tell(); }}>
             <textarea
-              value={text} onChange={(e) => { setText(e.target.value.slice(0, 700)); setWarn(''); }} disabled={busy} rows={4} maxLength={700}
-              placeholder="The one at the back says… Everyone else says…" aria-label="Your plan for the six"
+              value={text} onChange={(e) => { setText(e.target.value.slice(0, 700)); setWarn(''); }} disabled={busy} rows={3} maxLength={700}
+              placeholder="The one at the back says…" aria-label="Your plan for the six"
               autoComplete="off" autoCapitalize="sentences" spellCheck
             />
             <button className="act small" type="submit" disabled={busy || text.trim().length < 8}>

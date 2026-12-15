@@ -1,4 +1,4 @@
-import { parseFormal, parsePlan, readQuestion, type Asked, type HatPlan } from '@ology/core';
+import { parseFormal, parseSignal, readQuestion, type Asked, type PlanExpr } from '@ology/core';
 import { API } from './telemetry.js';
 
 /**
@@ -42,14 +42,15 @@ export async function understand(text: string): Promise<Understood> {
 }
 
 export type PlanRead =
-  | { readonly ok: true; readonly plan: HatPlan }
+  | { readonly ok: true; readonly back: PlanExpr }
   /** Not a plan the six can follow: nothing like one, a rule missing, or too loose to follow. */
-  | { readonly ok: false; readonly why: 'none' | 'noback' | 'norest' | 'vague' }
+  | { readonly ok: false; readonly why: 'none' | 'noback' | 'vague' }
   | { readonly ok: false; readonly why: 'offline' | 'slow' };
 
 /**
- * Turns the plan the player typed for the hat line into one the six can follow. The model
- * on the Worker only translates; whether the plan works is decided here by the core.
+ * Reads, from the plan the player typed for the hat line, what the one at the back says.
+ * The model on the Worker only translates that one rule; the other five reason it out in
+ * the core, and whether anyone walks free is decided there.
  */
 export async function understandPlan(text: string): Promise<PlanRead> {
   try {
@@ -65,9 +66,9 @@ export async function understandPlan(text: string): Promise<PlanRead> {
     if (res.status === 429) return { ok: false, why: 'slow' };
     if (!res.ok) return { ok: false, why: 'offline' };
     const body = (await res.json()) as { formal?: unknown; cant?: unknown };
-    const plan = typeof body.formal === 'string' ? parsePlan(body.formal) : null;
-    if (plan) return { ok: true, plan };
-    const why = body.cant === 'none' || body.cant === 'noback' || body.cant === 'norest' ? body.cant : 'vague';
+    const back = typeof body.formal === 'string' ? parseSignal(body.formal) : null;
+    if (back) return { ok: true, back };
+    const why = body.cant === 'none' || body.cant === 'noback' ? body.cant : 'vague';
     return { ok: false, why };
   } catch {
     return { ok: false, why: 'offline' };

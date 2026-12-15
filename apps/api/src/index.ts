@@ -1,4 +1,4 @@
-import { cleanSave, formatFormal, formatPlan, mergeSaves, parseFormal, parsePlan, readQuestion } from '@ology/core';
+import { cleanSave, formatFormal, formatSignal, mergeSaves, parseFormal, parseSignal, readQuestion } from '@ology/core';
 import { PLAN_SYSTEM, SYSTEM } from './prompt.js';
 
 /**
@@ -12,10 +12,10 @@ import { PLAN_SYSTEM, SYSTEM } from './prompt.js';
  *   thing this endpoint can ever return is a well-formed question. It never knows or
  *   says what the answer is: the game works that out on the device.
  *
- * POST /api/plan { text } -> { formal } | { cant: 'none' | 'noback' | 'norest' | 'vague' }
- *   Translates a typed plan for the hat line into the core's plan syntax (hatPlan.ts). The
- *   model must not complete or repair a plan; whatever it returns is parsed by the core,
- *   and whether the plan works is decided on the device, against every line-up.
+ * POST /api/plan { text } -> { formal } | { cant: 'none' | 'noback' | 'vague' }
+ *   Reads, from a typed plan for the hat line, the one rule for what the back says, in the
+ *   core's plan syntax (hatPlan.ts). The model must not supply or repair a rule; whatever
+ *   it returns is parsed by the core, and whether the rule works is decided on the device.
  *
  * POST /api/events { player, build, host, events: [{ kind, puzzle?, n?, ms? }] }
  *   Anonymous play events from testers: what was opened, won, lost, cracked, left.
@@ -134,7 +134,7 @@ async function ask(req: Request, env: Env, ctx: ExecutionContext): Promise<Respo
   return json(req, result);
 }
 
-const PLAN_CANT = new Set(['none', 'noback', 'norest', 'vague']);
+const PLAN_CANT = new Set(['none', 'noback', 'vague']);
 const MAX_PLAN = 700;
 
 async function plan(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -165,8 +165,8 @@ async function plan(req: Request, env: Env, ctx: ExecutionContext): Promise<Resp
       // The first line that is a plan or one of the four words.
       for (const line of raw.split('\n')) {
         const candidate = line.replace(/^.*=>/, '').replace(/[`"']/g, '').replace(/\.\s*$/, '').trim();
-        const read = parsePlan(candidate);
-        if (read) { result = { formal: formatPlan(read) }; break; }
+        const read = parseSignal(candidate);
+        if (read) { result = { formal: formatSignal(read) }; break; }
         if (PLAN_CANT.has(candidate.toLowerCase())) { result = { cant: candidate.toLowerCase() }; break; }
       }
     }
