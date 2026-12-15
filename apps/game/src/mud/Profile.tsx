@@ -1,5 +1,6 @@
 import { useState, type ComponentType } from 'react';
 import { Dragon, Fox, Goat, Hare, Snail, Tortoise } from './art.js';
+import { showCode } from './cloud.js';
 import { achievements, dayStreak, isNative, platformName, type Save } from './player.js';
 
 /** The player's own page: who they are, what they have cracked, and their settings. */
@@ -18,10 +19,23 @@ interface Props {
   onSound(): void;
   onReset(): void;
   onFeedback(): void;
+  /** This save's code on the backup, once it has one (null while offline or with sharing off). */
+  code: string | null;
+  /** Bring in the save behind a typed code. Resolves to whether one was found. */
+  onCode(typed: string): Promise<boolean>;
 }
 
-export default function Profile({ save, cracked, total, stages, muted, onSave, onSound, onReset, onFeedback }: Props) {
+export default function Profile({ save, cracked, total, stages, muted, onSave, onSound, onReset, onFeedback, code, onCode }: Props) {
   const [sure, setSure] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [said, setSaid] = useState<'' | 'busy' | 'in' | 'none'>('');
+  const redeem = async () => {
+    if (said === 'busy' || typed.replace(/[^A-Za-z0-9]/g, '').length !== 8) return;
+    setSaid('busy');
+    const ok = await onCode(typed);
+    setSaid(ok ? 'in' : 'none');
+    if (ok) setTyped('');
+  };
   const { player, stats } = save;
   const list = achievements(save, cracked, stages);
   const attempts = Object.values(stats.attempts).reduce((a, b) => a + b, 0);
@@ -39,14 +53,33 @@ export default function Profile({ save, cracked, total, stages, muted, onSave, o
           onChange={(e) => set({ name: e.target.value })}
           onBlur={(e) => { if (!e.target.value.trim()) set({ name: 'Player' }); }}
         />
-        <p className="guest">Playing as a guest. Your progress is saved on this {isNative() ? 'phone' : 'device'}.</p>
+        <p className="guest">Playing as a guest. {player.share ? 'Your progress is saved on this device and backed up.' : `Your progress is saved on this ${isNative() ? 'phone' : 'device'} only.`}</p>
+      </section>
+
+      <section className="keep" aria-label="Your save">
+        <h2>your save</h2>
+        {code ? (
+          <>
+            <p>Your save code. Type it on another device to carry your progress over.</p>
+            <output className="code" aria-label={`Your save code: ${showCode(code).split('').join(' ')}`}>{showCode(code)}</output>
+          </>
+        ) : (
+          <p>{player.share ? 'No backup yet. It is made when you are online.' : 'The backup is off while sharing is off (see settings).'}</p>
+        )}
+        {player.share && (
+          <form className="codeIn" onSubmit={(e) => { e.preventDefault(); void redeem(); }}>
+            <input value={typed} onChange={(e) => { setTyped(e.target.value.toUpperCase().slice(0, 9)); setSaid(''); }} placeholder="code from another device" aria-label="A save code from another device" autoCapitalize="characters" autoComplete="off" spellCheck={false} enterKeyHint="go" />
+            <button type="submit" disabled={said === 'busy' || typed.replace(/[^A-Za-z0-9]/g, '').length !== 8}>{said === 'busy' ? '…' : 'bring in'}</button>
+          </form>
+        )}
+        {said === 'in' && <p className="fine" role="status">Done. That progress is on this device now.</p>}
+        {said === 'none' && <p className="fine" role="status">No save has that code. Check it and try again.</p>}
       </section>
 
       <section className="testnote" aria-label="About this test build">
         <h2>this is a test build</h2>
         <p>Thank you for trying it. Tell the maker what was fun, what was confusing and what broke.</p>
         <button className="act hold" onClick={onFeedback}>send feedback</button>
-        <p className="fine">Your progress lives only on this {isNative() ? 'phone' : 'device and browser'}: clearing {isNative() ? 'the app' : 'browser data'} or changing {isNative() ? 'phone' : 'device'} starts it over.</p>
       </section>
 
       <section className="tally" aria-label="Your numbers">
@@ -71,7 +104,7 @@ export default function Profile({ save, cracked, total, stages, muted, onSave, o
         <h2>settings</h2>
         <button className="row" onClick={onSound} aria-pressed={!muted}><span>Sound</span><b>{muted ? 'off' : 'on'}</b></button>
         <button className="row" onClick={() => set({ haptics: !player.haptics })} aria-pressed={player.haptics}><span>Vibration</span><b>{player.haptics ? 'on' : 'off'}</b></button>
-        <button className="row" onClick={() => set({ share: !player.share })} aria-pressed={player.share}><span>Share anonymous play stats<small>which puzzles you open, win, lose and leave. No name, nothing you type.</small></span><b>{player.share ? 'on' : 'off'}</b></button>
+        <button className="row" onClick={() => set({ share: !player.share })} aria-pressed={player.share}><span>Share anonymous play stats<small>which puzzles you open, win, lose and leave, and the backup of your progress. No name, nothing you type.</small></span><b>{player.share ? 'on' : 'off'}</b></button>
         {sure ? (
           <div className="row danger">
             <span>Erase everything you have cracked?</span>

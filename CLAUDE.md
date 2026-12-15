@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 143 property tests over the puzzle generators and the dealer
+npm test            # 144 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -203,6 +203,15 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   beside the sound button calls the shell's `again` (a fresh deal, the scene remounted). A
   new scene gets it for free. Opponents (crow, fox, owl, mouse) take a winning move when
   one exists and otherwise vary their move at random, so no fixed script beats them.
+- **Progress is backed up (15 Dec 2026).** `packages/core/src/save.ts` is the save as it
+  travels (`cleanSave`, `mergeSaves`: puzzle ids and counts, never the name). The Worker
+  keeps one row per player in `saves` (migration `0003_saves.sql`; `POST /api/save` merges,
+  `POST /api/restore` returns the save for a typed code or for the `ology_player` cookie it
+  sets, which outlives cleared browser storage on the web). `cloud.ts` and the block above
+  `toggleSound` in `Game.tsx` sync on launch and a few seconds after each crack. The
+  profile shows the eight-character save code and takes one from another device (the
+  device then adopts that player id). It follows the profile's sharing switch: off means
+  nothing is sent. "Start over" replaces the backup. Still guest first: no sign-in.
 - **A stage never locks again.** `Progress.top` records the highest stage ever open, and
   a stage the player has already played in stays open; adding puzzles to a lower stage
   must not shut a tester out.

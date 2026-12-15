@@ -1628,6 +1628,14 @@
 .mud .fbpill { position: absolute; z-index: 30; right: 10px; top: 62px; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; background: var(--sun); border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 3px 0 var(--ink); animation: mud-pill-in .4s cubic-bezier(.2, 1.7, .4, 1) .8s backwards; }
 @keyframes mud-pill-in { from { transform: scale(.3) rotate(-30deg); } }
 .mud .fbpill:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.mud .keep { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); }
+.mud .keep h2 { margin: 0; font: 700 16px/1 var(--chunk); text-transform: uppercase; letter-spacing: .04em; }
+.mud .keep p { margin: 0; font: 400 17px/1.3 var(--hand); } .mud .keep .fine { font-size: 15px; color: #7a705c; }
+.mud .keep .code { align-self: center; padding: 6px 16px; background: var(--sun); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); font: 700 24px/1 var(--chunk); letter-spacing: .12em; user-select: all; -webkit-user-select: all; }
+.mud .keep .codeIn { display: flex; gap: 8px; }
+.mud .keep .codeIn input { flex: 1; min-width: 0; padding: 8px 10px; background: #fffdf4; border: 3px solid var(--ink); border-radius: 12px; font: 600 16px/1 var(--chunk); letter-spacing: .06em; color: var(--ink); }
+.mud .keep .codeIn input::placeholder { font-weight: 400; letter-spacing: 0; color: #a89f8a; }
+.mud .keep .codeIn button { padding: 8px 14px; background: var(--sun); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); font: 600 15px/1 var(--chunk); color: var(--ink); } .mud .keep .codeIn button:disabled { opacity: .45; }
 .mud .testnote { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: #fff3c4; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); transform: rotate(-.6deg); }
 .mud .testnote h2 { margin: 0; font: 700 16px/1 var(--chunk); text-transform: uppercase; letter-spacing: .04em; }
 .mud .testnote p { margin: 0; font: 400 17px/1.3 var(--hand); }

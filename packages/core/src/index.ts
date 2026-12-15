@@ -84,3 +84,4 @@ export function buildLevel(stage: number, index: number): BuiltLevel {
   const puzzle = kind.generate(rng, plan.difficulty);
   return { plan, kindId: plan.kindId, label: kind.label, skin, puzzle };
 }
+export * from './save.js';

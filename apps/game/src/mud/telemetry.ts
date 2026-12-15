@@ -33,6 +33,8 @@ let queue: Ev[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 const from = () => ({ player: who, build: __APP_VERSION__, host: host() });
+/** Who is calling: the same three fields on every call to the Worker. */
+export const sender = from;
 
 function flush(): void {
   if (timer) { clearTimeout(timer); timer = null; }

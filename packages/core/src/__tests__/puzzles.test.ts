@@ -1869,3 +1869,20 @@ describe('batch B', () => {
     expect(B.icosianStuck([5, 0, 1, 2, 3, 4, 13, 14])).toBe(false);
   });
 });
+
+describe('the save', () => {
+  it('cleans anything into a well-formed save and merges without losing a crack', async () => {
+    const { cleanSave, mergeSaves, saveIsEmpty } = await import('../save.js');
+    expect(cleanSave(null)).toBe(null); expect(cleanSave([1])).toBe(null);
+    const junk = cleanSave({ cracked: ['river', 'river', 7, 'DROP TABLE', 'x'.repeat(40)], posed: 'no', top: 99, stats: { attempts: { river: 3.7, 'Bad Key': 1, well: -2 }, days: ['2026-12-15', 'tomorrow', '2026-12-14'] } })!;
+    expect(junk).toEqual({ cracked: ['river'], posed: [], top: 6, stats: { attempts: { river: 3 }, wins: {}, crackedIn: {}, days: ['2026-12-14', '2026-12-15'] } });
+    expect(saveIsEmpty(cleanSave({})!)).toBe(true);
+    const a = cleanSave({ cracked: ['river', 'well'], posed: ['river'], top: 2, stats: { attempts: { river: 4 }, wins: { river: 1 }, crackedIn: { river: 4 }, days: ['2026-12-14'] } })!;
+    const b = cleanSave({ cracked: ['cave'], posed: ['cave', 'river'], top: 1, stats: { attempts: { river: 2, cave: 1 }, wins: { cave: 1 }, crackedIn: { river: 2, cave: 1 }, days: ['2026-12-15'] } })!;
+    const m = mergeSaves(a, b);
+    expect([...m.cracked].sort()).toEqual(['cave', 'river', 'well']); expect([...m.posed].sort()).toEqual(['cave', 'river']);
+    expect(m.top).toBe(2); expect(m.stats.attempts).toEqual({ river: 4, cave: 1 }); expect(m.stats.crackedIn).toEqual({ river: 2, cave: 1 });
+    expect(m.stats.days).toEqual(['2026-12-14', '2026-12-15']);
+    expect(mergeSaves(m, a)).toEqual(m); expect(mergeSaves(b, a).cracked.length).toBe(3);
+  });
+});

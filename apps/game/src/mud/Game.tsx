@@ -1,6 +1,7 @@
 import { COINS_NINE, COINS_TWELVE, BIRTHDAY_RUN, BOX_COUNT, zebraDeal, type ZebraDeal, HAT_LINE, HAT_RUN, WIZARDS, WIZARD_RUN, birthdayDeal, hatDeal, wizardDeal, type BirthdayDeal, type HatDeal, type WizardDeal, type OddPuzzle } from '@ology/core';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
-import { dealForStreak, dealKnaves, induction, type InductionPuzzle, type KnavesPuzzle } from '@ology/core';
+import { dealForStreak, dealKnaves, induction, mergeSaves, saveIsEmpty, type InductionPuzzle, type KnavesPuzzle, type SaveData } from '@ology/core';
+import { cloudRestore, cloudSave, loadCode, storeCode } from './cloud.js';
 import Scene from './Scene.js';
 import Sandbox from './Sandbox.js';
 import KnavesScene from './KnavesScene.js';
@@ -965,6 +966,57 @@ export default function Game() {
       return next;
     });
   }, []);
+  /* The backup (cloud.ts). On launch: a device with nothing on it asks for the save this
+     browser was last seen with; any other device sends its own and takes back the merge.
+     After that, each new crack or first read is sent a few seconds later. */
+  const [code, setCode] = useState<string | null>(loadCode);
+  const asData = (p: Progress, s: Save): SaveData => ({ cracked: p.cracked, posed: p.posed, top: p.top ?? 1, stats: s.stats });
+  const takeIn = useCallback((data: SaveData, player?: string) => {
+    update((p) => { const m = mergeSaves(asData(p, { stats: data.stats } as Save), data); return { cracked: m.cracked.filter((id) => WORLDS.some((w) => w.id === id)), posed: m.posed.filter((id) => WORLDS.some((w) => w.id === id)), top: m.top }; });
+    setSave((s) => ({ player: player ? { ...s.player, id: player } : s.player, stats: mergeSaves(asData(EMPTY, s), data).stats }));
+  }, [update, setSave]);
+  const live = useRef({ progress, save });
+  live.current = { progress, save };
+  const synced = useRef(false);
+  useEffect(() => {
+    if (!save.player.share) return;
+    let off = false;
+    void (async () => {
+      const mine = asData(live.current.progress, live.current.save);
+      if (saveIsEmpty(mine)) {
+        const kept = await cloudRestore();
+        if (off) return;
+        if (kept && !saveIsEmpty(kept.data)) {
+          takeIn(kept.data, kept.player); setCode(kept.code); storeCode(kept.code);
+          // Someone with a save is not a new player: off the first-launch puzzle, to the stages.
+          setScreen((sc) => (sc.at === 'play' && sc.posing && sc.streak.length === 0 ? { at: 'home' } : sc));
+        }
+      } else {
+        const r = await cloudSave(mine);
+        if (off || !r) return;
+        takeIn(r.data); setCode(r.code); storeCode(r.code);
+      }
+      synced.current = true;
+    })();
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [save.player.share]);
+  useEffect(() => {
+    if (!save.player.share || !synced.current && saveIsEmpty(asData(progress, save))) return;
+    const t = setTimeout(() => {
+      void cloudSave(asData(live.current.progress, live.current.save)).then((r) => { if (r) { setCode(r.code); storeCode(r.code); synced.current = true; } });
+    }, 3000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress.cracked.length, progress.posed.length, save.player.share]);
+  /** Typed in the profile: bring in the save behind a code from another device. */
+  const redeemCode = async (typed: string): Promise<boolean> => {
+    const kept = await cloudRestore(typed);
+    if (!kept) return false;
+    takeIn(kept.data, kept.player); setCode(kept.code); storeCode(kept.code);
+    return true;
+  };
+
   const toggleSound = () => {
     const next = !muted;
     setMuted(next);
@@ -1020,7 +1072,12 @@ export default function Game() {
             onSave={(next) => setSave(() => next)}
             onSound={toggleSound}
             onFeedback={() => { sfx.tap(); setFb({}); }}
-            onReset={() => { update(() => ({ cracked: [], posed: [] })); setSave((s) => ({ ...s, stats: { attempts: {}, wins: {}, crackedIn: {}, days: [] } })); }}
+            onReset={() => {
+              update(() => ({ cracked: [], posed: [] })); setSave((s) => ({ ...s, stats: { attempts: {}, wins: {}, crackedIn: {}, days: [] } }));
+              if (save.player.share) void cloudSave({ cracked: [], posed: [], top: 1, stats: { attempts: {}, wins: {}, crackedIn: {}, days: [] } }, true);   // the backup starts over too
+            }}
+            code={save.player.share ? code : null}
+            onCode={redeemCode}
           />
         </main>
         {fbSheet}

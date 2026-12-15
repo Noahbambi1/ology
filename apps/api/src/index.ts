@@ -1,4 +1,4 @@
-import { formatFormal, parseFormal, readQuestion } from '@ology/core';
+import { cleanSave, formatFormal, mergeSaves, parseFormal, readQuestion } from '@ology/core';
 import { SYSTEM } from './prompt.js';
 
 /**
@@ -16,6 +16,13 @@ import { SYSTEM } from './prompt.js';
  *   Anonymous play events from testers: what was opened, won, lost, cracked, left.
  * POST /api/feedback { player, build, host, puzzle?, feel?, text }
  *   A note from a tester. `player` is the random id made on the device, nothing more.
+ *
+ * POST /api/save { player, build, host, data, replace? } -> { code, data }
+ *   Backs up a player's progress (puzzle ids and counts; core/save.ts) and merges it with
+ *   what is already kept, so two devices on one save never lose a crack. Also sets a
+ *   cookie holding the player id, so a browser that has cleared its storage is recognised.
+ * POST /api/restore { code? } -> { player, code, data } | { none: true }
+ *   The save for a typed code, or else for the cookie.
  */
 
 const MAX_TEXT = 240;
@@ -44,10 +51,10 @@ function cors(req: Request): Record<string, string> {
   };
 }
 
-const json = (req: Request, body: unknown, status = 200) =>
+const json = (req: Request, body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(req) },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(req), ...extra },
   });
 
 const tidy = (text: string) => text.normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -166,6 +173,66 @@ async function feedback(req: Request, env: Env): Promise<Response> {
   return json(req, { ok: true });
 }
 
+/* ---------------------------------------------------------------- saves */
+
+const COOKIE = 'ology_player';
+const remember = (player: string) => ({ 'Set-Cookie': `${COOKIE}=${player}; Path=/api; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax` });
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no I, L, O, 0 or 1: nothing to misread
+function newCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return [...bytes].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+}
+const readCode = (v: unknown): string | null => {
+  if (typeof v !== 'string') return null;
+  const c = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return c.length === 8 && [...c].every((ch) => CODE_CHARS.includes(ch)) ? c : null;
+};
+
+async function save(req: Request, env: Env): Promise<Response> {
+  let body: unknown;
+  try { body = await req.json(); } catch { return json(req, { error: 'bad-request' }, 400); }
+  const from = sender(body);
+  const given = cleanSave((body as { data?: unknown } | null)?.data);
+  if (!from || !given) return json(req, { error: 'bad-request' }, 400);
+  if (!(await env.EVENTS.limit({ key: req.headers.get('CF-Connecting-IP') ?? 'unknown' })).success) return json(req, { error: 'slow-down' }, 429);
+
+  const row = await env.DB.prepare('SELECT code, data FROM saves WHERE player = ?').bind(from.player).first<{ code: string; data: string }>();
+  let kept = null;
+  try { kept = row ? cleanSave(JSON.parse(row.data)) : null; } catch { /* a broken row is replaced */ }
+  // "Start over" in the profile replaces; everything else merges.
+  const data = kept && (body as { replace?: unknown }).replace !== true ? mergeSaves(kept, given) : given;
+  const code = row?.code ?? newCode();
+  await env.DB.prepare(
+    `INSERT INTO saves (player, code, data, build) VALUES (?, ?, ?, ?)
+     ON CONFLICT(player) DO UPDATE SET data = excluded.data, build = excluded.build, at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`,
+  ).bind(from.player, code, JSON.stringify(data), from.build).run();
+  return json(req, { code, data }, 200, remember(from.player));
+}
+
+async function restore(req: Request, env: Env): Promise<Response> {
+  let body: unknown = null;
+  try { body = await req.json(); } catch { /* no body: go by the cookie */ }
+  const typed = (body as { code?: unknown } | null)?.code;
+  const who = req.headers.get('CF-Connecting-IP') ?? 'unknown';
+  let row: { player: string; code: string; data: string } | null = null;
+  if (typed !== undefined) {
+    // Typed codes are guessable in principle, so they share the slow feedback limit.
+    if (!(await env.NOTES.limit({ key: who })).success) return json(req, { error: 'slow-down' }, 429);
+    const code = readCode(typed);
+    if (!code) return json(req, { none: true });
+    row = await env.DB.prepare('SELECT player, code, data FROM saves WHERE code = ?').bind(code).first();
+  } else {
+    if (!(await env.EVENTS.limit({ key: who })).success) return json(req, { error: 'slow-down' }, 429);
+    const id = (req.headers.get('Cookie') ?? '').split(/;\s*/).map((c) => c.split('=')).find(([k]) => k === COOKIE)?.[1];
+    if (!id || !ID.test(id)) return json(req, { none: true });
+    row = await env.DB.prepare('SELECT player, code, data FROM saves WHERE player = ?').bind(id).first();
+  }
+  let data = null;
+  try { data = row ? cleanSave(JSON.parse(row.data)) : null; } catch { /* unreadable: nothing to give back */ }
+  if (!row || !data) return json(req, { none: true });
+  return json(req, { player: row.player, code: row.code, data }, 200, remember(row.player));
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(req.url);
@@ -173,6 +240,8 @@ export default {
     if (pathname === '/api/ask' && req.method === 'POST') return ask(req, env, ctx);
     if (pathname === '/api/events' && req.method === 'POST') return events(req, env);
     if (pathname === '/api/feedback' && req.method === 'POST') return feedback(req, env);
+    if (pathname === '/api/save' && req.method === 'POST') return save(req, env);
+    if (pathname === '/api/restore' && req.method === 'POST') return restore(req, env);
     if (pathname === '/api/health') return json(req, { ok: true });
     return json(req, { error: 'not-found' }, 404);
   },
