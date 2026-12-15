@@ -27,12 +27,12 @@ about people. All are posed cold (ADR-0007).
 | Fox, geese and corn (the crossing with a different trap) | | planned |
 | Frogs and toads | frogs and toads: seven stones on a pond | **built** |
 | The Wason selection task | the four cards: a fresh rule each time, turn only the cards you must | **built** |
-| The 21 game | the last stone: twenty-one stones against a crow that never slips | **built** |
 
 ## Stage 2 — tricky
 
 | Puzzle | World | Status |
 |---|---|---|
+| The 21 game | the last stone: twenty-one stones against a crow that never slips | **built** |
 | Knights and knaves (three at the gate) | the castle | **built** |
 | The muddy children (three) | mud | **built** |
 | The nine coins (one light, two weighings) | the nine coins: a balance | **built** |
@@ -73,7 +73,7 @@ about people. All are posed cold (ADR-0007).
 |---|---|---|
 | The poisoned wine | the poisoned wine: the king's cellar, at a playable size (sixteen bottles, four mice) | **built** |
 | The two eggs and the hundred floors | the two eggs: a hundred-floor house, fourteen drops | **built** |
-| The hat line (parity) | the hat line: six in a prison yard; you have forgotten the plan | **built** |
+| The hat line (parity) | the hat line: six in a prison yard; you tell them what the back says, then stand in the line | **built** |
 | The pirates and the gold | the pirates and the gold: five on deck, a hundred coins, you are the oldest | **built** |
 | Sum and product (the impossible puzzle) | sum and product: a blackboard, a scratch pad that takes numbers apart | **built** |
 | Five queens (domination) | five queens: guard every square | **built** |

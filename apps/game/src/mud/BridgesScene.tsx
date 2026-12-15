@@ -69,7 +69,7 @@ export default function BridgesScene({ onResult, onAgain, onDone }: Props) {
   };
 
   const tip = !state ? (from === null ? 'the king builds one more bridge: tap where it starts' : 'and tap where it ends')
-    : state.at === null ? 'tap where you start your walk' : `${walkedCount} of 8 walked`;
+    : state.at === null ? 'now tap the land where your walk starts' : walkedCount === 0 ? 'tap a bridge to cross it' : `${walkedCount} of 8 walked`;
   const pickLand = !done && (!state || state.at === null);
 
   return (

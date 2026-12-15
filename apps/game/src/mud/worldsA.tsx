@@ -28,7 +28,7 @@ export const POND: World<null> = {
 };
 
 export const PEBBLES: World<null> = {
-  id: 'pebbles', name: 'the last stone', stage: 1, need: 1,
+  id: 'pebbles', name: 'the last stone', stage: 2, need: 1,
   Face: StonesFace, deal: () => null, title: () => 'the last stone',
   pose: () => [
     'Twenty-one stones. You and the crow take turns, and each turn you take one, two or three.',
@@ -81,8 +81,9 @@ export const CARDS: World<WasonDeal> = {
   Face: CardsFace, deal: (streak) => wasonDeal(Math.random, streak), title: () => 'four cards',
   pose: (d) => [
     'Four cards lie on the table. Every card has a letter on one side and a number on the other. You can only see the side facing up.',
-    `Someone says: “${wasonRule(d)}”`,
-    'Are they right about these four cards? You may flip cards to look at the back. Pick every card whose back could prove them wrong, and no card whose back could not.',
+    `Someone makes a claim about these four cards: “${wasonRule(d)}”`,
+    'They may be right, they may be wrong. Find out which, turning over as few cards as you can.',
+    'Choose exactly the cards whose hidden side could prove the claim false. A card that could not prove it false, whatever is behind it, stays where it is.',
   ],
   Play: WasonScene,
   why: [
