@@ -34,7 +34,7 @@ import { BRIDGES_SEVEN, LANDS, bridgeCanCross, bridgeCross, bridgesCanFinish, br
 import { LOCKERS, LOCKERS_WATCHED, lockersAfter, lockersJudge, lockersTouched } from '../puzzles/lockers.js';
 import { EGGS_START, EGG_DROPS, EGG_FLOORS, eggDrop, eggsCanDrop, eggsJudge, eggsNeed, eggsSettled, type EggsState } from '../puzzles/eggs.js';
 import { WINE_BOTTLES, WINE_MICE, wineJudge, wineMorning, wineNoSips, wineSign } from '../puzzles/wine.js';
-import { formatPlan, parsePlan, planJudge, planRun, planSame, planSignals, planWords } from '../puzzles/hatPlan.js';
+import { formatPlan, parsePlan, planDeal, planHeard, planJudge, planRun, planSame, planSignals, planWords } from '../puzzles/hatPlan.js';
 import { HAT_HABITS, HAT_LINE, HAT_RUN, hatAnswer, hatBackWord, hatDeal, hatJudge, hatPlanOf, hatView, type HatDeal } from '../puzzles/hatLine.js';
 import { PIRATES, PIRATE_GOLD, piratesBest, piratesFate, piratesJudge, piratesValid } from '../puzzles/pirates.js';
 import { KNIGHT_SIDE, knightGo, knightJumps, knightMoves, knightSolved, knightStuck, knightTour } from '../puzzles/knight.js';
@@ -1398,6 +1398,27 @@ describe('hat line: the typed plan', () => {
     expect(line.guessed[0]).toBe(true);     // the front has no hat in front
     expect(line.free[0]).toBe(false);
     expect(line.words.slice(1)).toEqual([true, false, true, true, false]);
+  });
+
+  it('played from a place: a sound plan is won only by the word it calls for, and a flawed one loses whatever the player says', () => {
+    const all = Array.from({ length: 1 << HAT_LINE }, (_, bits) => Array.from({ length: HAT_LINE }, (_, i) => Boolean(bits & (1 << i))));
+    for (const src of GOOD) {
+      const plan = P(src);
+      for (const hats of all) for (let me = 0; me < HAT_LINE; me++) {
+        const own = planRun(plan, hats).words[me];
+        expect(planRun(plan, hats, me, own).saved).toBe(HAT_LINE - 1);
+        expect(planRun(plan, hats, me, !own).saved).toBeLessThan(HAT_LINE - 1);
+        expect(planHeard(plan, hats, me)).toEqual(planRun(plan, hats).words.slice(me + 1).reverse());
+      }
+      for (let me = 0; me < HAT_LINE; me++) expect(planDeal(plan, me, rng).me).toBe(me);
+    }
+    for (const src of BAD) {
+      const plan = P(src);
+      for (let me = 0; me < HAT_LINE; me++) {
+        const d = planDeal(plan, me, rng);
+        for (const w of [true, false]) expect(planRun(plan, d.hats, d.me, w).saved, `${src} at ${me}`).toBeLessThan(HAT_LINE - 1);
+      }
+    }
   });
 
   it('reads only well-formed plans, and writes them back the same', () => {

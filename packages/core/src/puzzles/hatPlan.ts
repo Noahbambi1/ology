@@ -168,14 +168,20 @@ export interface PlanLine {
   readonly saved: number;
 }
 
-/** The six follow the plan to the letter on this line-up. */
-export function planRun(plan: HatPlan, hats: readonly boolean[]): PlanLine {
+/**
+ * The six follow the plan to the letter on this line-up. With `me` and `word`, the one in
+ * that place says that word instead, and everyone in front hears it and carries on.
+ */
+export function planRun(plan: HatPlan, hats: readonly boolean[], me = -1, word = false): PlanLine {
   const n = hats.length;
   const words = Array<boolean>(n).fill(false), guessed = Array<boolean>(n).fill(false);
   const heard: boolean[] = [];
   for (let i = n - 1; i >= 0; i--) {
-    const v = val(i === n - 1 ? plan.back : plan.rest, { seen: hats.slice(0, i), heard });
-    if (typeof v === 'boolean') words[i] = v; else { guessed[i] = true; words[i] = !hats[i]; }
+    if (i === me) words[i] = word;
+    else {
+      const v = val(i === n - 1 ? plan.back : plan.rest, { seen: hats.slice(0, i), heard });
+      if (typeof v === 'boolean') words[i] = v; else { guessed[i] = true; words[i] = !hats[i]; }
+    }
     heard.push(words[i]);
   }
   const free = words.map((w, i) => w === hats[i]);
@@ -214,6 +220,41 @@ export function planJudge(plan: HatPlan, rng: Rng, n = HAT_LINE): PlanVerdict {
   const worst = runs.filter((r) => r.saved === least);
   const won = least === n - 1;
   return { won, line: worst[Math.floor(rng() * worst.length)], least, close: !won && (planSignals(plan, n) || least >= n - 2) };
+}
+
+/**
+ * A line for the player to stand in, the others following the plan. For a plan that can
+ * fail, it is a line-up the player's own word cannot rescue (moving them to another place
+ * if theirs has none), and among those one the plan does worst on. A plan that never fails
+ * gets any line-up at the place asked for.
+ */
+export function planDeal(plan: HatPlan, me: number, rng: Rng, n = HAT_LINE): { hats: readonly boolean[]; me: number } {
+  const at = (place: number) => {
+    const scored = ALL(n).map((hats) => ({
+      hats,
+      followed: planRun(plan, hats).saved,
+      rescued: Math.max(planRun(plan, hats, place, true).saved, planRun(plan, hats, place, false).saved),
+    }));
+    const tight = Math.min(...scored.map((x) => x.rescued));
+    let pool = scored.filter((x) => x.rescued === tight);
+    const least = Math.min(...pool.map((x) => x.followed));
+    pool = pool.filter((x) => x.followed === least);
+    return { tight, hats: pool[Math.floor(rng() * pool.length)].hats, me: place };
+  };
+  const mine = at(me);
+  if (mine.tight < n - 1 || mine.hats === undefined) return mine;
+  // Nothing fails from here whatever the player says. Does it from anywhere else?
+  const places = Array.from({ length: n }, (_, i) => i).filter((i) => i !== me).sort(() => rng() - 0.5);
+  for (const place of places) { const other = at(place); if (other.tight < n - 1) return other; }
+  return mine;
+}
+
+/** What the player's place hears before its turn: the words behind it, back first, under the plan. */
+export function planHeard(plan: HatPlan, hats: readonly boolean[], me: number): boolean[] {
+  const line = planRun(plan, hats);
+  const out: boolean[] = [];
+  for (let i = hats.length - 1; i > me; i--) out.push(line.words[i]);
+  return out;
 }
 
 /** Two plans are the same plan when the six say the same words on every line-up. */

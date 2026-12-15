@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { HAT_LINE, hatBackWord, hatJudge, hatView, planJudge, planWords, type HatDeal, type PlanVerdict } from '@ology/core';
+import { HAT_LINE, hatBackWord, hatJudge, hatView, planDeal, planHeard, planJudge, planRun, planWords, type HatDeal, type HatPlan } from '@ology/core';
 import { understandPlan, type PlanRead } from './understand.js';
 import { sfx } from './sound.js';
 
@@ -184,65 +184,106 @@ const WHY_NOT: Record<Exclude<PlanRead, { ok: true }>['why'], string> = {
 };
 /** The plan as typed, kept between tries so it can be mended instead of retyped. */
 let draft = '';
+/** The plan the six were last told, for the rest of a run. */
+let told: { plan: HatPlan; heard: [string, string]; close: boolean; sound: boolean } | null = null;
 
-interface PlanProps { cracks: boolean; onResult(won: boolean): void; onAgain(): void; onDone(): void }
+export interface HatPlanDeal { readonly me: number; readonly first: boolean }
+interface PlanProps { puzzle: HatPlanDeal; cracks: boolean; onResult(won: boolean): void; onAgain(): void; onDone(): void }
 
-export function HatPlanScene({ cracks, onResult, onAgain, onDone }: PlanProps) {
+/**
+ * A run opens with the player telling the six a plan. Then they stand in the line
+ * themselves: the others follow the plan to the letter, and the player says their own word.
+ */
+export function HatPlanScene({ puzzle, cracks, onResult, onAgain, onDone }: PlanProps) {
   const n = HAT_LINE, back = n - 1;
+  const [phase, setPhase] = useState<'write' | 'heard' | 'play'>(puzzle.first || !told ? 'write' : 'play');
   const [text, setText] = useState(draft);
   const [busy, setBusy] = useState(false);
   const [warn, setWarn] = useState('');
-  const [v, setV] = useState<PlanVerdict | null>(null);
-  const [heard, setHeard] = useState<[string, string] | null>(null);
-  /** How many of the six have spoken, from the back. */
-  const [spoken, setSpoken] = useState(0);
-  const [out, setOut] = useState<{ won: boolean; cracked: boolean } | null>(null);
+  const [d, setD] = useState<{ hats: readonly boolean[]; me: number; behind: boolean[] } | null>(null);
+  /** How many of the words behind the player have been said so far. */
+  const [heard, setHeard] = useState(0);
+  const [words, setWords] = useState<(boolean | null)[]>(() => Array(n).fill(null));
+  const [out, setOut] = useState<{ won: boolean; free: readonly boolean[]; saved: number; cracked: boolean } | null>(null);
+  const [said, setSaid] = useState(false);
 
   const pending = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, t: number) => { pending.current.push(setTimeout(fn, ms(t))); };
   useEffect(() => () => pending.current.forEach(clearTimeout), []);
 
+  /** The hats go on and the ones behind the player speak. */
+  const lineUp = () => {
+    if (!told) return;
+    const deal = planDeal(told.plan, puzzle.me, Math.random);
+    const behind = planHeard(told.plan, deal.hats, deal.me);
+    setD({ ...deal, behind }); setPhase('play');
+    behind.forEach((w, k) => later(() => {
+      setWords((prev) => prev.map((x, i) => (i === back - k ? w : x)));
+      setHeard(k + 1);
+      sfx.tap();
+    }, 700 + k * 750));
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (phase === 'play' && !d) lineUp(); }, []);
+
   const tell = async () => {
     const t = text.trim();
-    if (t.length < 8 || busy || v) return;
+    if (t.length < 8 || busy) return;
     draft = t;
     setBusy(true); setWarn('');
     const read = await understandPlan(t);
     setBusy(false);
     if (!read.ok) { sfx.lose(); setWarn(WHY_NOT[read.why]); return; }
-    const verdict = planJudge(read.plan, Math.random);
-    const won = verdict.won, cracked = won && cracks;
-    setHeard(planWords(read.plan)); setV(verdict);
-    for (let k = 0; k < n; k++) later(() => { setSpoken(k + 1); sfx.tap(); }, 1500 + k * 800);
-    later(() => { setOut({ won, cracked }); onResult(won); if (won) sfx.win(); else sfx.lose(); }, 1500 + n * 800 + 300);
+    const v = planJudge(read.plan, Math.random);
+    told = { plan: read.plan, heard: planWords(read.plan), close: v.close, sound: v.won };
+    sfx.tap();
+    setPhase('heard');
   };
 
-  const hats = v ? v.line.hats : Array<boolean | null>(n).fill(null);
-  const words = Array.from({ length: n }, (_, i) => (v && back - i < spoken ? v.line.words[i] : null));
-  const fate = v ? v.line.free.map((f, i) => (i === back || back - i >= spoken ? null : f)) : undefined;
+  const ready = phase === 'play' && !!d && heard >= d.behind.length && !said;
+  const say = (w: boolean) => {
+    if (!ready || !d || !told) return;
+    const line = planRun(told.plan, d.hats, d.me, w);
+    const won = line.saved === n - 1, cracked = won && cracks;
+    sfx.step();
+    setSaid(true);
+    setWords((prev) => prev.map((x, i) => (i === d.me ? w : x)));
+    for (let i = d.me - 1; i >= 0; i--) later(() => { setWords((prev) => prev.map((x, k) => (k === i ? line.words[i] : x))); sfx.tap(); }, (d.me - i) * 520);
+    later(() => { setOut({ won, free: line.free, saved: line.saved, cracked }); onResult(won); if (won) sfx.win(); else sfx.lose(); }, d.me * 520 + 700);
+  };
+
+  const me = d?.me;
+  const hats = d ? d.hats.map((h, i) => (out || i < d.me ? h : null)) : Array<boolean | null>(n).fill(null);
+  const dim = d ? d.hats.map((_, i) => !out && i > d.me) : undefined;
+  const fate = out && d ? out.free.map((f, i) => (i === back ? null : f)) : undefined;
+  const lostWhy = () => {
+    if (!out || !d || !told) return '';
+    if (told.sound) return d.me === back ? 'the five in front went by your word' : `your hat was ${word(d.hats[d.me])}`;
+    return `${told.close ? 'close, but not quite. ' : ''}${out.saved === 0 ? 'none' : out.saved} of the five walked free`;
+  };
   const tip = out
-    ? (out.won ? (out.cracked ? 'all five walk free, whatever the hats. cracked it!' : 'all five walk free, whatever the hats')
-      : `${v!.close ? 'close, but not quite. ' : ''}${v!.line.saved === 0 ? 'none' : v!.line.saved} of the five walked free`)
-    : warn || (busy ? 'the six are listening…' : v ? 'they follow your plan to the letter' : 'write the plan. the six will follow it to the letter');
+    ? (out.won ? (out.cracked ? 'the plan holds, and you played it. cracked it!' : 'all five walk free') : lostWhy())
+    : phase === 'write' ? (warn || (busy ? 'the six are listening…' : 'write the plan. the six will follow it to the letter'))
+      : phase === 'heard' ? 'now take your place in the line'
+        : said ? '' : !ready ? 'behind you…' : me === back ? 'you are at the back. you speak first' : 'they follow the plan. your word';
 
   return (
     <>
-      <div className={`scene skin-yard hplan${v ? ' going' : ''}`}>
+      <div className={`scene skin-yard hplan${out ? ' turned' : ''}`}>
         <div className="wall" />
         <div className="ground" style={{ height: '24%' }} />
         <div className="arrow" aria-hidden="true">← front</div>
-        {heard && <div className="hheard"><b>the six heard</b><p>{heard[0]}</p><p>{heard[1]}</p></div>}
-        <Line hats={hats} words={words} fate={fate} />
-        <div className={`cap wrap on${out ? (out.won ? ' good' : ' warn') : warn ? ' warn' : ''}`} role="status" aria-live="polite">{tip}</div>
+        {phase === 'heard' && told && <div className="hheard"><b>the six heard</b><p>{told.heard[0]}</p><p>{told.heard[1]}</p></div>}
+        <Line hats={hats} words={words} me={me} dim={dim} fate={fate} />
+        <div className={`cap wrap${tip ? ' on' : ''}${out ? (out.won ? ' good' : ' warn') : warn && phase === 'write' ? ' warn' : ''}`} role="status" aria-live="polite">{tip}</div>
+        {d && <p className="sr" role="status" aria-live="polite">{d.behind.slice(0, heard).map((w, k) => `${k === 0 ? 'The back' : `Place ${back - k + 1}`} said ${word(w)}.`).join(' ')}</p>}
       </div>
       <div className="deck">
         {out ? (
           out.cracked
             ? <button className="act big" onClick={() => { sfx.tap(); onDone(); }}><span className="ico" aria-hidden="true">★</span>done</button>
-            : <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">{out.won ? '→' : '✎'}</span>{out.won ? 'again' : 'change the plan'}</button>
-        ) : v ? (
-          <button className="act big" disabled><span className="ico" aria-hidden="true">…</span>watch</button>
-        ) : (
+            : <button className="act big" onClick={() => { sfx.tap(); onAgain(); }}><span className="ico" aria-hidden="true">{out.won ? '→' : '✎'}</span>{out.won ? 'next line' : 'back to the plan'}</button>
+        ) : phase === 'write' ? (
           <form className="hplanbox" onSubmit={(e) => { e.preventDefault(); void tell(); }}>
             <textarea
               value={text} onChange={(e) => { setText(e.target.value.slice(0, 700)); setWarn(''); }} disabled={busy} rows={4} maxLength={700}
@@ -253,6 +294,16 @@ export function HatPlanScene({ cracks, onResult, onAgain, onDone }: PlanProps) {
               <span className="ico" aria-hidden="true">📣</span>{busy ? '…' : 'tell the six'}
             </button>
           </form>
+        ) : phase === 'heard' ? (
+          <>
+            <button className="act" onClick={() => { sfx.tap(); setPhase('write'); }}><span className="ico" aria-hidden="true">✎</span>change it</button>
+            <button className="act big" onClick={() => { sfx.tap(); lineUp(); }}><span className="ico" aria-hidden="true">→</span>line up</button>
+          </>
+        ) : (
+          <>
+            <button className="act hatbtn black" onClick={() => say(true)} disabled={!ready}><span className="ico" aria-hidden="true">🎩</span>“black”</button>
+            <button className="act hatbtn white" onClick={() => say(false)} disabled={!ready}><span className="ico" aria-hidden="true">🎩</span>“white”</button>
+          </>
         )}
       </div>
     </>

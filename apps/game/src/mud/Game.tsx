@@ -35,7 +35,7 @@ import ZebraScene from './ZebraScene.js';
 import SumScene from './SumScene.js';
 import BoxesScene, { type BoxesDeal } from './BoxesScene.js';
 import WizardsScene, { Wizard, WizardsSandbox } from './WizardsScene.js';
-import { HatPlanScene, Hatter } from './HatsScene.js';
+import { HatPlanScene, Hatter, type HatPlanDeal } from './HatsScene.js';
 import { ON_THE_WAY, STAGES } from './catalogue.js';
 import Profile, { AVATARS } from './Profile.js';
 import { buzz, loadSave, recordAttempt, recordCrack, setHaptics, storeSave, type Save } from './player.js';
@@ -531,19 +531,26 @@ const FEAST: World<null> = {
   ],
 };
 
-const YARD: World<Record<string, never>> = {
+const YARD: World<HatPlanDeal> = {
   id: 'yard',
   name: 'the hat line',
   stage: 4,
-  need: 1,
+  need: 3,
   Face: () => <span className="fit hatface"><Hatter who={3} hat={null} /></span>,
-  deal: () => ({}),
+  // A run opens with the plan being told; each line after it puts the player somewhere new.
+  deal: (streak) => {
+    const prev = streak[streak.length - 1]?.me;
+    let me = Math.floor(Math.random() * 6);
+    while (me === prev) me = Math.floor(Math.random() * 6);
+    return { me, first: streak.length === 0 };
+  },
   title: () => 'six in a line',
   pose: () => [
     'Six prisoners will stand in a line, all facing the same way. Each gets a black hat or a white one, and sees only the hats in front.',
     'Starting from the back, each says one word: black or white. Anyone who names their own hat walks free.',
     'Tonight they can agree a plan. Find one that always frees the five in front, whatever the hats.',
     'Write it in your own words: what the one at the back says, and exactly how each of the others picks their word. They will follow it to the letter, good or bad.',
+    'Then you stand in the line yourself, and play your plan out.',
   ],
   Play: HatPlanScene,
   why: [

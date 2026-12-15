@@ -27,7 +27,7 @@ docs/             design doc + ADRs
 
 ```bash
 npm install
-npm test            # 151 property tests over the puzzle generators and the dealer
+npm test            # 152 property tests over the puzzle generators and the dealer
 npm run dev         # apps/game at :5173 (the app imports core from dist: rebuild core
                     # with `npm run build -w @ology/core` after changing it)
 npm run build
@@ -142,8 +142,12 @@ ones go on round `seen` and the deal resolves around the player. Two verbs only.
   plan in their own words; `POST /api/plan` (prompt `PLAN_SYSTEM` in `apps/api/src/prompt.ts`)
   only translates it into the plan syntax (`parsePlan`: `back: EXPR; rest: EXPR`), or says
   none / noback / norest / vague, and must never finish or repair a plan. The six follow
-  it to the letter, good or bad (`planRun`), on a line-up it does worst on (`planJudge`
-  tries all 64), so one win is a proof. `planWords` says the plan back ("the six heard").
+  it to the letter, good or bad (`planRun`). `planWords` says the plan back ("the six
+  heard"). Then the player stands in the line and plays it out (Noah: "we should still
+  play the game"): three lines in a row, a new place each time, the others following the
+  plan. For a plan that can fail, `planDeal` picks a line-up the player's own word cannot
+  rescue; for a sound one, only the word the plan calls for frees all five. A run opens
+  with the plan (the typed text is kept); a loss goes back to it.
   A losing plan whose back word tells odd from even, or that loses only one, gets "close,
   but not quite". `apps/api/eval/run-plans.mjs` scores a model on `plans.json` (23 of 26,
   no undeserved win). No sandbox. `hatLine.ts` keeps the older played form (not used by
